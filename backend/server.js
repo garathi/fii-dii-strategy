@@ -7,6 +7,21 @@ const cron = require('node-cron');
 const { execSync, execFileSync } = require('child_process');
 const fs = require('fs');
 
+// Load local .env file if present (Render uses dashboard Environment Variables)
+const envFile = path.join(__dirname, '..', '.env');
+if (fs.existsSync(envFile)) {
+  for (const line of fs.readFileSync(envFile, 'utf-8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq > 0) {
+      const k = trimmed.slice(0, eq).trim();
+      const v = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+      if (k && !(k in process.env)) process.env[k] = v;
+    }
+  }
+}
+
 // Detect correct Python binary
 let PYTHON_BIN = 'python3';
 const venvLinux = path.join(__dirname, '..', 'venv', 'bin', 'python');
@@ -28,7 +43,7 @@ console.log(`🐍 Python binary: ${PYTHON_BIN || 'NONE (using cached JSON)'}`);
 
 const { getFiiDiiToday, generateHistoricalData } = require('./services/nseScraper');
 const { analyzeFiiDiiSentiment } = require('./services/strategyEngine');
-const { triggerSignalAlert, getExecutedTrades } = require('./services/alertNotifier');
+const { triggerSignalAlert, getExecutedTrades, sendDualEngineTradeAlert } = require('./services/alertNotifier');
 const { runRealBacktest, getRealNiftyHistory } = require('./services/backtestEngine');
 const { screenRohanMehtaAthStrategy } = require('./services/rohanMehtaAthEngine');
 const { getActivePositions, updatePositionM2m } = require('./services/tradeTrackerService');
@@ -53,9 +68,20 @@ if (fs.existsSync(frontendDist)) {
 
 let userSettings = {
   minFiiThreshold: 500, minDiiThreshold: 300, riskPerTradePct: 2,
-  telegramWebhookUrl: 'https://api.telegram.org/bot8538329232:AAFyAR6ORgCY3RwLI__Ts5qb1cOUk_NqrNk/sendMessage?chat_id=874345004', 
-  discordWebhookUrl: '', autoTradingEnabled: false
+  telegramWebhookUrl: process.env.TELEGRAM_WEBHOOK_URL || 'https://api.telegram.org/bot8538329232:AAFyAR6ORgCY3RwLI__Ts5qb1cOUk_NqrNk/sendMessage?chat_id=874345004', 
+  discordWebhookUrl: process.env.DISCORD_WEBHOOK_URL || '', autoTradingEnabled: false
 };
+
+const dualStatePath = path.join(__dirname, 'dual_engine_state.json');
+
+function readDualEngineState() {
+  if (fs.existsSync(dualStatePath)) {
+    try {
+      return JSON.parse(fs.readFileSync(dualStatePath, 'utf-8'));
+    } catch (e) {}
+  }
+  return null;
+}
 
 const realScreenerPath = path.join(__dirname, 'real_nifty500_screener.json');
 const realQuotesPath = path.join(__dirname, 'real_live_market_quotes.json');
@@ -260,6 +286,68 @@ app.post('/api/settings', (req, res) => {
   res.json({ success: true, settings: userSettings });
 });
 
+// 13. Angel One SmartAPI Configuration Status (no secrets exposed)
+app.get('/api/angelone/status', (req, res) => {
+  const dual = readDualEngineState();
+  const envPresent = {
+    ANGELONE_API_KEY: Boolean((process.env.ANGELONE_API_KEY || '').trim()),
+    ANGELONE_CLIENT_CODE: Boolean((process.env.ANGELONE_CLIENT_CODE || '').trim()),
+    ANGELONE_MPIN: Boolean((process.env.ANGELONE_MPIN || '').trim()),
+    ANGELONE_TOTP_SECRET: Boolean((process.env.ANGELONE_TOTP_SECRET || '').trim()),
+  };
+  const configured = Object.values(envPresent).every(Boolean);
+  res.json({
+    success: true,
+    configured,
+    envVarsPresent: envPresent,
+    feedSource: dual?.feedSource || (configured ? 'ANGELONE_SMARTAPI' : 'YAHOO_FALLBACK'),
+    angelOneStatus: dual?.angelOneStatus || null,
+    updatedAt: dual?.updatedAt || null,
+  });
+});
+
+// 14. Dual-Engine Nifty Strategy Status & Immediate Trade Notification
+app.get('/api/dual-engine/status', async (req, res) => {
+  try {
+    let data = readDualEngineState();
+    if (!data) {
+      await runPythonScript('dual_engine_runner.py');
+      data = readDualEngineState();
+    }
+    res.json({ success: Boolean(data), data });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/dual-engine/run-now', async (req, res) => {
+  try {
+    await runPythonScript('dual_engine_runner.py');
+    const data = readDualEngineState();
+    let alertResult = null;
+    if (req.body?.notify && data) {
+      alertResult = await sendDualEngineTradeAlert(data, userSettings, { forceAsOfNow: Boolean(req.body?.forceAsOfNow) });
+    }
+    res.json({ success: Boolean(data), data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/dual-engine/notify-now', async (req, res) => {
+  try {
+    await runPythonScript('dual_engine_runner.py');
+    const data = readDualEngineState();
+    if (!data) {
+      return res.status(500).json({ success: false, error: 'Failed to generate Dual-Engine state' });
+    }
+    const alertResult = await sendDualEngineTradeAlert(data, userSettings, { forceAsOfNow: true });
+    res.json({ success: true, data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.get('*', (req, res) => {
@@ -289,6 +377,7 @@ async function runStartupAutoFetch() {
   runPythonScript('fetch_real_live_quotes.py');
   runPythonScript('live_nifty500_screener.py');
   runPythonScript('scan_inr_currency_triple.py');
+  runPythonScript('dual_engine_runner.py');
   try {
     const data = await getFiiDiiToday();
     console.log(`✓ Nifty 50 Spot: ₹${data.today.niftyClose}`);
@@ -296,6 +385,23 @@ async function runStartupAutoFetch() {
     console.error('Startup error:', err.message);
   }
 }
+
+// 5-minute Dual-Engine scan during NSE market hours (Mon-Fri 09:15-15:20 IST)
+cron.schedule('*/5 9-15 * * 1-5', async () => {
+  const istNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const hh = istNow.getHours();
+  const mm = istNow.getMinutes();
+  if ((hh === 9 && mm < 15) || (hh === 15 && mm > 20)) return;
+  try {
+    await runPythonScript('dual_engine_runner.py');
+    const dualData = readDualEngineState();
+    if (dualData) {
+      await sendDualEngineTradeAlert(dualData, userSettings, { forceAsOfNow: false });
+    }
+  } catch (err) {
+    console.error('Dual-Engine 5m cron error:', err.message);
+  }
+}, { timezone: 'Asia/Kolkata' });
 
 cron.schedule('0 * * * *', async () => {
   console.log('⏰ [CRON]: Hourly scan running (24/7)...');

@@ -153,8 +153,143 @@ async function evaluateHourlyAlerts(fiiData, rohanData, tripleData, settings) {
   return false;
 }
 
+const DUAL_STATE_FILE = path.join(__dirname, '..', 'dual_engine_alert_state.json');
+
+function getDualAlertState() {
+  if (fs.existsSync(DUAL_STATE_FILE)) {
+    try {
+      return JSON.parse(fs.readFileSync(DUAL_STATE_FILE, 'utf-8'));
+    } catch (e) {}
+  }
+  return { lastWeeklyKey: null, lastOrbKey: null };
+}
+
+function saveDualAlertState(state) {
+  fs.writeFileSync(DUAL_STATE_FILE, JSON.stringify(state, null, 2));
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
+  const { forceAsOfNow = false } = options;
+  if (!dualData || !dualData.market) {
+    return { sent: false, reason: 'No dual-engine data available' };
+  }
+
+  const prev = getDualAlertState();
+  const wk = dualData.engineAWeeklyVrp || {};
+  const orb = dualData.engineBOrb || {};
+  const mkt = dualData.market || {};
+
+  const weeklyKey = `${dualData.sessionDate}|${wk.status}|${(wk.legs || []).map(l => `${l.symbol}@${l.ltp}`).join(',')}`;
+  const orbKey = `${dualData.sessionDate}|${orb.direction || 'WAIT'}|${orb.symbol || ''}`;
+
+  const weeklyChanged = wk.vrpQualified && prev.lastWeeklyKey !== weeklyKey;
+  const orbTriggered = Boolean(orb.direction) && prev.lastOrbKey !== orbKey;
+
+  if (!forceAsOfNow && !weeklyChanged && !orbTriggered) {
+    return { sent: false, skipped: true, reason: 'No new Dual-Engine trade signal' };
+  }
+
+  const header = forceAsOfNow
+    ? '📊 <b>NIFTY DUAL-ENGINE TRADE STATUS (AS OF NOW)</b>'
+    : '🚀 <b>NIFTY DUAL-ENGINE TRADE SIGNAL TRIGGERED</b>';
+
+  const legLines = (wk.legs || [])
+    .map(l => `  ${l.order}. <b>${escapeHtml(l.action)}</b> <code>${escapeHtml(l.symbol)}</code> x${l.qty} @ ₹${l.ltp}${l.slPrice ? ` (SL ₹${l.slPrice})` : ''}`)
+    .join('\n');
+
+  const orbLine = orb.direction
+    ? `🎯 <b>SIGNAL:</b> BUY <code>${escapeHtml(orb.symbol)}</code> x${orb.qty} @ ₹${orb.ltp}\n` +
+      `   Entry Spot: ${orb.entrySpot} | SL Spot: ${orb.slSpot} | 1R Trail: ${orb.trailTriggerSpot}`
+    : `👀 <b>Status:</b> ${escapeHtml(orb.status)}\n` +
+      (orb.symbol ? `   Candidate Strikes: <code>${escapeHtml(orb.symbol)}</code>` : '');
+
+  const msgHtml =
+    `${header}\n\n` +
+    `<b>Session:</b> ${escapeHtml(dualData.sessionDate)} | <b>Feed:</b> <code>${escapeHtml(dualData.feedSource)}</code> (${escapeHtml(dualData.optionPriceSource)})\n` +
+    `<b>NIFTY Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>RV20:</b> ${mkt.rv20}% | <b>VRP:</b> ${mkt.vrp}%\n` +
+    `<b>Next Expiry:</b> ${escapeHtml(mkt.nextExpiry)}${mkt.isExpiryDay ? ' (EXPIRY DAY)' : ''}\n\n` +
+    `🛡 <b>ENGINE A — Weekly VRP Strangle</b>\n` +
+    `<b>Status:</b> ${escapeHtml(wk.status)}\n` +
+    `<b>Lots:</b> ${wk.lots} (${dualData.corePortfolio?.lotSize || 65}/lot) | <b>Est. Net Credit:</b> ${wk.netCreditPts} pts | <b>Max Weekly Loss:</b> ₹${wk.maxWeeklyLossCap}\n` +
+    `${legLines}\n\n` +
+    `⚡ <b>ENGINE B — 15m ORB Option Buying</b>\n` +
+    `<b>15m Range:</b> ${orb.orLow ?? 'N/A'} – ${orb.orHigh ?? 'N/A'} (${orb.orRange ?? 0} pts)\n` +
+    `${orbLine}\n\n` +
+    `<i>Updated: ${escapeHtml(dualData.updatedAt)}</i>`;
+
+  const plainMsg = msgHtml.replace(/<[^>]+>/g, '');
+
+  const trades = getExecutedTrades();
+  const logEntry = {
+    id: 'DUAL-' + Date.now().toString().slice(-6),
+    timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+    sentiment: orb.direction ? `ORB_${orb.direction}` : (wk.vrpQualified ? 'VRP_ACTIVE' : 'WATCHING'),
+    score: mkt.vrp,
+    strategyName: `Dual-Engine (${dualData.feedSource})`,
+    combinedNet: wk.netCreditPts,
+    status: forceAsOfNow ? 'AS_OF_NOW_ALERT' : 'SIGNAL_ALERT',
+    legs: (wk.legs || []).map(l => `${l.action} ${l.symbol} @ ${l.ltp}`)
+  };
+  trades.unshift(logEntry);
+  if (trades.length > 50) trades.pop();
+  saveExecutedTrades(trades);
+
+  const results = {
+    sent: false,
+    telegramSent: false,
+    discordSent: false,
+    tradeLog: logEntry,
+    messagePreview: plainMsg
+  };
+
+  if (settings.telegramWebhookUrl) {
+    try {
+      await axios.post(settings.telegramWebhookUrl, { text: msgHtml, parse_mode: 'HTML' }, { timeout: 5000 });
+      results.telegramSent = true;
+      results.sent = true;
+    } catch (e) {
+      results.telegramError = e.response?.data?.description || e.message;
+    }
+  }
+
+  if (settings.discordWebhookUrl) {
+    try {
+      await axios.post(
+        settings.discordWebhookUrl,
+        {
+          embeds: [
+            {
+              title: forceAsOfNow ? 'Nifty Dual-Engine Status (As of Now)' : 'Nifty Dual-Engine Trade Signal',
+              description: plainMsg,
+              color: orb.direction === 'CE' ? 3447003 : (orb.direction === 'PE' ? 15158332 : 10181046)
+            }
+          ]
+        },
+        { timeout: 5000 }
+      );
+      results.discordSent = true;
+      results.sent = true;
+    } catch (e) {
+      results.discordError = e.message;
+    }
+  }
+
+  if (results.sent) {
+    saveDualAlertState({ lastWeeklyKey: weeklyKey, lastOrbKey: orbKey });
+  }
+  return results;
+}
+
 module.exports = {
   triggerSignalAlert,
   getExecutedTrades,
-  evaluateHourlyAlerts
+  evaluateHourlyAlerts,
+  sendDualEngineTradeAlert
 };

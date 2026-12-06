@@ -1,0 +1,111 @@
+{
+  "updatedAt": "2026-12-06 23:00:54 IST",
+  "sessionDate": "2026-12-04",
+  "feedSource": "YAHOO_FALLBACK",
+  "optionPriceSource": "BSM_ESTIMATE",
+  "angelOneStatus": {
+    "configured": false,
+    "sdkInstalled": false,
+    "envVarsPresent": {
+      "ANGELONE_API_KEY": false,
+      "ANGELONE_CLIENT_CODE": false,
+      "ANGELONE_MPIN": false,
+      "ANGELONE_TOTP_SECRET": false
+    },
+    "connected": false,
+    "error": null
+  },
+  "market": {
+    "niftySpot": 25698.9,
+    "prevClose": 25648.5,
+    "indiaVix": 15.06,
+    "rv20": 18.41,
+    "vrp": -3.35,
+    "nextExpiry": "2026-12-08",
+    "isExpiryDay": false
+  },
+  "corePortfolio": {
+    "totalCapital": 1500000.0,
+    "liquidCollateral": 1200000.0,
+    "freeCashBuffer": 300000.0,
+    "sebi5050Compliant": true,
+    "lotSize": 65
+  },
+  "engineAWeeklyVrp": {
+    "status": "WAIT / SKIP (VRP < 1.0%)",
+    "vrpQualified": false,
+    "lots": 6,
+    "netCreditPts": 56.7,
+    "maxWeeklyLossCap": 30000.0,
+    "legStopLossPct": 80,
+    "legs": [
+      {
+        "order": 1,
+        "action": "BUY",
+        "product": "NRML",
+        "symbol": "NIFTY08DEC2626700CE",
+        "strike": 26700,
+        "type": "CE",
+        "qty": 390,
+        "ltp": 1.25,
+        "slPrice": null
+      },
+      {
+        "order": 2,
+        "action": "BUY",
+        "product": "NRML",
+        "symbol": "NIFTY08DEC2624700PE",
+        "strike": 24700,
+        "type": "PE",
+        "qty": 390,
+        "ltp": 2.8,
+        "slPrice": null
+      },
+      {
+        "order": 3,
+        "action": "SELL",
+        "product": "NRML",
+        "symbol": "NIFTY08DEC2626100CE",
+        "strike": 26100,
+        "type": "CE",
+        "qty": 390,
+        "ltp": 29.55,
+        "slPrice": 53.19
+      },
+      {
+        "order": 4,
+        "action": "SELL",
+        "product": "NRML",
+        "symbol": "NIFTY08DEC2625300PE",
+        "strike": 25300,
+        "type": "PE",
+        "qty": 390,
+        "ltp": 31.2,
+        "slPrice": 56.16
+      }
+    ]
+  },
+  "engineBOrb": {
+    "status": "BREAKOUT_BUY_PE (Triggered at 10:00 IST @ 25,505.90)",
+    "direction": "PE",
+    "orHigh": 25683.85,
+    "orLow": 25567.45,
+    "orRange": 116.4,
+    "entrySpot": 25505.9,
+    "slSpot": 25564.1,
+    "trailTriggerSpot": 25447.7,
+    "symbol": "NIFTY08DEC2625500PE",
+    "strike": 25500,
+    "ltp": 66.2,
+    "lots": 14,
+    "qty": 910
+  },
+  "backtestBenchmark": {
+    "period": "2021-01-01 to 2026-12-04",
+    "cagrPct": 30.99,
+    "sharpe": 2.38,
+    "maxDdPct": 15.58,
+    "oos2024_2026CagrPct": 31.26,
+    "costModel": "Rs 20/order + 0.15% STT + 0.03553% NSE + SEBI + Stamp + 18% GST + slippage"
+  }
+}

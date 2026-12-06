@@ -1,0 +1,209 @@
+"""Angel One SmartAPI live market feed with graceful Yahoo Finance fallback."""
+
+from datetime import datetime, timedelta
+import os
+from typing import Any, Optional
+import zoneinfo
+
+import pandas as pd
+import yfinance as yf
+
+IST = zoneinfo.ZoneInfo("Asia/Kolkata")
+
+# Standard NSE index tokens in Angel One SmartAPI
+NIFTY_INDEX_EXCHANGE = "NSE"
+NIFTY_INDEX_SYMBOL = "Nifty 50"
+NIFTY_INDEX_TOKEN = "99926000"
+
+VIX_INDEX_EXCHANGE = "NSE"
+VIX_INDEX_SYMBOL = "INDIA VIX"
+VIX_INDEX_TOKEN = "99926017"
+
+_SCRIP_MASTER_CACHE: Optional[list[dict[str, Any]]] = None
+
+
+def get_angelone_env_status() -> dict[str, Any]:
+    """Return non-secret status of Angel One SmartAPI environment configuration."""
+    keys = {
+        "ANGELONE_API_KEY": bool(os.getenv("ANGELONE_API_KEY", "").strip()),
+        "ANGELONE_CLIENT_CODE": bool(os.getenv("ANGELONE_CLIENT_CODE", "").strip()),
+        "ANGELONE_MPIN": bool(os.getenv("ANGELONE_MPIN", "").strip()),
+        "ANGELONE_TOTP_SECRET": bool(os.getenv("ANGELONE_TOTP_SECRET", "").strip()),
+    }
+    sdk_available = False
+    try:
+        import pyotp  # noqa: F401
+        from SmartApi import SmartConnect  # noqa: F401
+        sdk_available = True
+    except Exception:
+        sdk_available = False
+
+    return {
+        "configured": all(keys.values()),
+        "sdkInstalled": sdk_available,
+        "envVarsPresent": keys,
+    }
+
+
+class AngelOneFeedClient:
+    """Connects to Angel One SmartAPI using API key, Client Code, MPIN, and TOTP Secret."""
+
+    def __init__(self) -> None:
+        self.api_key = os.getenv("ANGELONE_API_KEY", "").strip()
+        self.client_code = os.getenv("ANGELONE_CLIENT_CODE", "").strip()
+        self.mpin = os.getenv("ANGELONE_MPIN", "").strip()
+        self.totp_secret = os.getenv("ANGELONE_TOTP_SECRET", "").strip()
+        self.smart_api = None
+        self.connected = False
+        self.error: Optional[str] = None
+
+    def connect(self) -> bool:
+        if not (self.api_key and self.client_code and self.mpin and self.totp_secret):
+            self.error = "Missing one or more ANGELONE_* environment variables"
+            return False
+        try:
+            import pyotp
+            from SmartApi import SmartConnect
+
+            self.smart_api = SmartConnect(api_key=self.api_key)
+            totp = pyotp.TOTP(self.totp_secret).now()
+            session = self.smart_api.generateSession(self.client_code, self.mpin, totp)
+            if not session or not session.get("status"):
+                self.error = f"SmartAPI login rejected: {session}"
+                return False
+            self.connected = True
+            return True
+        except Exception as exc:
+            self.error = str(exc)
+            return False
+
+    def fetch_live_spot_and_vix(self) -> Optional[tuple[float, float]]:
+        if not self.connected or self.smart_api is None:
+            return None
+        try:
+            nifty_res = self.smart_api.ltpData(NIFTY_INDEX_EXCHANGE, NIFTY_INDEX_SYMBOL, NIFTY_INDEX_TOKEN)
+            vix_res = self.smart_api.ltpData(VIX_INDEX_EXCHANGE, VIX_INDEX_SYMBOL, VIX_INDEX_TOKEN)
+            spot = float(nifty_res["data"]["ltp"])
+            vix = float(vix_res["data"]["ltp"])
+            return spot, vix
+        except Exception as exc:
+            self.error = f"SmartAPI LTP error: {exc}"
+            return None
+
+    def fetch_intraday_5m_nifty(self, now_ist: datetime) -> Optional[pd.DataFrame]:
+        if not self.connected or self.smart_api is None:
+            return None
+        try:
+            from_dt = now_ist.replace(hour=9, minute=15, second=0, microsecond=0).strftime("%Y-%m-%d %H:%M")
+            to_dt = now_ist.strftime("%Y-%m-%d %H:%M")
+            res = self.smart_api.getCandleData(
+                {
+                    "exchange": NIFTY_INDEX_EXCHANGE,
+                    "symboltoken": NIFTY_INDEX_TOKEN,
+                    "interval": "FIVE_MINUTE",
+                    "fromdate": from_dt,
+                    "todate": to_dt,
+                }
+            )
+            rows = (res or {}).get("data") or []
+            if not rows:
+                return None
+            df = pd.DataFrame(rows, columns=["Datetime", "Open", "High", "Low", "Close", "Volume"])
+            df["Datetime"] = pd.to_datetime(df["Datetime"]).dt.tz_localize(None)
+            return df
+        except Exception as exc:
+            self.error = f"SmartAPI candle error: {exc}"
+            return None
+
+    def fetch_option_ltp(self, tradingsymbol: str) -> Optional[float]:
+        """Look up NFO option token from Angel One ScripMaster and fetch LTP."""
+        global _SCRIP_MASTER_CACHE
+        if not self.connected or self.smart_api is None:
+            return None
+        try:
+            if _SCRIP_MASTER_CACHE is None:
+                import requests
+                resp = requests.get(
+                    "https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json",
+                    timeout=15,
+                )
+                resp.raise_for_status()
+                _SCRIP_MASTER_CACHE = [
+                    item for item in resp.json()
+                    if item.get("exch_seg") == "NFO" and item.get("name") == "NIFTY"
+                ]
+            match = next((x for x in _SCRIP_MASTER_CACHE if x.get("symbol") == tradingsymbol), None)
+            if not match:
+                return None
+            res = self.smart_api.ltpData("NFO", tradingsymbol, str(match["token"]))
+            return float(res["data"]["ltp"])
+        except Exception:
+            return None
+
+
+def _flatten_yf(df: pd.DataFrame) -> pd.DataFrame:
+    if isinstance(df.columns, pd.MultiIndex):
+        df.columns = [c[0] for c in df.columns]
+    return df.reset_index()
+
+
+def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
+    """Fetch Nifty daily history, VIX, and latest 5-minute intraday bars.
+
+    Uses Angel One SmartAPI for live spot/VIX/today's 5m candles when configured,
+    and Yahoo Finance (^NSEI, ^INDIAVIX) for multi-day RV20 history or fallback.
+    """
+    now_ist = datetime.now(IST).replace(tzinfo=None)
+
+    # Multi-day history for RV_20 and previous close (Yahoo Finance)
+    nifty_d = _flatten_yf(yf.download("^NSEI", period="45d", interval="1d", progress=False))
+    vix_d = _flatten_yf(yf.download("^INDIAVIX", period="15d", interval="1d", progress=False))
+    nifty_5m = _flatten_yf(yf.download("^NSEI", period="5d", interval="5m", progress=False))
+
+    if not nifty_5m.empty:
+        dt_col = "Datetime" if "Datetime" in nifty_5m.columns else nifty_5m.columns[0]
+        ts = pd.to_datetime(nifty_5m[dt_col])
+        if ts.dt.tz is not None:
+            ts = ts.dt.tz_convert("Asia/Kolkata").dt.tz_localize(None)
+        nifty_5m = nifty_5m.rename(columns={dt_col: "Datetime"})
+        nifty_5m["Datetime"] = ts
+
+    angel = AngelOneFeedClient()
+    feed_source = "YAHOO_FALLBACK"
+    angel_error = None
+    live_spot: Optional[float] = None
+    live_vix: Optional[float] = None
+
+    if get_angelone_env_status()["configured"]:
+        if angel.connect():
+            ltp_pair = angel.fetch_live_spot_and_vix()
+            if ltp_pair is not None:
+                live_spot, live_vix = ltp_pair
+                feed_source = "ANGELONE_SMARTAPI"
+                ao_5m = angel.fetch_intraday_5m_nifty(now_ist)
+                if ao_5m is not None and not ao_5m.empty:
+                    nifty_5m = ao_5m
+            else:
+                angel_error = angel.error
+        else:
+            angel_error = angel.error
+
+    if live_spot is None and not nifty_d.empty:
+        live_spot = float(nifty_d["Close"].iloc[-1])
+    if live_vix is None and not vix_d.empty:
+        live_vix = float(vix_d["Close"].iloc[-1])
+
+    return {
+        "feedSource": feed_source,
+        "angelOneStatus": {
+            **get_angelone_env_status(),
+            "connected": angel.connected,
+            "error": angel_error,
+        },
+        "angelClient": angel if angel.connected else None,
+        "nowIst": now_ist,
+        "spot": live_spot or 24500.0,
+        "vix": live_vix or 14.0,
+        "dailyNifty": nifty_d,
+        "intraday5m": nifty_5m,
+    }

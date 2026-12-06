@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Settings, Save, Bell, Shield, Sliders } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Settings, Save, Bell, Shield, Sliders, Radio } from 'lucide-react';
 
 export default function AutomationConfig({ settings, onSaveSettings }) {
   const [formData, setFormData] = useState(settings || {
@@ -11,6 +11,14 @@ export default function AutomationConfig({ settings, onSaveSettings }) {
     autoTradingEnabled: false
   });
   const [isSaved, setIsSaved] = useState(false);
+  const [angelStatus, setAngelStatus] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/angelone/status')
+      .then(r => r.json())
+      .then(d => { if (d.success) setAngelStatus(d); })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -110,6 +118,32 @@ export default function AutomationConfig({ settings, onSaveSettings }) {
           </div>
         </div>
       </form>
+
+      {/* Angel One SmartAPI Environment Status */}
+      <div style={{ marginTop: '1.5rem', background: 'rgba(255,255,255,0.02)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
+        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <Radio size={16} style={{ color: angelStatus?.configured ? '#34d399' : '#fbbf24' }} />
+          Angel One SmartAPI Live Feed Status: {angelStatus?.configured ? 'Configured' : 'Using Yahoo Fallback (Set Env Vars on Render / Local)'}
+        </h3>
+        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+          For security, never paste credentials in code or UI. Add these 4 environment variables in Render Dashboard → Environment (or local <code>.env</code>):
+        </p>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', fontSize: '0.78rem', fontFamily: 'monospace' }}>
+          {['ANGELONE_API_KEY', 'ANGELONE_CLIENT_CODE', 'ANGELONE_MPIN', 'ANGELONE_TOTP_SECRET'].map(key => {
+            const ok = angelStatus?.envVarsPresent?.[key];
+            return (
+              <span key={key} style={{
+                padding: '0.3rem 0.65rem', borderRadius: '6px',
+                background: ok ? 'rgba(52,211,153,0.15)' : 'rgba(248,113,113,0.12)',
+                color: ok ? '#34d399' : '#fca5a5',
+                border: `1px solid ${ok ? 'rgba(52,211,153,0.35)' : 'rgba(248,113,113,0.3)'}`
+              }}>
+                {ok ? '✓' : '✗'} {key}
+              </span>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

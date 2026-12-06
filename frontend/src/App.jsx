@@ -10,6 +10,7 @@ import RohanMehtaAthStrategy from './components/RohanMehtaAthStrategy';
 import InstitutionalRatioStrategy from './components/InstitutionalRatioStrategy';
 import TripleConfirmationStrategy from './components/TripleConfirmationStrategy';
 import HemantSwingStrategy from './components/HemantSwingStrategy';
+import DualEngineStrategy from './components/DualEngineStrategy';
 import Loader from './components/Loader';
 
 export default function App() {
@@ -147,6 +148,13 @@ export default function App() {
           <BarChart2 size={16} /> Live Dashboard (FII/DII Strategy)
         </button>
         <button
+          className={`btn-secondary ${activeTab === 'dual' ? 'btn-primary' : ''}`}
+          onClick={() => setActiveTab('dual')}
+          style={{ background: activeTab === 'dual' ? 'linear-gradient(135deg, #10b981, #059669)' : '' }}
+        >
+          <Layers size={16} /> Dual-Engine Nifty (VRP + ORB)
+        </button>
+        <button
           className={`btn-secondary ${activeTab === 'triple' ? 'btn-primary' : ''}`}
           onClick={() => setActiveTab('triple')}
           style={{ background: activeTab === 'triple' ? 'linear-gradient(135deg, #8b5cf6, #a78bfa)' : '' }}
@@ -221,6 +229,11 @@ export default function App() {
             />
           </>
         )
+      )}
+
+      {/* Dual-Engine Nifty Tab */}
+      {activeTab === 'dual' && (
+        <DualEngineStrategy key={`dual-${refreshKey}`} />
       )}
 
       {/* Dedicated Triple Confirmation Strategy Tab */}
