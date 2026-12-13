@@ -88,10 +88,10 @@ export default function FiveStrategyPortfolioTab() {
               <Shield size={16} /> Paper Trading First • Independent Capital Sleeves • 2026 Indian Brokerage &amp; Taxes
             </div>
             <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#fff', marginTop: '0.35rem' }}>
-              5-Strategy Quantitative System &amp; Monthly P&amp;L Dashboard
+              @jabalpursharebazarclass Top 5 Strategies &amp; Monthly P&amp;L
             </h2>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-              Total Allocated Paper Capital: <strong>₹{Number(data?.totalAllocatedCapital || 2000000).toLocaleString('en-IN')}</strong> across 5 independent strategies • Closed trades only count toward realized P&amp;L • Broker Connected: <strong>{disc.brokerConnected ? 'Angel One Live' : 'Paper Simulation (Yahoo/NSE Feed)'}</strong>
+              Total Allocated Paper Capital: <strong>₹{Number(data?.totalAllocatedCapital || 1700000).toLocaleString('en-IN')}</strong> across 5 independent JSB strategies • Closed trades only count toward realized P&amp;L • Source: <a href={data?.sourceChannel || 'https://www.youtube.com/@jabalpursharebazarclass'} target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>@jabalpursharebazarclass</a>
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -209,8 +209,8 @@ export default function FiveStrategyPortfolioTab() {
                   </div>
                   <div className="mono" style={{ fontSize: '0.8rem', color: '#cbd5e1' }}>
                     {btFull
-                      ? `Backtest Full: CAGR ${btFull.cagrPct}% | Sh ${btFull.sharpe} | PF ${btFull.profitFactor} | DD ${btFull.maxDrawdownPct}% || OOS 24-26: CAGR ${btOos?.cagrPct}% | PF ${btOos?.profitFactor}`
-                      : 'Forward Paper Only (No fabricated InvestingPro multi-year backtest)'}
+                      ? `Full: CAGR ${btFull.cagrPct}% | Sh ${btFull.sharpe} | PF ${btFull.profitFactor} | WR ${btFull.winRatePct}% | DD ${btFull.maxDrawdownPct}%` + (btOos ? ` || OOS: CAGR ${btOos.cagrPct}% | PF ${btOos.profitFactor}` : ` (${rep?.backtestPerformance?.dataset})`)
+                      : 'Paper Forward Only'}
                   </div>
                 </div>
                 <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
@@ -229,7 +229,7 @@ export default function FiveStrategyPortfolioTab() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '0.45rem', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
               {Object.entries(rejected).map(([name, val]) => (
                 <div key={name}>
-                  <strong>{name}:</strong> CAGR {val.full?.cagrPct}% | OOS {val.oos?.cagrPct}% | PF {val.full?.profitFactor} | DD {val.full?.maxDrawdownPct}%
+                  <strong>{name}:</strong> CAGR {val.full?.cagrPct}% | WR {val.full?.winRatePct}% | PF {val.full?.profitFactor} | DD {val.full?.maxDrawdownPct}%
                 </div>
               ))}
             </div>
@@ -260,7 +260,12 @@ export default function FiveStrategyPortfolioTab() {
         {activeReport && (
           <>
             <div style={{ padding: '0.85rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', marginBottom: '1rem', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              <div><strong style={{ color: '#fff' }}>{activeReport.name}</strong> ({activeReport.market} • {activeReport.timeframe} • Cap ₹{Number(activeReport.allocatedCapital).toLocaleString('en-IN')})</div>
+              <div>
+                <strong style={{ color: '#fff' }}>{activeReport.name}</strong> ({activeReport.market} • {activeReport.timeframe} • Cap ₹{Number(activeReport.allocatedCapital).toLocaleString('en-IN')})
+                {activeReport.sourceVideo && (
+                  <a href={activeReport.sourceVideo} target="_blank" rel="noreferrer" style={{ marginLeft: '0.6rem', color: '#38bdf8' }}>[Source Video]</a>
+                )}
+              </div>
               <div style={{ marginTop: '0.25rem' }}><strong>Entry:</strong> {activeReport.entryRule}</div>
               <div><strong>Exit:</strong> {activeReport.exitRule}</div>
             </div>

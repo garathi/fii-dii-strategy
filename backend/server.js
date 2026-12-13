@@ -626,12 +626,7 @@ app.get('/api/portfolio-5/status', async (req, res) => {
 
 app.post('/api/portfolio-5/run-now', async (req, res) => {
   try {
-    await Promise.all([
-      runPythonScript('dual_engine_runner.py'),
-      runPythonScript('bull_put_spread_runner.py'),
-      runPythonScript('pullback_mr_runner.py'),
-      runPythonScript('propicks_india_scanner.py'),
-    ]);
+    await runPythonScript('jsb_five_runners.py');
     await runPythonScript('five_strategy_portfolio.py');
     const data = readPortfolio5State();
     let tradeAlerts = null;
@@ -684,8 +679,7 @@ async function runStartupAutoFetch() {
   console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies...');
   runPythonScript('fetch_real_live_quotes.py');
   runPythonScript('dual_engine_runner.py');
-  runPythonScript('bull_put_spread_runner.py');
-  runPythonScript('pullback_mr_runner.py');
+  runPythonScript('jsb_five_runners.py');
   runPythonScript('ratio_1x2_runner.py');
   runPythonScript('propicks_india_scanner.py');
   runPythonScript('five_strategy_portfolio.py');
@@ -706,8 +700,7 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
   if ((hh === 9 && mm < 15) || (hh === 15 && mm > 20)) return;
   try {
     await runPythonScript('dual_engine_runner.py');
-    await runPythonScript('bull_put_spread_runner.py');
-    await runPythonScript('pullback_mr_runner.py');
+    await runPythonScript('jsb_five_runners.py');
     await runPythonScript('five_strategy_portfolio.py');
 
     const dualData = readDualEngineState();
