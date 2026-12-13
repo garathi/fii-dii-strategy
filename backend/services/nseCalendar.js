@@ -103,11 +103,19 @@ function getDeploymentSchedule(now = new Date()) {
   };
 }
 
+function isLiveNseMarketHours(now = new Date()) {
+  const istNow = getIstNow(now);
+  if (!isNseTradingDay(istNow)) return false;
+  const mins = istNow.getHours() * 60 + istNow.getMinutes();
+  return mins >= (9 * 60 + 15) && mins <= (15 * 60 + 25);
+}
+
 module.exports = {
   NSE_HOLIDAYS,
   getIstNow,
   toIsoDate,
   isNseTradingDay,
+  isLiveNseMarketHours,
   nextNseTradingDay,
   getDeploymentSchedule,
 };

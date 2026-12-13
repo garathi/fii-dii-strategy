@@ -1,6 +1,7 @@
 const axios = require('axios');
 const path = require('path');
 const fs = require('fs');
+const { isLiveNseMarketHours, getIstNow } = require('./nseCalendar');
 
 // Persistent trade log
 const LOG_FILE = path.join(__dirname, '..', 'trade_logs.json');
@@ -176,9 +177,12 @@ function escapeHtml(str) {
 }
 
 async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
-  const { forceAsOfNow = false } = options;
+  const { forceAsOfNow = false, nowOverride = null } = options;
   if (!dualData || !dualData.market) {
     return { sent: false, reason: 'No dual-engine data available' };
+  }
+  if (!forceAsOfNow && !isLiveNseMarketHours(nowOverride || new Date())) {
+    return { sent: false, skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
   }
 
   const prev = getDualAlertState();
@@ -193,18 +197,18 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   const weeklyKey = `${dualData.sessionDate}|${wk.status}|${(wk.legs || []).map(l => `${l.symbol}@${l.ltp}`).join(',')}`;
   const orbKey = `${dualData.sessionDate}|${orb.direction || 'WAIT'}|${orb.symbol || ''}`;
 
-  const weeklyChanged = wk.vrpQualified && prev.lastWeeklyKey !== weeklyKey;
-  const orbTriggered = Boolean(orb.direction) && prev.lastOrbKey !== orbKey;
+  const weeklyActivated = Boolean(activeWk) && prev.lastWeeklyKey !== weeklyKey;
+  const orbActivated = Boolean(orb.direction && activeOrb) && prev.lastOrbKey !== orbKey;
   const hasExits = exitEvents.length > 0;
 
-  if (!forceAsOfNow && !weeklyChanged && !orbTriggered && !hasExits) {
-    return { sent: false, skipped: true, reason: 'No new Dual-Engine entry or exit signal' };
+  if (!forceAsOfNow && !weeklyActivated && !orbActivated && !hasExits) {
+    return { sent: false, skipped: true, reason: 'No live Dual-Engine activation or exit signal' };
   }
 
   let header = '📊 <b>NIFTY DUAL-ENGINE TRADE STATUS (AS OF NOW)</b>';
   if (hasExits && !forceAsOfNow) {
     header = '🚨 <b>NIFTY DUAL-ENGINE EXIT TRIGGERED</b>';
-  } else if ((weeklyChanged || orbTriggered) && !forceAsOfNow) {
+  } else if ((weeklyActivated || orbActivated) && !forceAsOfNow) {
     header = '🚀 <b>NIFTY DUAL-ENGINE ENTRY SIGNAL TRIGGERED</b>';
   }
 
@@ -356,8 +360,11 @@ async function _dispatchNotification(settings, title, msgHtml, color = 3447003) 
 }
 
 async function sendProPicksIndiaAlert(proData, settings = {}, options = {}) {
-  const { forceAsOfNow = false } = options;
+  const { forceAsOfNow = false, nowOverride = null } = options;
   if (!proData) return { sent: false, reason: 'No ProPicks India data' };
+  if (!forceAsOfNow && !isLiveNseMarketHours(nowOverride || new Date())) {
+    return { sent: false, skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
+  }
 
   const prev = getProPicksAlertState();
   const below15 = proData.below15PctFlags || [];
@@ -510,9 +517,13 @@ function saveRatioAlertState(st) {
 }
 
 async function sendRatio1x2Alert(ratioData, settings = {}, options = {}) {
-  const { forceAsOfNow = false } = options;
+  const { forceAsOfNow = false, requireActivated = false, nowOverride = null } = options;
   if (!ratioData || !ratioData.position) {
     return { sent: false, reason: 'No 1:2 Ratio data available' };
+  }
+  const refNow = nowOverride || new Date();
+  if (!forceAsOfNow && !isLiveNseMarketHours(refNow)) {
+    return { sent: false, skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
   }
 
   const prev = getRatioAlertState();
@@ -523,11 +534,15 @@ async function sendRatio1x2Alert(ratioData, settings = {}, options = {}) {
   const todayIso = ratioData.schedule?.signalDate || new Date().toISOString().slice(0, 10);
   const statusKey = `${todayIso}|${pos.status}|${pos.tradeId}|${pos.deployedAtIst || 'PENDING'}`;
 
+  const isActivated = pos.status === 'ACTIVE_DEPLOYED';
   const hasExits = exitEvents.length > 0;
   const statusChanged = prev.lastStatusKey !== statusKey;
 
-  if (!forceAsOfNow && !hasExits && !statusChanged) {
-    return { sent: false, skipped: true, reason: '1:2 Ratio daily status unchanged' };
+  if (requireActivated && !isActivated && !hasExits) {
+    return { sent: false, skipped: true, reason: '1:2 Ratio not activated during live market hours' };
+  }
+  if (!forceAsOfNow && ((!isActivated && !hasExits) || !statusChanged)) {
+    return { sent: false, skipped: true, reason: '1:2 Ratio not activated or status unchanged' };
   }
 
   let header = '🛡 <b>[1:2 RATIO SPREAD] DAILY DEPLOYMENT &amp; P&amp;L</b>';
@@ -619,17 +634,24 @@ function buildSingleTradeHtml(trade, isExit = false) {
   );
 }
 
-async function dispatchIndividualTradeNotifications(portfolioReport, settings = {}) {
+async function dispatchIndividualTradeNotifications(portfolioReport, settings = {}, options = {}) {
+  const { allowOffHoursManual = false, nowOverride = null } = options;
+  const refNow = nowOverride || new Date();
+  if (!allowOffHoursManual && !isLiveNseMarketHours(refNow)) {
+    return { count: 0, dispatched: [], skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
+  }
+  const todayIso = getIstNow(refNow).toISOString().slice(0, 10);
   const trades = portfolioReport?.allTrades || [];
   const st = getFiveAlertState();
   const sentSet = new Set(st.sentKeys || []);
   const dispatched = [];
 
-  // Process chronologically oldest -> newest
+  // Process chronologically oldest -> newest; notify only trades activated/closed on the current trading day
   const ordered = [...trades].reverse();
   for (const t of ordered) {
+    const entryDay = String(t.entryTime || '').slice(0, 10);
     const entryKey = `${t.tradeId}:ENTRY`;
-    if (!sentSet.has(entryKey) && t.status === 'OPEN') {
+    if (!sentSet.has(entryKey) && t.status === 'OPEN' && (allowOffHoursManual || entryDay === todayIso)) {
       const html = buildSingleTradeHtml(t, false);
       const r = await _dispatchNotification(settings, `Strategy #${t.strategyId} Entry`, html, 3066993);
       if (r.telegramSent || r.discordSent) {
@@ -637,8 +659,9 @@ async function dispatchIndividualTradeNotifications(portfolioReport, settings = 
         dispatched.push({ tradeId: t.tradeId, event: 'ENTRY', strategyId: t.strategyId, ...r });
       }
     }
+    const exitDay = String(t.exitTime || '').slice(0, 10);
     const exitKey = `${t.tradeId}:EXIT`;
-    if (!sentSet.has(exitKey) && t.status === 'CLOSED') {
+    if (!sentSet.has(exitKey) && t.status === 'CLOSED' && (allowOffHoursManual || exitDay === todayIso)) {
       const html = buildSingleTradeHtml(t, true);
       const r = await _dispatchNotification(settings, `Strategy #${t.strategyId} Exit`, html, Number(t.netPnl || 0) >= 0 ? 3066993 : 15158332);
       if (r.telegramSent || r.discordSent) {

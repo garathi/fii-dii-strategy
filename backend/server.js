@@ -52,7 +52,7 @@ const {
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
 } = require('./services/alertNotifier');
-const { isNseTradingDay, getIstNow } = require('./services/nseCalendar');
+const { isNseTradingDay, isLiveNseMarketHours, getIstNow } = require('./services/nseCalendar');
 const { getRatio1x2State } = require('./services/tradeTrackerService');
 const { runRealBacktest, getRealNiftyHistory } = require('./services/backtestEngine');
 const { screenRohanMehtaAthStrategy } = require('./services/rohanMehtaAthEngine');
@@ -691,13 +691,10 @@ async function runStartupAutoFetch() {
   }
 }
 
-// 5-minute 5-Strategy & 1:2 Ratio intraday check during valid NSE trading days (09:15-15:20 IST)
+// 5-minute 5-Strategy & 1:2 Ratio intraday check strictly during live NSE market hours on valid trading days (09:15-15:25 IST)
 cron.schedule('*/5 9-15 * * 1-5', async () => {
   const istNow = getIstNow();
-  if (!isNseTradingDay(istNow)) return;
-  const hh = istNow.getHours();
-  const mm = istNow.getMinutes();
-  if ((hh === 9 && mm < 15) || (hh === 15 && mm > 20)) return;
+  if (!isLiveNseMarketHours(new Date())) return;
   try {
     await runPythonScript('dual_engine_runner.py');
     await runPythonScript('jsb_five_runners.py');
@@ -709,29 +706,28 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     }
     const port5 = readPortfolio5State();
     if (port5) {
-      await dispatchIndividualTradeNotifications(port5, userSettings);
+      await dispatchIndividualTradeNotifications(port5, userSettings, { allowOffHoursManual: false });
     }
 
     await runPythonScript('ratio_1x2_runner.py');
     const ratioData = getRatio1x2State();
     if (ratioData) {
-      await sendRatio1x2Alert(ratioData, userSettings, { forceAsOfNow: false });
+      await sendRatio1x2Alert(ratioData, userSettings, { forceAsOfNow: false, requireActivated: true });
     }
   } catch (err) {
     console.error('Intraday 5m cron error:', err.message);
   }
 }, { timezone: 'Asia/Kolkata' });
 
-// End-of-day consolidated 5-strategy summary (15:20 IST on valid NSE trading days)
+// End-of-day consolidated 5-strategy summary (15:20 IST on valid NSE trading days only)
 cron.schedule('20 15 * * 1-5', async () => {
+  if (!isLiveNseMarketHours(new Date())) return;
   const istNow = getIstNow();
-  if (!isNseTradingDay(istNow)) return;
   try {
     await runPythonScript('five_strategy_portfolio.py');
     const port5 = readPortfolio5State();
     if (port5) {
-      await dispatchIndividualTradeNotifications(port5, userSettings);
-      // Send monthly consolidated comparison on last trading day of the month (or Fridays for weekly review)
+      await dispatchIndividualTradeNotifications(port5, userSettings, { allowOffHoursManual: false });
       const tomorrow = new Date(istNow);
       tomorrow.setDate(istNow.getDate() + 1);
       if (tomorrow.getMonth() !== istNow.getMonth() || istNow.getDay() === 5) {
@@ -743,17 +739,16 @@ cron.schedule('20 15 * * 1-5', async () => {
   }
 }, { timezone: 'Asia/Kolkata' });
 
-// Daily separate 1:2 Institutional Ratio Telegram report (09:35 & 15:05 IST on valid NSE trading days)
+// Daily separate 1:2 Institutional Ratio Telegram report (09:35 & 15:05 IST on valid NSE trading days ONLY when activated)
 for (const expr of ['35 9 * * 1-5', '5 15 * * 1-5']) {
   cron.schedule(expr, async () => {
-    const istNow = getIstNow();
-    if (!isNseTradingDay(istNow)) return;
-    console.log(`⏰ [CRON ${expr} IST]: Sending daily separate 1:2 Institutional Ratio report...`);
+    if (!isLiveNseMarketHours(new Date())) return;
+    console.log(`⏰ [CRON ${expr} IST]: Checking 1:2 Institutional Ratio live activation report...`);
     try {
       await runPythonScript('ratio_1x2_runner.py');
       const ratioData = getRatio1x2State();
       if (ratioData) {
-        await sendRatio1x2Alert(ratioData, userSettings, { forceAsOfNow: true });
+        await sendRatio1x2Alert(ratioData, userSettings, { forceAsOfNow: true, requireActivated: true });
       }
     } catch (err) {
       console.error('Daily 1:2 Ratio cron error:', err.message);
@@ -761,8 +756,10 @@ for (const expr of ['35 9 * * 1-5', '5 15 * * 1-5']) {
   }, { timezone: 'Asia/Kolkata' });
 }
 
-cron.schedule('0 * * * *', async () => {
-  console.log('⏰ [CRON]: Hourly active quote & ProPicks refresh...');
+// Hourly active quote & ProPicks check strictly during live NSE market hours (Mon-Fri 09:15-15:25 IST, never weekends/holidays/night)
+cron.schedule('0 9-15 * * 1-5', async () => {
+  if (!isLiveNseMarketHours(new Date())) return;
+  console.log('⏰ [CRON]: Live market hourly quote & ProPicks check...');
   await runPythonScript('fetch_real_live_quotes.py');
   await runPythonScript('propicks_india_scanner.py');
 
@@ -774,13 +771,12 @@ cron.schedule('0 * * * *', async () => {
   } catch (err) {
     console.error('Cron alert error:', err.message);
   }
-});
+}, { timezone: 'Asia/Kolkata' });
 
-// Twice-daily India ProPicks AI scan & Telegram report (09:45 & 15:05 IST on valid NSE trading days)
+// Twice-daily India ProPicks AI scan & Telegram report (09:45 & 15:05 IST on valid NSE trading days during live hours)
 for (const expr of ['45 9 * * 1-5', '5 15 * * 1-5']) {
   cron.schedule(expr, async () => {
-    const istNow = getIstNow();
-    if (!isNseTradingDay(istNow)) return;
+    if (!isLiveNseMarketHours(new Date())) return;
     console.log(`⏰ [CRON ${expr} IST]: Running twice-daily India ProPicks AI scan...`);
     try {
       await runPythonScript('propicks_india_scanner.py');

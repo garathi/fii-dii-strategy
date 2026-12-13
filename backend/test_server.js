@@ -1,6 +1,13 @@
+const assert = require('assert');
 const { getFiiDiiToday, generateHistoricalData } = require('./services/nseScraper');
 const { analyzeFiiDiiSentiment } = require('./services/strategyEngine');
 const { runBacktest } = require('./services/backtestEngine');
+const { isLiveNseMarketHours } = require('./services/nseCalendar');
+const {
+  sendDualEngineTradeAlert,
+  sendRatio1x2Alert,
+  dispatchIndividualTradeNotifications,
+} = require('./services/alertNotifier');
 
 async function testBackendEngine() {
   console.log('--- TESTING FII/DII STRATEGY AUTOMATION ENGINE ---');
@@ -18,6 +25,31 @@ async function testBackendEngine() {
   const history = generateHistoricalData(60);
   const backtest = runBacktest(history, 100000);
   console.log('✓ Backtest 60 Days Result | ROI:', backtest.summary.roiPct + '%', '| Win Rate:', backtest.summary.winRate + '%', '| Trades:', backtest.summary.totalTrades);
+
+  // 4. Test Weekend / Holiday / Off-Hours / Non-Activated Notification Gates
+  const sundayIst = new Date('2026-12-13T10:00:00+05:30');
+  const holidayIst = new Date('2026-12-25T10:00:00+05:30');
+  const mondayAfterClose = new Date('2026-12-14T16:00:00+05:30');
+  const mondayLive = new Date('2026-12-14T10:00:00+05:30');
+
+  assert.strictEqual(isLiveNseMarketHours(sundayIst), false);
+  assert.strictEqual(isLiveNseMarketHours(holidayIst), false);
+  assert.strictEqual(isLiveNseMarketHours(mondayAfterClose), false);
+  assert.strictEqual(isLiveNseMarketHours(mondayLive), true);
+
+  const pendingRatio = { position: { status: 'PENDING_NEXT_SESSION', legs: [] }, market: {} };
+  const rSun = await sendRatio1x2Alert(pendingRatio, {}, { nowOverride: sundayIst, requireActivated: true });
+  assert.strictEqual(rSun.skipped, true);
+
+  const rLivePending = await sendRatio1x2Alert(pendingRatio, {}, { nowOverride: mondayLive, requireActivated: true });
+  assert.strictEqual(rLivePending.skipped, true);
+
+  const rDualHol = await sendDualEngineTradeAlert({ market: {}, engineAWeeklyVrp: {}, engineBOrb: {} }, {}, { nowOverride: holidayIst });
+  assert.strictEqual(rDualHol.skipped, true);
+
+  const rIndAfter = await dispatchIndividualTradeNotifications({ allTrades: [] }, {}, { nowOverride: mondayAfterClose });
+  assert.strictEqual(rIndAfter.skipped, true);
+  console.log('✓ Weekend, Holiday, Off-Hours & Live-Activation-Only Notification Gates verified!');
 
   console.log('\n✅ ALL BACKEND TEST PASSING SUCCESSFULLY!');
 }
