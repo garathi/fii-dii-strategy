@@ -542,6 +542,22 @@ cron.schedule('0 * * * *', async () => {
   }
 });
 
+// Twice-daily India ProPicks AI scan & Telegram report (09:45 & 15:05 IST, Mon-Fri)
+for (const expr of ['45 9 * * 1-5', '5 15 * * 1-5']) {
+  cron.schedule(expr, async () => {
+    console.log(`⏰ [CRON ${expr} IST]: Running twice-daily India ProPicks AI scan...`);
+    try {
+      await runPythonScript('propicks_india_scanner.py');
+      const proData = readProPicksIndiaState();
+      if (proData) {
+        await sendProPicksIndiaAlert(proData, userSettings, { forceAsOfNow: true });
+      }
+    } catch (err) {
+      console.error('Twice-daily ProPicks cron error:', err.message);
+    }
+  }, { timezone: 'Asia/Kolkata' });
+}
+
 server.listen(PORT, () => {
   console.log(`🚀 FII/DII Automated Server running on port ${PORT}`);
   runStartupAutoFetch();
