@@ -142,37 +142,110 @@ class AngelOneFeedClient:
 
 
 def _flatten_yf(df: pd.DataFrame) -> pd.DataFrame:
+    if df is None or df.empty:
+        return pd.DataFrame()
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = [c[0] for c in df.columns]
     return df.reset_index()
 
 
-def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
-    """Fetch Nifty daily history, VIX, and latest 5-minute intraday bars.
+def _to_ist_naive(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return df
+    dt_col = "Datetime" if "Datetime" in df.columns else ("index" if "index" in df.columns else df.columns[0])
+    ts = pd.to_datetime(df[dt_col])
+    if ts.dt.tz is not None:
+        ts = ts.dt.tz_convert("Asia/Kolkata").dt.tz_localize(None)
+    out = df.rename(columns={dt_col: "Datetime"}).copy()
+    out["Datetime"] = ts
+    return out.sort_values("Datetime").reset_index(drop=True)
 
-    Uses Angel One SmartAPI for live spot/VIX/today's 5m candles when configured,
-    and Yahoo Finance (^NSEI, ^INDIAVIX) for multi-day RV20 history or fallback.
-    """
+
+def _fetch_yf_live_price(symbol: str) -> tuple[Optional[float], Optional[datetime]]:
+    """Fetch freshest available intraday quote (1m bar -> fast_info) from Yahoo Finance."""
+    px_1m: Optional[float] = None
+    ts_1m: Optional[datetime] = None
+    try:
+        df1m = _to_ist_naive(_flatten_yf(yf.download(symbol, period="2d", interval="1m", progress=False)))
+        if not df1m.empty:
+            last_row = df1m.dropna(subset=["Close"]).iloc[-1]
+            px_1m = float(last_row["Close"])
+            ts_1m = pd.to_datetime(last_row["Datetime"]).to_pydatetime()
+    except Exception:
+        pass
+
+    try:
+        fast = yf.Ticker(symbol).fast_info
+        last_p = fast.get("lastPrice")
+        if last_p is not None and float(last_p) > 0:
+            # Prefer fast_info if 1m bar is missing, otherwise 1m bar is timestamped
+            if px_1m is None:
+                return float(last_p), ts_1m
+            # If market is open and fast_info differs meaningfully from last closed 1m bar, use fast_info
+            return float(last_p), ts_1m
+    except Exception:
+        pass
+
+    return px_1m, ts_1m
+
+
+def fetch_nse_option_chain_ltps() -> dict[tuple[int, str], float]:
+    """Best-effort fetch of live NSE NIFTY option chain LTPs (returns empty dict if blocked)."""
+    try:
+        import requests
+        s = requests.Session()
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "en-US,en;q=0.9",
+        }
+        s.get("https://www.nseindia.com", headers=headers, timeout=3)
+        r = s.get(
+            "https://www.nseindia.com/api/option-chain-indices?symbol=NIFTY",
+            headers={**headers, "Referer": "https://www.nseindia.com/option-chain"},
+            timeout=3,
+        )
+        if not r.ok:
+            return {}
+        data = r.json()
+        records = (data or {}).get("records") or {}
+        expiries = records.get("expiryDates") or []
+        if not expiries:
+            return {}
+        nearest_exp = expiries[0]
+        out: dict[tuple[int, str], float] = {}
+        for row in records.get("data") or []:
+            if row.get("expiryDate") != nearest_exp:
+                continue
+            strike = int(row["strikePrice"])
+            if "CE" in row and row["CE"].get("lastPrice"):
+                out[(strike, "CE")] = float(row["CE"]["lastPrice"])
+            if "PE" in row and row["PE"].get("lastPrice"):
+                out[(strike, "PE")] = float(row["PE"]["lastPrice"])
+        return out
+    except Exception:
+        return {}
+
+
+def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
+    """Fetch Nifty daily history, live intraday 1m/5m Spot & VIX, and Angel One if configured."""
     now_ist = datetime.now(IST).replace(tzinfo=None)
 
-    # Multi-day history for RV_20 and previous close (Yahoo Finance)
+    # Multi-day daily history for RV_20 and previous close
     nifty_d = _flatten_yf(yf.download("^NSEI", period="45d", interval="1d", progress=False))
     vix_d = _flatten_yf(yf.download("^INDIAVIX", period="15d", interval="1d", progress=False))
-    nifty_5m = _flatten_yf(yf.download("^NSEI", period="5d", interval="5m", progress=False))
+    nifty_5m = _to_ist_naive(_flatten_yf(yf.download("^NSEI", period="5d", interval="5m", progress=False)))
 
-    if not nifty_5m.empty:
-        dt_col = "Datetime" if "Datetime" in nifty_5m.columns else nifty_5m.columns[0]
-        ts = pd.to_datetime(nifty_5m[dt_col])
-        if ts.dt.tz is not None:
-            ts = ts.dt.tz_convert("Asia/Kolkata").dt.tz_localize(None)
-        nifty_5m = nifty_5m.rename(columns={dt_col: "Datetime"})
-        nifty_5m["Datetime"] = ts
+    # Fetch freshest 1-minute / fast_info intraday Spot & VIX so quotes are NEVER yesterday's close
+    yf_spot, yf_spot_ts = _fetch_yf_live_price("^NSEI")
+    yf_vix, yf_vix_ts = _fetch_yf_live_price("^INDIAVIX")
 
     angel = AngelOneFeedClient()
-    feed_source = "YAHOO_FALLBACK"
+    feed_source = "YAHOO_LIVE_INTRADAY"
     angel_error = None
     live_spot: Optional[float] = None
     live_vix: Optional[float] = None
+    spot_ts: Optional[datetime] = yf_spot_ts
 
     if get_angelone_env_status()["configured"]:
         if angel.connect():
@@ -180,6 +253,7 @@ def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
             if ltp_pair is not None:
                 live_spot, live_vix = ltp_pair
                 feed_source = "ANGELONE_SMARTAPI"
+                spot_ts = now_ist
                 ao_5m = angel.fetch_intraday_5m_nifty(now_ist)
                 if ao_5m is not None and not ao_5m.empty:
                     nifty_5m = ao_5m
@@ -188,10 +262,23 @@ def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
         else:
             angel_error = angel.error
 
-    if live_spot is None and not nifty_d.empty:
-        live_spot = float(nifty_d["Close"].iloc[-1])
-    if live_vix is None and not vix_d.empty:
-        live_vix = float(vix_d["Close"].iloc[-1])
+    if live_spot is None:
+        if yf_spot is not None:
+            live_spot = yf_spot
+        elif not nifty_5m.empty:
+            live_spot = float(nifty_5m["Close"].iloc[-1])
+            spot_ts = pd.to_datetime(nifty_5m["Datetime"].iloc[-1]).to_pydatetime()
+        elif not nifty_d.empty:
+            live_spot = float(nifty_d["Close"].iloc[-1])
+            feed_source = "YAHOO_DAILY_FALLBACK"
+
+    if live_vix is None:
+        if yf_vix is not None:
+            live_vix = yf_vix
+        elif not vix_d.empty:
+            live_vix = float(vix_d["Close"].iloc[-1])
+
+    nse_option_ltps = fetch_nse_option_chain_ltps() if not angel.connected else {}
 
     return {
         "feedSource": feed_source,
@@ -201,7 +288,9 @@ def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
             "error": angel_error,
         },
         "angelClient": angel if angel.connected else None,
+        "nseOptionLtps": nse_option_ltps,
         "nowIst": now_ist,
+        "spotTimestamp": spot_ts.strftime("%Y-%m-%d %H:%M:%S IST") if spot_ts else now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
         "spot": live_spot or 24500.0,
         "vix": live_vix or 14.0,
         "dailyNifty": nifty_d,

@@ -102,9 +102,11 @@ def evaluate_dual_engine() -> dict[str, Any]:
     spot = float(snap["spot"])
     vix = float(snap["vix"])
     now_ist: datetime = snap["nowIst"]
+    spot_timestamp: str = snap.get("spotTimestamp") or now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
     daily_df: pd.DataFrame = snap["dailyNifty"]
     intraday_df: pd.DataFrame = snap["intraday5m"]
     angel = snap.get("angelClient")
+    nse_option_ltps: dict[tuple[int, str], float] = snap.get("nseOptionLtps") or {}
 
     # Compute 20-day realized volatility & VRP = VIX - RV_20
     if not daily_df.empty and len(daily_df) >= 21:
@@ -123,20 +125,39 @@ def evaluate_dual_engine() -> dict[str, Any]:
     vrp = round(vix - rv_20, 2)
 
     # Latest session 5m bars for 15-min Opening Range (first 3 bars: 09:15-09:30)
+    is_live_market_day = now_ist.weekday() < 5 and time(9, 15) <= now_ist.time() <= time(15, 35)
     if not intraday_df.empty:
         intraday_df = intraday_df.copy()
         intraday_df["td"] = pd.to_datetime(intraday_df["Datetime"]).dt.date
         latest_td = max(intraday_df["td"])
-        day_bars = intraday_df[intraday_df["td"] == latest_td].sort_values("Datetime")
-        session_date = latest_td
+        if is_live_market_day and latest_td != now_ist.date():
+            # Market is open today, but Yahoo 5m bar for today has not arrived yet
+            day_bars = pd.DataFrame()
+            session_date = now_ist.date()
+        else:
+            day_bars = intraday_df[intraday_df["td"] == latest_td].sort_values("Datetime")
+            session_date = latest_td
     else:
         day_bars = pd.DataFrame()
-        session_date = last_session_date
+        session_date = now_ist.date() if is_live_market_day else last_session_date
 
-    # Next expiry (if today is expiry day and after 15:15, show next week's cycle too)
+    # Next expiry: roll to next week's Tuesday if today is Tuesday expiry after 15:15 IST
     expiry = _next_tuesday_expiry(now_ist.date())
+    if now_ist.date() == expiry and now_ist.time() >= time(15, 15):
+        expiry = _next_tuesday_expiry(now_ist.date() + timedelta(days=1))
     is_expiry_today = now_ist.date() == expiry
-    dte_days = max((expiry - now_ist.date()).days * (5.0 / 7.0) + 0.61, 0.35)
+
+    # Compute exact intraday elapsed variance (61% intraday / 39% overnight split)
+    session_start = datetime.combine(now_ist.date(), time(9, 15))
+    session_end = datetime.combine(now_ist.date(), time(15, 30))
+    if now_ist.time() < time(9, 15):
+        frac_elapsed = 0.0
+    elif now_ist.time() >= time(15, 30):
+        frac_elapsed = 1.0
+    else:
+        frac_elapsed = (now_ist - session_start).total_seconds() / (session_end - session_start).total_seconds()
+    trading_days_after = max(round((expiry - now_ist.date()).days * 5.0 / 7.0), 0)
+    dte_days = max(trading_days_after + 0.61 * (1.0 - frac_elapsed), 0.05)
     dte_years = dte_days / 252.0
     atm_iv = max(vix / 100.0, 0.08)
 
@@ -154,9 +175,11 @@ def evaluate_dual_engine() -> dict[str, Any]:
             live_px = angel.fetch_option_ltp(sym)
             if live_px is not None:
                 return live_px, "LIVE_ANGELONE"
+        if (strike, opt_type) in nse_option_ltps:
+            return nse_option_ltps[(strike, opt_type)], "LIVE_NSE_OPTION_CHAIN"
         iv = _iv_with_skew(atm_iv, spot, strike, dte_days)
         px, _ = _bsm_price_and_delta(spot, strike, dte_years, iv, opt_type)
-        return px, "BSM_ESTIMATE"
+        return px, "BSM_FROM_LIVE_1M_SPOT_VIX"
 
     w_ce_px, px_src = _quote(wing_ce, "CE")
     w_pe_px, _ = _quote(wing_pe, "PE")
@@ -239,6 +262,7 @@ def evaluate_dual_engine() -> dict[str, Any]:
 
     result = {
         "updatedAt": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
+        "spotTimestamp": spot_timestamp,
         "sessionDate": session_date.isoformat(),
         "feedSource": snap["feedSource"],
         "optionPriceSource": px_src,

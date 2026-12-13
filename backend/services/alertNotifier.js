@@ -213,6 +213,7 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   const msgHtml =
     `${header}\n\n` +
     `<b>Session:</b> ${escapeHtml(dualData.sessionDate)} | <b>Feed:</b> <code>${escapeHtml(dualData.feedSource)}</code> (${escapeHtml(dualData.optionPriceSource)})\n` +
+    `<b>Spot Time:</b> ${escapeHtml(dualData.spotTimestamp || dualData.updatedAt)}\n` +
     `<b>NIFTY Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>RV20:</b> ${mkt.rv20}% | <b>VRP:</b> ${mkt.vrp}%\n` +
     `<b>Next Expiry:</b> ${escapeHtml(mkt.nextExpiry)}${mkt.isExpiryDay ? ' (EXPIRY DAY)' : ''}\n\n` +
     `🛡 <b>ENGINE A — Weekly VRP Strangle</b>\n` +

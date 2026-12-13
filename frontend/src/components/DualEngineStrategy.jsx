@@ -88,10 +88,10 @@ export default function DualEngineStrategy() {
                 border: `1px solid ${isAngel ? 'rgba(52,211,153,0.4)' : 'rgba(251,191,36,0.4)'}`
               }}>
                 <Radio size={13} />
-                Feed: {isAngel ? 'Angel One SmartAPI Live' : 'Yahoo Finance Fallback (Configure Angel One Env Vars)'}
+                Feed: {isAngel ? 'Angel One SmartAPI Live' : 'Yahoo 1m Intraday Live'} ({data?.optionPriceSource})
               </span>
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Session: {data?.sessionDate} • Updated: {data?.updatedAt}
+                Session: {data?.sessionDate} • Spot Time: {data?.spotTimestamp || data?.updatedAt}
               </span>
             </div>
           </div>

@@ -310,7 +310,8 @@ app.get('/api/angelone/status', (req, res) => {
 app.get('/api/dual-engine/status', async (req, res) => {
   try {
     let data = readDualEngineState();
-    if (!data) {
+    const isStale = !data || !fs.existsSync(dualStatePath) || (Date.now() - fs.statSync(dualStatePath).mtimeMs > 3 * 60 * 1000);
+    if (isStale) {
       await runPythonScript('dual_engine_runner.py');
       data = readDualEngineState();
     }
