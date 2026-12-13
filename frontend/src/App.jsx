@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, RefreshCw, BarChart2, Sliders, Layers, ShieldCheck, CheckCircle, Sparkles, AlertTriangle } from 'lucide-react';
+import { Activity, RefreshCw, BarChart2, Sliders, Layers, ShieldCheck, CheckCircle, Sparkles, AlertTriangle, Award } from 'lucide-react';
 import SentimentGauge from './components/SentimentGauge';
 import FiiDiiChart from './components/FiiDiiChart';
 import StrategyCards from './components/StrategyCards';
@@ -7,6 +7,7 @@ import AutomationConfig from './components/AutomationConfig';
 import InstitutionalRatioStrategy from './components/InstitutionalRatioStrategy';
 import DualEngineStrategy from './components/DualEngineStrategy';
 import IndiaProPicksTab from './components/IndiaProPicksTab';
+import FiveStrategyPortfolioTab from './components/FiveStrategyPortfolioTab';
 import Loader from './components/Loader';
 
 export default function App() {
@@ -151,6 +152,13 @@ export default function App() {
           <BarChart2 size={16} /> Live Dashboard (FII/DII Strategy)
         </button>
         <button
+          className={`btn-secondary ${activeTab === 'portfolio5' ? 'btn-primary' : ''}`}
+          onClick={() => setActiveTab('portfolio5')}
+          style={{ background: activeTab === 'portfolio5' ? 'linear-gradient(135deg, #059669, #2563eb)' : '' }}
+        >
+          <Award size={16} /> 5-Strategy Portfolio &amp; Monthly P&amp;L
+        </button>
+        <button
           className={`btn-secondary ${activeTab === 'dual' ? 'btn-primary' : ''}`}
           onClick={() => setActiveTab('dual')}
           style={{ background: activeTab === 'dual' ? 'linear-gradient(135deg, #10b981, #059669)' : '' }}
@@ -215,6 +223,11 @@ export default function App() {
             />
           </>
         )
+      )}
+
+      {/* 5-Strategy Paper Portfolio & Monthly P&L Tab */}
+      {activeTab === 'portfolio5' && (
+        <FiveStrategyPortfolioTab key={`port5-${refreshKey}`} />
       )}
 
       {/* Dual-Engine Nifty Tab */}

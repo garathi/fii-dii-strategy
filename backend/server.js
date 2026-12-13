@@ -43,7 +43,15 @@ console.log(`🐍 Python binary: ${PYTHON_BIN || 'NONE (using cached JSON)'}`);
 
 const { getFiiDiiToday, generateHistoricalData } = require('./services/nseScraper');
 const { analyzeFiiDiiSentiment } = require('./services/strategyEngine');
-const { triggerSignalAlert, getExecutedTrades, sendDualEngineTradeAlert, sendProPicksIndiaAlert, sendRatio1x2Alert } = require('./services/alertNotifier');
+const {
+  triggerSignalAlert,
+  getExecutedTrades,
+  sendDualEngineTradeAlert,
+  sendProPicksIndiaAlert,
+  sendRatio1x2Alert,
+  dispatchIndividualTradeNotifications,
+  sendMonthlyPortfolioReportAlert,
+} = require('./services/alertNotifier');
 const { isNseTradingDay, getIstNow } = require('./services/nseCalendar');
 const { getRatio1x2State } = require('./services/tradeTrackerService');
 const { runRealBacktest, getRealNiftyHistory } = require('./services/backtestEngine');
@@ -76,6 +84,7 @@ let userSettings = {
 
 const dualStatePath = path.join(__dirname, 'dual_engine_state.json');
 const ratioStatePath = path.join(__dirname, 'ratio_1x2_state.json');
+const portfolio5StatePath = path.join(__dirname, 'five_strategy_portfolio_state.json');
 const propicksBaselinePath = path.join(__dirname, 'india_propicks_baseline.json');
 const propicksStatePath = path.join(__dirname, 'propicks_india_state.json');
 
@@ -83,6 +92,15 @@ function readDualEngineState() {
   if (fs.existsSync(dualStatePath)) {
     try {
       return JSON.parse(fs.readFileSync(dualStatePath, 'utf-8'));
+    } catch (e) {}
+  }
+  return null;
+}
+
+function readPortfolio5State() {
+  if (fs.existsSync(portfolio5StatePath)) {
+    try {
+      return JSON.parse(fs.readFileSync(portfolio5StatePath, 'utf-8'));
     } catch (e) {}
   }
   return null;
@@ -591,6 +609,53 @@ app.post('/api/propicks-india/import-csv', async (req, res) => {
   }
 });
 
+// 16. Unified 5-Strategy Paper Portfolio, Trade Register & Consolidated Monthly P&L
+app.get('/api/portfolio-5/status', async (req, res) => {
+  try {
+    let data = readPortfolio5State();
+    const isStale = !data || !fs.existsSync(portfolio5StatePath) || (Date.now() - fs.statSync(portfolio5StatePath).mtimeMs > 2 * 60 * 1000);
+    if (isStale) {
+      await runPythonScript('five_strategy_portfolio.py');
+      data = readPortfolio5State();
+    }
+    res.json({ success: Boolean(data), data });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/portfolio-5/run-now', async (req, res) => {
+  try {
+    await Promise.all([
+      runPythonScript('dual_engine_runner.py'),
+      runPythonScript('bull_put_spread_runner.py'),
+      runPythonScript('pullback_mr_runner.py'),
+      runPythonScript('propicks_india_scanner.py'),
+    ]);
+    await runPythonScript('five_strategy_portfolio.py');
+    const data = readPortfolio5State();
+    let tradeAlerts = null;
+    if (req.body?.notify && data) {
+      tradeAlerts = await dispatchIndividualTradeNotifications(data, userSettings);
+    }
+    res.json({ success: Boolean(data), data, tradeAlerts });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/portfolio-5/notify-monthly', async (req, res) => {
+  try {
+    await runPythonScript('five_strategy_portfolio.py');
+    const data = readPortfolio5State();
+    if (!data) return res.status(500).json({ success: false, error: 'Failed to build 5-strategy portfolio report' });
+    const alertResult = await sendMonthlyPortfolioReportAlert(data, userSettings);
+    res.json({ success: true, data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.get('*', (req, res) => {
@@ -619,8 +684,11 @@ async function runStartupAutoFetch() {
   console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies...');
   runPythonScript('fetch_real_live_quotes.py');
   runPythonScript('dual_engine_runner.py');
+  runPythonScript('bull_put_spread_runner.py');
+  runPythonScript('pullback_mr_runner.py');
   runPythonScript('ratio_1x2_runner.py');
   runPythonScript('propicks_india_scanner.py');
+  runPythonScript('five_strategy_portfolio.py');
   try {
     const data = await getFiiDiiToday();
     console.log(`✓ Nifty 50 Spot: ₹${data.today.niftyClose}`);
@@ -629,7 +697,7 @@ async function runStartupAutoFetch() {
   }
 }
 
-// 5-minute Dual-Engine & 1:2 Ratio intraday check during valid NSE trading days (09:15-15:20 IST)
+// 5-minute 5-Strategy & 1:2 Ratio intraday check during valid NSE trading days (09:15-15:20 IST)
 cron.schedule('*/5 9-15 * * 1-5', async () => {
   const istNow = getIstNow();
   if (!isNseTradingDay(istNow)) return;
@@ -638,10 +706,19 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
   if ((hh === 9 && mm < 15) || (hh === 15 && mm > 20)) return;
   try {
     await runPythonScript('dual_engine_runner.py');
+    await runPythonScript('bull_put_spread_runner.py');
+    await runPythonScript('pullback_mr_runner.py');
+    await runPythonScript('five_strategy_portfolio.py');
+
     const dualData = readDualEngineState();
     if (dualData) {
       await sendDualEngineTradeAlert(dualData, userSettings, { forceAsOfNow: false });
     }
+    const port5 = readPortfolio5State();
+    if (port5) {
+      await dispatchIndividualTradeNotifications(port5, userSettings);
+    }
+
     await runPythonScript('ratio_1x2_runner.py');
     const ratioData = getRatio1x2State();
     if (ratioData) {
@@ -649,6 +726,27 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     }
   } catch (err) {
     console.error('Intraday 5m cron error:', err.message);
+  }
+}, { timezone: 'Asia/Kolkata' });
+
+// End-of-day consolidated 5-strategy summary (15:20 IST on valid NSE trading days)
+cron.schedule('20 15 * * 1-5', async () => {
+  const istNow = getIstNow();
+  if (!isNseTradingDay(istNow)) return;
+  try {
+    await runPythonScript('five_strategy_portfolio.py');
+    const port5 = readPortfolio5State();
+    if (port5) {
+      await dispatchIndividualTradeNotifications(port5, userSettings);
+      // Send monthly consolidated comparison on last trading day of the month (or Fridays for weekly review)
+      const tomorrow = new Date(istNow);
+      tomorrow.setDate(istNow.getDate() + 1);
+      if (tomorrow.getMonth() !== istNow.getMonth() || istNow.getDay() === 5) {
+        await sendMonthlyPortfolioReportAlert(port5, userSettings);
+      }
+    }
+  } catch (err) {
+    console.error('EOD 5-strategy report cron error:', err.message);
   }
 }, { timezone: 'Asia/Kolkata' });
 

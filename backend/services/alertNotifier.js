@@ -577,6 +577,114 @@ async function sendRatio1x2Alert(ratioData, settings = {}, options = {}) {
   return { sent, ...res, messagePreview: msgHtml.replace(/<[^>]+>/g, '') };
 }
 
+const FIVE_ALERT_STATE_FILE = path.join(__dirname, '..', 'five_strategy_alert_state.json');
+
+function getFiveAlertState() {
+  if (fs.existsSync(FIVE_ALERT_STATE_FILE)) {
+    try {
+      return JSON.parse(fs.readFileSync(FIVE_ALERT_STATE_FILE, 'utf-8'));
+    } catch (e) {}
+  }
+  return { sentKeys: [] };
+}
+
+function saveFiveAlertState(st) {
+  st.sentKeys = (st.sentKeys || []).slice(-1000);
+  fs.writeFileSync(FIVE_ALERT_STATE_FILE, JSON.stringify(st, null, 2));
+}
+
+function buildSingleTradeHtml(trade, isExit = false) {
+  const badge = isExit ? '🏁 <b>TRADE CLOSED</b>' : '📣 <b>NEW TRADE SIGNAL</b>';
+  const mode = escapeHtml(trade.executionMode || 'PAPER');
+  const stratLabel = `Strategy #${trade.strategyId} — ${escapeHtml(trade.strategyName)}`;
+  const pnlBlock = isExit
+    ? `\n<b>Exit Price:</b> ₹${trade.exitPrice} | <b>Exit Time:</b> ${escapeHtml(trade.exitTime)}` +
+      `\n<b>Exit Reason:</b> ${escapeHtml(trade.exitReason)}` +
+      `\n<b>Gross P&amp;L:</b> ₹${trade.grossPnl} | <b>Charges:</b> ₹${trade.charges} | <b>Net P&amp;L: ₹${trade.netPnl}</b>`
+    : `\n<b>Status:</b> OPEN (Unrealized MTM only — not counted in realized P&amp;L)`;
+
+  return (
+    `${badge} [<code>${mode}</code>]\n\n` +
+    `<b>Strategy:</b> ${stratLabel}\n` +
+    `<b>Instrument:</b> <code>${escapeHtml(trade.instrument)}</code>\n` +
+    `<b>Signal:</b> <b>${escapeHtml(trade.side)}</b>\n` +
+    `<b>Entry Price:</b> ₹${trade.entryPrice}\n` +
+    `<b>Stop-Loss:</b> ${escapeHtml(trade.stopLoss)}\n` +
+    `<b>Target Price:</b> ${escapeHtml(trade.target)}\n` +
+    `<b>Risk : Reward:</b> ${escapeHtml(trade.riskRewardRatio)}\n` +
+    `<b>Quantity:</b> ${trade.qty}\n` +
+    `<b>Date &amp; Time:</b> ${escapeHtml(trade.entryTime)}\n` +
+    `<b>Reason:</b> ${escapeHtml(trade.reason)}` +
+    `${pnlBlock}`
+  );
+}
+
+async function dispatchIndividualTradeNotifications(portfolioReport, settings = {}) {
+  const trades = portfolioReport?.allTrades || [];
+  const st = getFiveAlertState();
+  const sentSet = new Set(st.sentKeys || []);
+  const dispatched = [];
+
+  // Process chronologically oldest -> newest
+  const ordered = [...trades].reverse();
+  for (const t of ordered) {
+    const entryKey = `${t.tradeId}:ENTRY`;
+    if (!sentSet.has(entryKey) && t.status === 'OPEN') {
+      const html = buildSingleTradeHtml(t, false);
+      const r = await _dispatchNotification(settings, `Strategy #${t.strategyId} Entry`, html, 3066993);
+      if (r.telegramSent || r.discordSent) {
+        sentSet.add(entryKey);
+        dispatched.push({ tradeId: t.tradeId, event: 'ENTRY', strategyId: t.strategyId, ...r });
+      }
+    }
+    const exitKey = `${t.tradeId}:EXIT`;
+    if (!sentSet.has(exitKey) && t.status === 'CLOSED') {
+      const html = buildSingleTradeHtml(t, true);
+      const r = await _dispatchNotification(settings, `Strategy #${t.strategyId} Exit`, html, Number(t.netPnl || 0) >= 0 ? 3066993 : 15158332);
+      if (r.telegramSent || r.discordSent) {
+        sentSet.add(exitKey);
+        sentSet.add(entryKey);
+        dispatched.push({ tradeId: t.tradeId, event: 'EXIT', strategyId: t.strategyId, ...r });
+      }
+    }
+  }
+
+  saveFiveAlertState({ sentKeys: [...sentSet] });
+  return { count: dispatched.length, dispatched };
+}
+
+async function sendMonthlyPortfolioReportAlert(portfolioReport, settings = {}) {
+  if (!portfolioReport) return { sent: false, reason: 'No portfolio report available' };
+  const p = portfolioReport.periodPnl || {};
+  const matrix = portfolioReport.monthlyMatrix || [];
+  const tot = portfolioReport.monthlyTotals || {};
+  const monthLabel = portfolioReport.disclosures?.monthLabel || 'Current Month';
+
+  const rows = matrix.map(m =>
+    `  • <b>S${m.strategyId} ${escapeHtml(m.name)}</b>: ${m.totalTrades}T (${m.winningTrades}W/${m.losingTrades}L, WR ${m.winRatePct}%) | Chg ₹${m.charges} | <b>Net ₹${m.netPnl}</b>`
+  ).join('\n');
+
+  const ranks = (portfolioReport.rankingAndDiagnostics || []).map((r, i) =>
+    `  ${i + 1}. <b>S${r.strategyId} ${escapeHtml(r.name)}</b> — Score ${r.riskAdjustedScore} (${escapeHtml(r.rankingBasis)})`
+  ).join('\n');
+
+  const html =
+    `📊 <b>[CONSOLIDATED 5-STRATEGY P&amp;L REPORT — ${escapeHtml(monthLabel)}]</b> [<code>PAPER</code>]\n\n` +
+    `📅 <b>Realized P&amp;L (Closed Trades Only, Net of 2026 Charges):</b>\n` +
+    `  • Daily: <b>₹${p.daily?.netPnl ?? 0}</b> (${p.daily?.trades ?? 0} trades)\n` +
+    `  • Weekly: <b>₹${p.weekly?.netPnl ?? 0}</b> (${p.weekly?.trades ?? 0} trades)\n` +
+    `  • Monthly: <b>₹${p.monthly?.netPnl ?? 0}</b> (${p.monthly?.trades ?? 0} trades)\n` +
+    `  • YTD: <b>₹${p.ytd?.netPnl ?? 0}</b> (${p.ytd?.trades ?? 0} trades)\n` +
+    `  • Open Unrealized MTM (Separate): <b>₹${p.openUnrealizedMtm ?? 0}</b> (${p.openPositionsCount ?? 0} open)\n\n` +
+    `📈 <b>Strategy Breakdown (${escapeHtml(monthLabel)}):</b>\n${rows}\n` +
+    `  • <b>TOTAL:</b> ${tot.totalTrades ?? 0}T (${tot.winningTrades ?? 0}W/${tot.losingTrades ?? 0}L, WR ${tot.winRatePct ?? 0}%) | Chg ₹${tot.charges ?? 0} | <b>Net ₹${tot.netPnl ?? 0}</b>\n\n` +
+    `🏆 <b>Risk-Adjusted Ranking:</b>\n${ranks}\n\n` +
+    `<i>Updated: ${escapeHtml(portfolioReport.updatedAt)}</i>`;
+
+  const r = await _dispatchNotification(settings, '5-Strategy Monthly P&L Report', html, 3447003);
+  return { sent: Boolean(r.telegramSent || r.discordSent), ...r };
+}
+
 module.exports = {
   triggerSignalAlert,
   getExecutedTrades,
@@ -584,4 +692,6 @@ module.exports = {
   sendDualEngineTradeAlert,
   sendProPicksIndiaAlert,
   sendRatio1x2Alert,
+  dispatchIndividualTradeNotifications,
+  sendMonthlyPortfolioReportAlert,
 };
