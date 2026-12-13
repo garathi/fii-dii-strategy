@@ -333,6 +333,28 @@ function saveProPicksAlertState(st) {
   fs.writeFileSync(PROPICKS_STATE_FILE, JSON.stringify(st, null, 2));
 }
 
+async function _dispatchNotification(settings, title, msgHtml, color = 3447003) {
+  const plain = msgHtml.replace(/<[^>]+>/g, '');
+  const out = { telegramSent: false, discordSent: false };
+  if (settings.telegramWebhookUrl) {
+    try {
+      await axios.post(settings.telegramWebhookUrl, { text: msgHtml, parse_mode: 'HTML' }, { timeout: 5000 });
+      out.telegramSent = true;
+    } catch (e) {
+      out.telegramError = e.response?.data?.description || e.message;
+    }
+  }
+  if (settings.discordWebhookUrl) {
+    try {
+      await axios.post(settings.discordWebhookUrl, { embeds: [{ title, description: plain, color }] }, { timeout: 5000 });
+      out.discordSent = true;
+    } catch (e) {
+      out.discordError = e.message;
+    }
+  }
+  return out;
+}
+
 async function sendProPicksIndiaAlert(proData, settings = {}, options = {}) {
   const { forceAsOfNow = false } = options;
   if (!proData) return { sent: false, reason: 'No ProPicks India data' };
@@ -342,69 +364,121 @@ async function sendProPicksIndiaAlert(proData, settings = {}, options = {}) {
   const near15 = proData.near15PctWatch || [];
   const topPicks = (proData.shortTermTopPicks || []).slice(0, 5);
   const diff = proData.rebalanceDiff || null;
+  const swingExits = proData.swingExitEvents || [];
+  const swingOpen = proData.swingOpenPositions || [];
+  const swingPnl = proData.swingPnlSummary || {};
+  const basketPnl = proData.basketPnlSummary || [];
 
   const currentKeys = below15.map(s => `${s.basketCode}:${s.symbol}`);
   const newBelow15 = below15.filter(s => !prev.below15Keys.includes(`${s.basketCode}:${s.symbol}`));
   const diffStamp = diff?.timestamp || null;
   const hasNewDiff = Boolean(diffStamp && diffStamp !== prev.lastDiffStamp);
+  const hasSwingExits = swingExits.length > 0;
 
-  if (!forceAsOfNow && newBelow15.length === 0 && !hasNewDiff) {
-    return { sent: false, skipped: true, reason: 'No new <= -15% drop or basket change' };
+  if (!forceAsOfNow && newBelow15.length === 0 && !hasNewDiff && !hasSwingExits) {
+    return { sent: false, skipped: true, reason: 'No new <= -15% drop, rebalance change, or swing exit' };
   }
 
-  const belowLines = below15.length
-    ? below15.map(s => `  • <b>${escapeHtml(s.symbol)}</b> (${escapeHtml(s.basketCode)}): Entry ₹${s.entryPrice} → ₹${s.currentPrice} (<b>${s.returnFromEntryPct}%</b>)`).join('\n')
-    : '  • None currently below -15%';
+  const messagesSent = [];
+  let anySent = false;
+  let anyTg = false;
+  let anyDc = false;
 
-  const nearLines = near15.length
-    ? near15.slice(0, 5).map(s => `  • ${escapeHtml(s.symbol)} (${escapeHtml(s.basketCode)}): ${s.returnFromEntryPct}% (₹${s.currentPrice})`).join('\n')
-    : '';
-
-  const topLines = topPicks.map(p =>
-    `  • <b>${escapeHtml(p.symbol)}</b> [Score ${p.shortTermScore}/100 | ${p.basketCount} baskets] — <b>${escapeHtml(p.signal)}</b>\n` +
-    `    CMP ₹${p.currentPrice} | RSI ${p.rsi14} | SL ₹${p.stopLoss} | Target ₹${p.target}`
-  ).join('\n');
-
-  let diffBlock = '';
-  if (diff && ((diff.added || []).length || (diff.removed || []).length)) {
-    const addTxt = (diff.added || []).map(a => `${a.basketCode}:${a.symbol}`).join(', ') || 'None';
-    const remTxt = (diff.removed || []).map(r => `${r.basketCode}:${r.symbol}`).join(', ') || 'None';
-    diffBlock = `\n🔄 <b>REBALANCE CHANGES DETECTED</b>\n  • <b>Added:</b> ${escapeHtml(addTxt)}\n  • <b>Removed:</b> ${escapeHtml(remTxt)}\n`;
+  // 1) Purpose-built Message A: <= -15% Drop Alert
+  if (newBelow15.length > 0 || (forceAsOfNow && below15.length > 0)) {
+    const items = (newBelow15.length > 0 ? newBelow15 : below15).map(s => {
+      const lossOn1L = Math.round(100_000 * (s.returnFromEntryPct / 100));
+      return `  • <b>${escapeHtml(s.symbol)}</b> (${escapeHtml(s.basketCode)}): Entry ₹${s.entryPrice} → ₹${s.currentPrice} (<b>${s.returnFromEntryPct}%</b> | <b>₹${lossOn1L}</b> per ₹1L)`;
+    }).join('\n');
+    const nearTxt = near15.length
+      ? `\n🟡 <b>Near -15% Watch (-12% to -15%):</b>\n` + near15.slice(0, 4).map(s => `  • ${escapeHtml(s.symbol)} (${escapeHtml(s.basketCode)}): ${s.returnFromEntryPct}% @ ₹${s.currentPrice}`).join('\n')
+      : '';
+    const msgA =
+      `🔴 <b>[ALERT 1/3] INDIA AI BASKETS: FALLEN ≥15% BELOW RECOMMENDATION</b>\n\n` +
+      `${items}\n` +
+      `${nearTxt}\n\n` +
+      `📌 <i>Rule: Do NOT average down while below 20 DMA. Wait for reclaim of 20 DMA before reversal entry.</i>\n` +
+      `<i>Updated: ${escapeHtml(proData.updatedAt)}</i>`;
+    const rA = await _dispatchNotification(settings, 'India ProPicks -15% Drop Alert', msgA, 15158332);
+    messagesSent.push({ type: 'BELOW_15_DROP_ALERT', ...rA });
+    anySent = anySent || rA.telegramSent || rA.discordSent;
+    anyTg = anyTg || rA.telegramSent;
+    anyDc = anyDc || rA.discordSent;
   }
 
-  const msgHtml =
-    `🇮🇳 <b>INVESTINGPRO INDIA AI BASKETS SCAN</b>\n\n` +
-    `🔴 <b>STOCKS FALLEN ≥15% BELOW RECOMMENDATION</b>\n${belowLines}\n` +
-    (nearLines ? `\n🟡 <b>NEAR -15% WATCHLIST (-12% to -15%)</b>\n${nearLines}\n` : '') +
-    diffBlock +
-    `\n🏆 <b>TOP 5 SHORT-TERM SWING PICKS (AI Consensus + DMA + RSI)</b>\n${topLines}\n\n` +
-    `<i>Updated: ${escapeHtml(proData.updatedAt)}</i>`;
-
-  const results = { sent: false, telegramSent: false, discordSent: false, messagePreview: msgHtml.replace(/<[^>]+>/g, '') };
-
-  if (settings.telegramWebhookUrl) {
-    try {
-      await axios.post(settings.telegramWebhookUrl, { text: msgHtml, parse_mode: 'HTML' }, { timeout: 5000 });
-      results.telegramSent = true;
-      results.sent = true;
-    } catch (e) {
-      results.telegramError = e.response?.data?.description || e.message;
-    }
-  }
-  if (settings.discordWebhookUrl) {
-    try {
-      await axios.post(settings.discordWebhookUrl, { embeds: [{ title: 'India ProPicks AI Scan', description: results.messagePreview, color: 3447003 }] }, { timeout: 5000 });
-      results.discordSent = true;
-      results.sent = true;
-    } catch (e) {
-      results.discordError = e.message;
-    }
+  // 2) Purpose-built Message B: Rebalance Added / Removed Changes
+  if (hasNewDiff && ((diff?.added || []).length || (diff?.removed || []).length)) {
+    const addTxt = (diff.added || []).map(a => `  + <b>${escapeHtml(a.symbol)}</b> (${escapeHtml(a.basketCode)})`).join('\n') || '  • None';
+    const remTxt = (diff.removed || []).map(r => `  - <b>${escapeHtml(r.symbol)}</b> (${escapeHtml(r.basketCode)})`).join('\n') || '  • None';
+    const msgB =
+      `🔄 <b>[REBALANCE CHANGE] INDIA AI BASKETS UPDATED</b>\n\n` +
+      `🟢 <b>Newly Added:</b>\n${addTxt}\n\n` +
+      `🔴 <b>Removed:</b>\n${remTxt}\n\n` +
+      `<i>Updated: ${escapeHtml(proData.updatedAt)}</i>`;
+    const rB = await _dispatchNotification(settings, 'India ProPicks Rebalance Diff', msgB, 3447003);
+    messagesSent.push({ type: 'REBALANCE_CHANGE_ALERT', ...rB });
+    anySent = anySent || rB.telegramSent || rB.discordSent;
+    anyTg = anyTg || rB.telegramSent;
+    anyDc = anyDc || rB.discordSent;
   }
 
-  if (results.sent) {
+  // 3) Purpose-built Message C: Short-Term Swing Trade Exit & Exact P&L
+  if (hasSwingExits) {
+    const exLines = swingExits.map(ex =>
+      `  • <b>${escapeHtml(ex.exitReason)}</b> | <b>${escapeHtml(ex.symbol)}</b> (${ex.qty} qty)\n` +
+      `    Entry ₹${ex.entryPrice} → Exit ₹${ex.exitPrice} (${ex.returnPct >= 0 ? '+' : ''}${ex.returnPct}%)\n` +
+      `    Gross: ₹${ex.grossPnl} | Charges: ₹${ex.charges} | <b>Net P&amp;L: ₹${ex.netPnl}</b>`
+    ).join('\n');
+    const msgC =
+      `🚨 <b>[SWING EXIT] SHORT-TERM TRADE CLOSED + EXACT P&amp;L</b>\n\n` +
+      `${exLines}\n\n` +
+      `💰 <b>Cumulative Swing Ledger:</b> Realized Net <b>₹${swingPnl.realizedNetPnl ?? 0}</b> | Open MTM <b>₹${swingPnl.openMtmNetPnl ?? 0}</b> | Total Net <b>₹${swingPnl.totalNetPnl ?? 0} (${swingPnl.roiPct ?? 0}%)</b> | Win Rate <b>${swingPnl.winRatePct ?? 0}%</b>\n` +
+      `<i>Updated: ${escapeHtml(proData.updatedAt)}</i>`;
+    const rC = await _dispatchNotification(settings, 'India Swing Exit & P&L', msgC, 15105570);
+    messagesSent.push({ type: 'SWING_EXIT_PNL_ALERT', ...rC });
+    anySent = anySent || rC.telegramSent || rC.discordSent;
+    anyTg = anyTg || rC.telegramSent;
+    anyDc = anyDc || rC.discordSent;
+  }
+
+  // 4) Purpose-built Message D: Daily Short-Term Swing Picks & Exact Profit/Loss Summary
+  if (forceAsOfNow) {
+    const topLines = topPicks.map(p =>
+      `  • <b>${escapeHtml(p.symbol)}</b> [${p.shortTermScore}/100 | ${p.basketCount}x] — <b>${escapeHtml(p.signal)}</b>\n` +
+      `    CMP ₹${p.currentPrice} | RSI ${p.rsi14} | SL ₹${p.stopLoss} → Target ₹${p.target}`
+    ).join('\n');
+
+    const openLines = swingOpen.length
+      ? swingOpen.map(o =>
+        `  • <b>${escapeHtml(o.symbol)}</b> (${o.qty} qty): Entry ₹${o.entryPrice} → ₹${o.currentPrice} (${o.returnPct >= 0 ? '+' : ''}${o.returnPct}%) | Net MTM: <b>₹${o.unrealizedNetPnl}</b>`
+      ).join('\n')
+      : '  • No open swing positions';
+
+    const basketLines = basketPnl.map(b =>
+      `  • ${escapeHtml(b.code)}: <b>${b.avgReturnPct >= 0 ? '+' : ''}${b.avgReturnPct}%</b> avg (₹${b.hypothetical1LPerStockPnl} on ₹1L/stock | ${b.winners}W/${b.losers}L)`
+    ).join('\n');
+
+    const msgD =
+      `🏆 <b>[SHORT-TERM PICKS &amp; P&amp;L] INDIA AI SWING REPORT</b>\n\n` +
+      `📈 <b>Top 5 Short-Term Swing Candidates:</b>\n${topLines}\n\n` +
+      `📊 <b>Tracked Paper Swing Positions (₹1L/trade, Max ₹5L):</b>\n${openLines}\n\n` +
+      `💰 <b>Exact Swing P&amp;L Summary:</b>\n` +
+      `  • Realized Net: <b>₹${swingPnl.realizedNetPnl ?? 0}</b> (${swingPnl.closedCount ?? 0} closed, Win Rate ${swingPnl.winRatePct ?? 0}%)\n` +
+      `  • Open MTM Net: <b>₹${swingPnl.openMtmNetPnl ?? 0}</b> | <b>Total Net P&amp;L: ₹${swingPnl.totalNetPnl ?? 0} (${swingPnl.roiPct ?? 0}%)</b>\n\n` +
+      `🏦 <b>6 India AI Baskets Overall P&amp;L (from entry):</b>\n${basketLines}\n\n` +
+      `<i>Updated: ${escapeHtml(proData.updatedAt)}</i>`;
+
+    const rD = await _dispatchNotification(settings, 'India Short-Term Picks & P&L', msgD, 3066993);
+    messagesSent.push({ type: 'SWING_PICKS_AND_PNL_REPORT', ...rD });
+    anySent = anySent || rD.telegramSent || rD.discordSent;
+    anyTg = anyTg || rD.telegramSent;
+    anyDc = anyDc || rD.discordSent;
+  }
+
+  if (anySent) {
     saveProPicksAlertState({ below15Keys: currentKeys, lastDiffStamp: diffStamp || prev.lastDiffStamp });
   }
-  return results;
+  return { sent: anySent, telegramSent: anyTg, discordSent: anyDc, messagesSent };
 }
 
 module.exports = {

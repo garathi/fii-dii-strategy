@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13 12:52:25 IST",
+  "updatedAt": "2026-12-13 13:01:01 IST",
   "baselineDate": "2026-12-13",
   "liveYahooMatchedCount": 66,
   "totalUniqueStocks": 73,
@@ -4182,5 +4182,142 @@
       ]
     }
   ],
+  "basketPnlSummary": [
+    {
+      "code": "NIFTY20",
+      "name": "Bharat Market Outperformers",
+      "avgReturnPct": 6.34,
+      "hypothetical1LPerStockPnl": 126730.0,
+      "winners": 13,
+      "losers": 7
+    },
+    {
+      "code": "INB15",
+      "name": "Bharat Bargains",
+      "avgReturnPct": 2.23,
+      "hypothetical1LPerStockPnl": 33430.0,
+      "winners": 7,
+      "losers": 8
+    },
+    {
+      "code": "INSG20",
+      "name": "Bharat Small Cap Gems",
+      "avgReturnPct": 5.82,
+      "hypothetical1LPerStockPnl": 116470.0,
+      "winners": 11,
+      "losers": 9
+    },
+    {
+      "code": "INMM20",
+      "name": "Bharat Mid-Cap Movers",
+      "avgReturnPct": 4.11,
+      "hypothetical1LPerStockPnl": 82270.0,
+      "winners": 8,
+      "losers": 12
+    },
+    {
+      "code": "INIT15",
+      "name": "Bharat Infra Titans",
+      "avgReturnPct": -0.01,
+      "hypothetical1LPerStockPnl": -150.0,
+      "winners": 6,
+      "losers": 9
+    },
+    {
+      "code": "DIVIN15",
+      "name": "Bharat Dividend Leaders",
+      "avgReturnPct": 7.43,
+      "hypothetical1LPerStockPnl": 111510.0,
+      "winners": 7,
+      "losers": 8
+    }
+  ],
+  "swingOpenPositions": [
+    {
+      "symbol": "ENGINERSIN",
+      "name": "Engineers India",
+      "entryDate": "2026-12-13 13:01 IST",
+      "qty": 325,
+      "entryPrice": 307.1,
+      "currentPrice": 307.1,
+      "stopLoss": 292.3,
+      "target": 336.7,
+      "unrealizedGrossPnl": 0.0,
+      "estimatedCharges": 269.02,
+      "unrealizedNetPnl": -269.02,
+      "returnPct": 0.0
+    },
+    {
+      "symbol": "BANKINDIA",
+      "name": "Bank of India",
+      "entryDate": "2026-12-13 13:01 IST",
+      "qty": 558,
+      "entryPrice": 179.1,
+      "currentPrice": 179.1,
+      "stopLoss": 164.77,
+      "target": 207.76,
+      "unrealizedGrossPnl": 0.0,
+      "estimatedCharges": 269.31,
+      "unrealizedNetPnl": -269.31,
+      "returnPct": 0.0
+    },
+    {
+      "symbol": "CANBK",
+      "name": "Canara Bank",
+      "entryDate": "2026-12-13 13:01 IST",
+      "qty": 735,
+      "entryPrice": 136.0,
+      "currentPrice": 136.0,
+      "stopLoss": 125.12,
+      "target": 157.76,
+      "unrealizedGrossPnl": 0.0,
+      "estimatedCharges": 269.36,
+      "unrealizedNetPnl": -269.36,
+      "returnPct": 0.0
+    },
+    {
+      "symbol": "PNB",
+      "name": "Punjab National Bank",
+      "entryDate": "2026-12-13 13:01 IST",
+      "qty": 662,
+      "entryPrice": 150.95,
+      "currentPrice": 150.95,
+      "stopLoss": 143.28,
+      "target": 166.29,
+      "unrealizedGrossPnl": 0.0,
+      "estimatedCharges": 269.29,
+      "unrealizedNetPnl": -269.29,
+      "returnPct": 0.0
+    },
+    {
+      "symbol": "PETRONET",
+      "name": "Petronet LNG",
+      "entryDate": "2026-12-13 13:01 IST",
+      "qty": 289,
+      "entryPrice": 345.0,
+      "currentPrice": 345.0,
+      "stopLoss": 322.29,
+      "target": 390.42,
+      "unrealizedGrossPnl": 0.0,
+      "estimatedCharges": 268.79,
+      "unrealizedNetPnl": -268.79,
+      "returnPct": 0.0
+    }
+  ],
+  "swingClosedTrades": [],
+  "swingExitEvents": [],
+  "swingPnlSummary": {
+    "allocatedSwingCapital": 500000.0,
+    "capitalPerTrade": 100000.0,
+    "openCount": 5,
+    "closedCount": 0,
+    "winRatePct": 0.0,
+    "realizedGrossPnl": 0,
+    "realizedCharges": 0,
+    "realizedNetPnl": 0,
+    "openMtmNetPnl": -1345.77,
+    "totalNetPnl": -1345.77,
+    "roiPct": -0.27
+  },
   "rebalanceDiff": null
 }

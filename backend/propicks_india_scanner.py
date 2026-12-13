@@ -14,6 +14,134 @@ IST = zoneinfo.ZoneInfo("Asia/Kolkata")
 BACKEND_DIR = Path(__file__).resolve().parent
 BASELINE_FILE = BACKEND_DIR / "india_propicks_baseline.json"
 STATE_FILE = BACKEND_DIR / "propicks_india_state.json"
+SWING_POSITIONS_FILE = BACKEND_DIR / "propicks_swing_positions.json"
+SWING_CAPITAL_PER_TRADE = 100_000.0
+MAX_OPEN_SWING_POSITIONS = 5
+
+
+def estimate_equity_swing_charges(buy_val: float, sell_val: float) -> float:
+    """Realistic 2026 Indian equity delivery/swing charges: Rs 20/order + 0.1% STT + NSE + SEBI + Stamp + GST."""
+    brokerage = 40.0  # Rs 20 buy + Rs 20 sell
+    stt = (buy_val + sell_val) * 0.001
+    nse = (buy_val + sell_val) * 0.0000297
+    sebi = (buy_val + sell_val) * 0.000001
+    stamp = buy_val * 0.00015
+    gst = 0.18 * (brokerage + nse + sebi)
+    return round(brokerage + stt + nse + sebi + stamp + gst, 2)
+
+
+def update_swing_positions(
+    ranked_picks: list[dict[str, Any]],
+    now_ist: datetime,
+    swing_path: Path = SWING_POSITIONS_FILE,
+) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+    """Maintain paper swing trades for Score>=75 STRONG SWING BUY stocks and compute exact P&L."""
+    if swing_path.exists():
+        try:
+            ledger = json.loads(swing_path.read_text(encoding="utf-8"))
+        except Exception:
+            ledger = {"openPositions": [], "closedTrades": []}
+    else:
+        ledger = {"openPositions": [], "closedTrades": []}
+
+    price_map = {p["symbol"]: p for p in ranked_picks}
+    exit_events: list[dict[str, Any]] = []
+    still_open: list[dict[str, Any]] = []
+
+    for pos in ledger.get("openPositions", []):
+        sym = pos["symbol"]
+        cur = price_map.get(sym)
+        cur_px = float(cur["currentPrice"]) if cur else float(pos["currentPrice"])
+        pos["currentPrice"] = round(cur_px, 2)
+
+        exit_reason = None
+        if cur_px <= float(pos["stopLoss"]):
+            exit_reason = "SWING_STOP_LOSS"
+        elif cur_px >= float(pos["target"]):
+            exit_reason = "SWING_TARGET_HIT"
+
+        buy_val = float(pos["entryPrice"]) * int(pos["qty"])
+        sell_val = cur_px * int(pos["qty"])
+        charges = estimate_equity_swing_charges(buy_val, sell_val)
+        gross = round(sell_val - buy_val, 2)
+        net = round(gross - charges, 2)
+
+        if exit_reason:
+            closed = {
+                "symbol": sym,
+                "name": pos["name"],
+                "entryDate": pos["entryDate"],
+                "exitDate": now_ist.strftime("%Y-%m-%d %H:%M IST"),
+                "qty": pos["qty"],
+                "entryPrice": pos["entryPrice"],
+                "exitPrice": round(cur_px, 2),
+                "exitReason": exit_reason,
+                "grossPnl": gross,
+                "charges": charges,
+                "netPnl": net,
+                "returnPct": round(((cur_px / float(pos["entryPrice"])) - 1.0) * 100.0, 2),
+            }
+            ledger.setdefault("closedTrades", []).append(closed)
+            exit_events.append(closed)
+        else:
+            pos["unrealizedGrossPnl"] = gross
+            pos["estimatedCharges"] = charges
+            pos["unrealizedNetPnl"] = net
+            pos["returnPct"] = round(((cur_px / float(pos["entryPrice"])) - 1.0) * 100.0, 2)
+            still_open.append(pos)
+
+    open_syms = {p["symbol"] for p in still_open}
+    # Enter highest-scoring STRONG SWING BUY stocks up to MAX_OPEN_SWING_POSITIONS
+    for p in ranked_picks:
+        if len(still_open) >= MAX_OPEN_SWING_POSITIONS:
+            break
+        if p["symbol"] in open_syms:
+            continue
+        if p["signal"] == "STRONG SWING BUY" and p["shortTermScore"] >= 75 and p["currentPrice"] > 0:
+            qty = max(1, int(SWING_CAPITAL_PER_TRADE // float(p["currentPrice"])))
+            still_open.append({
+                "symbol": p["symbol"],
+                "name": p["name"],
+                "entryDate": now_ist.strftime("%Y-%m-%d %H:%M IST"),
+                "qty": qty,
+                "entryPrice": round(float(p["currentPrice"]), 2),
+                "currentPrice": round(float(p["currentPrice"]), 2),
+                "stopLoss": round(float(p["stopLoss"]), 2),
+                "target": round(float(p["target"]), 2),
+                "unrealizedGrossPnl": 0.0,
+                "estimatedCharges": estimate_equity_swing_charges(float(p["currentPrice"]) * qty, float(p["currentPrice"]) * qty),
+                "unrealizedNetPnl": -estimate_equity_swing_charges(float(p["currentPrice"]) * qty, float(p["currentPrice"]) * qty),
+                "returnPct": 0.0,
+            })
+            open_syms.add(p["symbol"])
+
+    ledger["openPositions"] = still_open
+    ledger["closedTrades"] = ledger.get("closedTrades", [])[-100:]
+    swing_path.write_text(json.dumps(ledger, indent=2), encoding="utf-8")
+
+    closed = ledger["closedTrades"]
+    wins = [t for t in closed if t["netPnl"] > 0]
+    realized_net = round(sum(float(t["netPnl"]) for t in closed), 2)
+    realized_gross = round(sum(float(t["grossPnl"]) for t in closed), 2)
+    realized_charges = round(sum(float(t["charges"]) for t in closed), 2)
+    open_mtm_net = round(sum(float(p["unrealizedNetPnl"]) for p in still_open), 2)
+    total_net = round(realized_net + open_mtm_net, 2)
+    allocated_cap = SWING_CAPITAL_PER_TRADE * MAX_OPEN_SWING_POSITIONS
+
+    summary = {
+        "allocatedSwingCapital": allocated_cap,
+        "capitalPerTrade": SWING_CAPITAL_PER_TRADE,
+        "openCount": len(still_open),
+        "closedCount": len(closed),
+        "winRatePct": round((len(wins) / len(closed) * 100.0), 1) if closed else 0.0,
+        "realizedGrossPnl": realized_gross,
+        "realizedCharges": realized_charges,
+        "realizedNetPnl": realized_net,
+        "openMtmNetPnl": open_mtm_net,
+        "totalNetPnl": total_net,
+        "roiPct": round((total_net / allocated_cap * 100.0), 2) if allocated_cap > 0 else 0.0,
+    }
+    return ledger, exit_events, summary
 
 
 def _compute_rsi(series: pd.Series, period: int = 14) -> float:
@@ -199,6 +327,7 @@ def scan_india_propicks(
     baseline_path: Path = BASELINE_FILE,
     state_path: Path = STATE_FILE,
     use_live_yahoo: bool = True,
+    swing_path: Path = SWING_POSITIONS_FILE,
 ) -> dict[str, Any]:
     """Scan all 6 India ProPicks AI baskets, flag <= -15% drops, and rank short-term picks."""
     baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
@@ -326,6 +455,23 @@ def scan_india_propicks(
     below_15_flags.sort(key=lambda x: x["returnFromEntryPct"])
     near_15_watch.sort(key=lambda x: x["returnFromEntryPct"])
 
+    swing_ledger, swing_exits, swing_pnl_summary = update_swing_positions(ranked_picks, now_ist, swing_path)
+
+    # Exact basket-level P&L summary (assuming Rs 1,00,000 equal weight per stock)
+    basket_pnl_rows = []
+    for bs in basket_summaries:
+        rets = [float(s["returnFromEntryPct"]) for s in bs["stocks"]]
+        avg_ret = round(sum(rets) / len(rets), 2) if rets else 0.0
+        hypo_pnl = round(sum(100_000.0 * (r / 100.0) for r in rets), 2)
+        basket_pnl_rows.append({
+            "code": bs["code"],
+            "name": bs["name"],
+            "avgReturnPct": avg_ret,
+            "hypothetical1LPerStockPnl": hypo_pnl,
+            "winners": sum(1 for r in rets if r > 0),
+            "losers": sum(1 for r in rets if r < 0),
+        })
+
     result = {
         "updatedAt": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
         "baselineDate": baseline.get("lastUpdated"),
@@ -336,6 +482,11 @@ def scan_india_propicks(
         "shortTermTopPicks": ranked_picks[:15],
         "allRankedStocks": ranked_picks,
         "baskets": basket_summaries,
+        "basketPnlSummary": basket_pnl_rows,
+        "swingOpenPositions": swing_ledger.get("openPositions", []),
+        "swingClosedTrades": list(reversed(swing_ledger.get("closedTrades", [])[-25:])),
+        "swingExitEvents": swing_exits,
+        "swingPnlSummary": swing_pnl_summary,
         "rebalanceDiff": baseline.get("latestDiff", None),
     }
     state_path.write_text(json.dumps(result, indent=2), encoding="utf-8")

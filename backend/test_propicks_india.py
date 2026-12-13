@@ -9,7 +9,13 @@ BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from propicks_india_scanner import BASELINE_FILE, scan_india_propicks, score_short_term_stock
+from propicks_india_scanner import (
+    BASELINE_FILE,
+    scan_india_propicks,
+    score_short_term_stock,
+    update_swing_positions,
+)
+from datetime import datetime
 
 
 class TestIndiaProPicksScanner(unittest.TestCase):
@@ -43,6 +49,32 @@ class TestIndiaProPicksScanner(unittest.TestCase):
         self.assertEqual(sig_bad, "FALLING KNIFE (WAIT FOR >20 DMA)")
         self.assertLess(sl_good, 310.0)
         self.assertGreater(tgt_good, 310.0)
+
+    def test_swing_positions_entry_target_exit_and_net_pnl(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            swing_file = Path(tmp) / "swing.json"
+            picks = [{
+                "symbol": "ENGINERSIN",
+                "name": "Engineers India",
+                "currentPrice": 300.0,
+                "stopLoss": 285.0,
+                "target": 330.0,
+                "shortTermScore": 96,
+                "signal": "STRONG SWING BUY",
+            }]
+            ledger, exits, summary = update_swing_positions(picks, datetime(2026, 12, 13, 9, 45), swing_file)
+            self.assertEqual(len(ledger["openPositions"]), 1)
+            self.assertEqual(exits, [])
+            self.assertEqual(summary["openCount"], 1)
+
+            # Price hits target 332.0 -> triggers SWING_TARGET_HIT with positive net PnL
+            picks[0]["currentPrice"] = 332.0
+            ledger, exits, summary = update_swing_positions(picks, datetime(2026, 12, 18, 15, 5), swing_file)
+            self.assertEqual(len(exits), 1)
+            self.assertEqual(exits[0]["exitReason"], "SWING_TARGET_HIT")
+            self.assertGreater(exits[0]["netPnl"], 0.0)
+            self.assertEqual(summary["closedCount"], 1)
+            self.assertEqual(summary["winRatePct"], 100.0)
 
 
 if __name__ == "__main__":
