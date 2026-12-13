@@ -45,6 +45,12 @@ def generate_live_screener_json():
                     return fallback
 
             cmp_val = round(safe_float(latest['Close']), 2)
+            try:
+                fast_px = ticker.fast_info.get('lastPrice')
+                if fast_px is not None and not math.isnan(float(fast_px)) and float(fast_px) > 0:
+                    cmp_val = round(float(fast_px), 2)
+            except Exception:
+                pass
             prev_close = round(safe_float(prev['Close']), 2)
             
             if prev_close > 0 and cmp_val > 0:

@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-12-13 13:01:01 IST",
+  "updatedAt": "2026-12-13 18:14:58 IST",
   "baselineDate": "2026-12-13",
-  "liveYahooMatchedCount": 66,
-  "totalUniqueStocks": 73,
+  "liveYahooMatchedCount": 71,
+  "totalUniqueStocks": 71,
   "below15PctFlags": [
     {
       "basketCode": "DIVIN15",
@@ -15,7 +15,8 @@
       "returnFromEntryPct": -24.31,
       "addedDate": "2026-07-01",
       "isNewAdd": false,
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE",
+      "lastTradeDate": "2026-12-11"
     },
     {
       "basketCode": "NIFTY20",
@@ -28,7 +29,8 @@
       "returnFromEntryPct": -18.49,
       "addedDate": "2026-03-01",
       "isNewAdd": false,
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE",
+      "lastTradeDate": "2026-12-11"
     },
     {
       "basketCode": "INIT15",
@@ -41,7 +43,8 @@
       "returnFromEntryPct": -18.49,
       "addedDate": "2026-03-01",
       "isNewAdd": false,
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE",
+      "lastTradeDate": "2026-12-11"
     }
   ],
   "near15PctWatch": [
@@ -56,7 +59,8 @@
       "returnFromEntryPct": -14.83,
       "addedDate": "2026-05-01",
       "isNewAdd": false,
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE",
+      "lastTradeDate": "2026-12-11"
     },
     {
       "basketCode": "INB15",
@@ -69,7 +73,8 @@
       "returnFromEntryPct": -14.83,
       "addedDate": "2026-05-01",
       "isNewAdd": false,
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE",
+      "lastTradeDate": "2026-12-11"
     },
     {
       "basketCode": "INIT15",
@@ -82,7 +87,8 @@
       "returnFromEntryPct": -14.8,
       "addedDate": null,
       "isNewAdd": false,
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE",
+      "lastTradeDate": "2026-12-11"
     },
     {
       "basketCode": "NIFTY20",
@@ -95,7 +101,8 @@
       "returnFromEntryPct": -12.64,
       "addedDate": "2026-10-01",
       "isNewAdd": false,
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE",
+      "lastTradeDate": "2026-12-11"
     }
   ],
   "shortTermTopPicks": [
@@ -122,7 +129,7 @@
       "stopLoss": 292.3,
       "target": 336.7,
       "rationale": "In 3 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 56.5 \u2022 5d +2.69%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "BANKINDIA",
@@ -146,7 +153,7 @@
       "stopLoss": 164.77,
       "target": 207.76,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 67.8 \u2022 5d +6.23%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "CANBK",
@@ -170,7 +177,7 @@
       "stopLoss": 125.12,
       "target": 157.76,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 44.5 \u2022 5d +3.45%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "PNB",
@@ -194,7 +201,7 @@
       "stopLoss": 143.28,
       "target": 166.29,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 42.9 \u2022 5d +1.24%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "PETRONET",
@@ -220,7 +227,30 @@
       "stopLoss": 322.29,
       "target": 390.42,
       "rationale": "In 4 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 63.7",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
+    },
+    {
+      "symbol": "MINDSPACE",
+      "yfSymbol": "MINDSPACE.NS",
+      "name": "Mindspace Business",
+      "baskets": [
+        "INB15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 500.11,
+      "dma20": 497.61,
+      "dma50": 491.17,
+      "rsi14": 52.8,
+      "ret5dPct": 0.66,
+      "volRatio": 1.63,
+      "worstReturnFromEntryPct": 0.95,
+      "shortTermScore": 77,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 480.11,
+      "target": 540.11,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 52.8 \u2022 5d +0.66% \u2022 Vol 1.63x",
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "UNIMECH",
@@ -244,7 +274,7 @@
       "stopLoss": 1807.34,
       "target": 2073.92,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 62.1",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "BPCL",
@@ -267,7 +297,7 @@
       "stopLoss": 285.17,
       "target": 344.66,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 42.7 \u2022 5d +4.31% \u2022 Vol 2.05x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "ASKAUTOLTD",
@@ -290,7 +320,7 @@
       "stopLoss": 593.01,
       "target": 701.58,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 49.3 \u2022 5d +3.05% \u2022 Vol 1.76x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "MAHABANK",
@@ -313,7 +343,7 @@
       "stopLoss": 98.59,
       "target": 124.3,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 64.1 \u2022 5d +7.17%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "517498",
@@ -336,7 +366,7 @@
       "stopLoss": 66.5,
       "target": 83.84,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 67.7 \u2022 5d +5.27%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "GAIL",
@@ -359,7 +389,7 @@
       "stopLoss": 185.58,
       "target": 234.0,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 64.3 \u2022 5d +4.91%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "BANKBARODA",
@@ -382,7 +412,7 @@
       "stopLoss": 276.69,
       "target": 348.87,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 62.9 \u2022 5d +4.07%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "HINDPETRO",
@@ -406,7 +436,7 @@
       "stopLoss": 365.95,
       "target": 448.6,
       "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 48.0 \u2022 5d +3.65% \u2022 Vol 2.1x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "ITC",
@@ -430,31 +460,7 @@
       "stopLoss": 293.28,
       "target": 329.94,
       "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 56.9 \u2022 5d +1.11%",
-      "priceSource": "LIVE_YAHOO"
-    },
-    {
-      "symbol": "522163",
-      "yfSymbol": "DIACABS.NS",
-      "name": "Diamond Power",
-      "baskets": [
-        "INMM20",
-        "INIT15"
-      ],
-      "basketCount": 2,
-      "isNewAdd": false,
-      "currentPrice": 417.15,
-      "dma20": 369.87,
-      "dma50": 362.97,
-      "rsi14": 69.5,
-      "ret5dPct": 9.22,
-      "volRatio": 1.4,
-      "worstReturnFromEntryPct": 20.37,
-      "shortTermScore": 66,
-      "signal": "STRONG SWING BUY",
-      "stopLoss": 383.78,
-      "target": 483.89,
-      "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 69.5 \u2022 Vol 1.4x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     }
   ],
   "allRankedStocks": [
@@ -481,7 +487,7 @@
       "stopLoss": 292.3,
       "target": 336.7,
       "rationale": "In 3 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 56.5 \u2022 5d +2.69%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "BANKINDIA",
@@ -505,7 +511,7 @@
       "stopLoss": 164.77,
       "target": 207.76,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 67.8 \u2022 5d +6.23%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "CANBK",
@@ -529,7 +535,7 @@
       "stopLoss": 125.12,
       "target": 157.76,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 44.5 \u2022 5d +3.45%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "PNB",
@@ -553,7 +559,7 @@
       "stopLoss": 143.28,
       "target": 166.29,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 42.9 \u2022 5d +1.24%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "PETRONET",
@@ -579,7 +585,30 @@
       "stopLoss": 322.29,
       "target": 390.42,
       "rationale": "In 4 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 63.7",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
+    },
+    {
+      "symbol": "MINDSPACE",
+      "yfSymbol": "MINDSPACE.NS",
+      "name": "Mindspace Business",
+      "baskets": [
+        "INB15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 500.11,
+      "dma20": 497.61,
+      "dma50": 491.17,
+      "rsi14": 52.8,
+      "ret5dPct": 0.66,
+      "volRatio": 1.63,
+      "worstReturnFromEntryPct": 0.95,
+      "shortTermScore": 77,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 480.11,
+      "target": 540.11,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 52.8 \u2022 5d +0.66% \u2022 Vol 1.63x",
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "UNIMECH",
@@ -603,7 +632,7 @@
       "stopLoss": 1807.34,
       "target": 2073.92,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 62.1",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "BPCL",
@@ -626,7 +655,7 @@
       "stopLoss": 285.17,
       "target": 344.66,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 42.7 \u2022 5d +4.31% \u2022 Vol 2.05x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "ASKAUTOLTD",
@@ -649,7 +678,7 @@
       "stopLoss": 593.01,
       "target": 701.58,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 49.3 \u2022 5d +3.05% \u2022 Vol 1.76x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "MAHABANK",
@@ -672,7 +701,7 @@
       "stopLoss": 98.59,
       "target": 124.3,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 64.1 \u2022 5d +7.17%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "517498",
@@ -695,7 +724,7 @@
       "stopLoss": 66.5,
       "target": 83.84,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 67.7 \u2022 5d +5.27%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "GAIL",
@@ -718,7 +747,7 @@
       "stopLoss": 185.58,
       "target": 234.0,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 64.3 \u2022 5d +4.91%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "BANKBARODA",
@@ -741,7 +770,7 @@
       "stopLoss": 276.69,
       "target": 348.87,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 62.9 \u2022 5d +4.07%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "HINDPETRO",
@@ -765,7 +794,7 @@
       "stopLoss": 365.95,
       "target": 448.6,
       "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 48.0 \u2022 5d +3.65% \u2022 Vol 2.1x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "ITC",
@@ -789,7 +818,7 @@
       "stopLoss": 293.28,
       "target": 329.94,
       "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 56.9 \u2022 5d +1.11%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "522163",
@@ -813,7 +842,7 @@
       "stopLoss": 383.78,
       "target": 483.89,
       "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 69.5 \u2022 Vol 1.4x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "UNIONBANK",
@@ -837,7 +866,7 @@
       "stopLoss": 202.02,
       "target": 235.98,
       "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 43.6 \u2022 5d +2.09%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "IOC",
@@ -861,7 +890,7 @@
       "stopLoss": 139.1,
       "target": 162.41,
       "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 43.5 \u2022 5d +1.77%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "AKUMS",
@@ -885,7 +914,7 @@
       "stopLoss": 828.46,
       "target": 1044.58,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Overbought RSI 93.4 \u2022 5d +5.83%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "500413",
@@ -908,7 +937,7 @@
       "stopLoss": 122.4,
       "target": 154.32,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 61.0",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "AUROPHARMA",
@@ -931,7 +960,7 @@
       "stopLoss": 1774.08,
       "target": 2155.44,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 63.3",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "METROPOLIS",
@@ -954,7 +983,7 @@
       "stopLoss": 572.47,
       "target": 671.71,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 68.3",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "DBOL",
@@ -977,7 +1006,30 @@
       "stopLoss": 148.5,
       "target": 172.56,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 66.7",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
+    },
+    {
+      "symbol": "540956",
+      "yfSymbol": "BHATIA.BO",
+      "name": "Bhatia Communications",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 43.29,
+      "dma20": 42.78,
+      "dma50": 39.37,
+      "rsi14": 51.0,
+      "ret5dPct": -4.39,
+      "volRatio": 0.58,
+      "worstReturnFromEntryPct": 12.24,
+      "shortTermScore": 64,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 39.83,
+      "target": 50.21,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 51.0",
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "SPORTKING",
@@ -1000,7 +1052,7 @@
       "stopLoss": 230.93,
       "target": 259.79,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 59.6",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "500870",
@@ -1023,7 +1075,7 @@
       "stopLoss": 185.75,
       "target": 208.97,
       "rationale": "Fresh AI add \u2022 Above 20 DMA \u2022 Healthy RSI 62.5 \u2022 5d +2.02%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "KAMI",
@@ -1046,7 +1098,7 @@
       "stopLoss": 36.35,
       "target": 42.98,
       "rationale": "Bullish 20>50 DMA \u2022 Healthy RSI 57.4 \u2022 5d +1.39% \u2022 Vol 1.56x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "AVADHSUGAR",
@@ -1069,7 +1121,7 @@
       "stopLoss": 882.56,
       "target": 1112.78,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 5d +2.9%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "ROLEXRINGS",
@@ -1092,7 +1144,7 @@
       "stopLoss": 183.44,
       "target": 231.29,
       "rationale": "Bullish 20>50 DMA \u2022 Healthy RSI 56.3 \u2022 5d +7.54%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "517334",
@@ -1115,7 +1167,7 @@
       "stopLoss": 160.4,
       "target": 186.95,
       "rationale": "Bullish 20>50 DMA \u2022 Healthy RSI 52.8 \u2022 5d +3.63%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "526227",
@@ -1138,7 +1190,7 @@
       "stopLoss": 108.14,
       "target": 130.58,
       "rationale": "Bullish 20>50 DMA \u2022 Healthy RSI 56.6 \u2022 5d +3.05%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "APLLTD",
@@ -1162,7 +1214,7 @@
       "stopLoss": 985.15,
       "target": 1108.3,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Holding 50 DMA \u2022 Pullback RSI 45.9",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "PVRINOX",
@@ -1186,7 +1238,30 @@
       "stopLoss": 1581.02,
       "target": 1778.66,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Holding 50 DMA \u2022 Pullback RSI 49.3",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
+    },
+    {
+      "symbol": "NXST",
+      "yfSymbol": "NXST.NS",
+      "name": "Nexus Select Trust",
+      "baskets": [
+        "NIFTY20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 161.81,
+      "dma20": 160.73,
+      "dma50": 160.09,
+      "rsi14": 46.9,
+      "ret5dPct": 0.84,
+      "volRatio": 0.52,
+      "worstReturnFromEntryPct": 2.7,
+      "shortTermScore": 53,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 155.34,
+      "target": 174.75,
+      "rationale": "Bullish 20>50 DMA \u2022 Pullback RSI 46.9 \u2022 5d +0.84%",
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "AARTIPHARM",
@@ -1209,7 +1284,30 @@
       "stopLoss": 1090.02,
       "target": 1374.36,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Overbought RSI 83.8 \u2022 5d +5.83%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
+    },
+    {
+      "symbol": "526873",
+      "yfSymbol": "RAJSEC.BO",
+      "name": "Rajasthan Securities",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 71.95,
+      "dma20": 69.16,
+      "dma50": 63.67,
+      "rsi14": 80.5,
+      "ret5dPct": 1.54,
+      "volRatio": 0.28,
+      "worstReturnFromEntryPct": 2.42,
+      "shortTermScore": 52,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 68.76,
+      "target": 78.33,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Overbought RSI 80.5 \u2022 5d +1.54%",
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "TRIVENI",
@@ -1232,7 +1330,30 @@
       "stopLoss": 245.47,
       "target": 309.49,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
+    },
+    {
+      "symbol": "517467",
+      "yfSymbol": "MARSONS.NS",
+      "name": "Marsons",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 175.04,
+      "dma20": 161.95,
+      "dma50": 144.03,
+      "rsi14": 74.6,
+      "ret5dPct": 0.13,
+      "volRatio": 0.27,
+      "worstReturnFromEntryPct": 14.55,
+      "shortTermScore": 52,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 161.04,
+      "target": 203.04,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA",
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "NELCAST",
@@ -1255,7 +1376,7 @@
       "stopLoss": 172.0,
       "target": 216.88,
       "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Extended 5d spike",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "DCBBANK",
@@ -1278,7 +1399,7 @@
       "stopLoss": 200.85,
       "target": 253.26,
       "rationale": "Fresh AI add \u2022 Holding 50 DMA \u2022 5d +3.64%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "GPPL",
@@ -1301,7 +1422,7 @@
       "stopLoss": 162.58,
       "target": 182.89,
       "rationale": "Fresh AI add \u2022 Holding 50 DMA \u2022 5d +0.76%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "GHCLTEXTIL",
@@ -1324,7 +1445,7 @@
       "stopLoss": 146.57,
       "target": 184.82,
       "rationale": "Bullish 20>50 DMA \u2022 Overbought RSI 77.7 \u2022 5d +7.08% \u2022 Vol 1.46x",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "543263",
@@ -1347,7 +1468,7 @@
       "stopLoss": 80.19,
       "target": 98.61,
       "rationale": "Above 20 DMA \u2022 Healthy RSI 52.0",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "COALINDIA",
@@ -1373,7 +1494,7 @@
       "stopLoss": 373.97,
       "target": 420.71,
       "rationale": "In 4 AI baskets \u2022 Below 20 & 50 DMA \u2022 5d +0.53%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "532454",
@@ -1396,7 +1517,7 @@
       "stopLoss": 1943.04,
       "target": 2185.92,
       "rationale": "Fresh AI add \u2022 Holding 50 DMA \u2022 Oversold RSI 31.0",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "TMCV",
@@ -1420,7 +1541,7 @@
       "stopLoss": 406.44,
       "target": 466.32,
       "rationale": "In 2 AI baskets \u2022 Holding 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "NATIONALUM",
@@ -1444,7 +1565,7 @@
       "stopLoss": 284.45,
       "target": 320.0,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "KRBL",
@@ -1468,145 +1589,7 @@
       "stopLoss": 378.96,
       "target": 426.33,
       "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 16.0",
-      "priceSource": "LIVE_YAHOO"
-    },
-    {
-      "symbol": "MINDSPACE",
-      "yfSymbol": "MINDSPACE-RR.NS",
-      "name": "Mindspace Business",
-      "baskets": [
-        "INB15"
-      ],
-      "basketCount": 1,
-      "isNewAdd": true,
-      "currentPrice": 500.11,
-      "dma20": 500.11,
-      "dma50": 500.11,
-      "rsi14": 50.0,
-      "ret5dPct": 0.0,
-      "volRatio": 1.0,
-      "worstReturnFromEntryPct": 0.95,
-      "shortTermScore": 29,
-      "signal": "AVOID / WEAK TREND",
-      "stopLoss": 465.4,
-      "target": 569.53,
-      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
-      "priceSource": "BASELINE_EXTRACTED"
-    },
-    {
-      "symbol": "517467",
-      "yfSymbol": "517467.BO",
-      "name": "Marsons",
-      "baskets": [
-        "INSG20"
-      ],
-      "basketCount": 1,
-      "isNewAdd": true,
-      "currentPrice": 174.6,
-      "dma20": 174.6,
-      "dma50": 174.6,
-      "rsi14": 50.0,
-      "ret5dPct": 0.0,
-      "volRatio": 1.0,
-      "worstReturnFromEntryPct": 14.27,
-      "shortTermScore": 29,
-      "signal": "AVOID / WEAK TREND",
-      "stopLoss": 162.48,
-      "target": 198.84,
-      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
-      "priceSource": "BASELINE_EXTRACTED"
-    },
-    {
-      "symbol": "540956",
-      "yfSymbol": "540956.BO",
-      "name": "Bhatia Communications",
-      "baskets": [
-        "INSG20"
-      ],
-      "basketCount": 1,
-      "isNewAdd": true,
-      "currentPrice": 43.29,
-      "dma20": 43.29,
-      "dma50": 43.29,
-      "rsi14": 50.0,
-      "ret5dPct": 0.0,
-      "volRatio": 1.0,
-      "worstReturnFromEntryPct": 12.24,
-      "shortTermScore": 29,
-      "signal": "AVOID / WEAK TREND",
-      "stopLoss": 40.29,
-      "target": 49.29,
-      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
-      "priceSource": "BASELINE_EXTRACTED"
-    },
-    {
-      "symbol": "526873",
-      "yfSymbol": "526873.BO",
-      "name": "Rajasthan Securities",
-      "baskets": [
-        "INSG20"
-      ],
-      "basketCount": 1,
-      "isNewAdd": true,
-      "currentPrice": 71.95,
-      "dma20": 71.95,
-      "dma50": 71.95,
-      "rsi14": 50.0,
-      "ret5dPct": 0.0,
-      "volRatio": 1.0,
-      "worstReturnFromEntryPct": 2.42,
-      "shortTermScore": 29,
-      "signal": "AVOID / WEAK TREND",
-      "stopLoss": 66.96,
-      "target": 81.93,
-      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
-      "priceSource": "BASELINE_EXTRACTED"
-    },
-    {
-      "symbol": "RIIT",
-      "yfSymbol": "RIIT-RR.NS",
-      "name": "Raajmarg Infra Investment Trust Unt",
-      "baskets": [
-        "INMM20"
-      ],
-      "basketCount": 1,
-      "isNewAdd": true,
-      "currentPrice": 118.65,
-      "dma20": 118.65,
-      "dma50": 118.65,
-      "rsi14": 50.0,
-      "ret5dPct": 0.0,
-      "volRatio": 1.0,
-      "worstReturnFromEntryPct": -0.03,
-      "shortTermScore": 29,
-      "signal": "AVOID / WEAK TREND",
-      "stopLoss": 110.42,
-      "target": 135.11,
-      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
-      "priceSource": "BASELINE_EXTRACTED"
-    },
-    {
-      "symbol": "INDUSINVIT",
-      "yfSymbol": "INDUSINVIT-RR.NS",
-      "name": "Indus Infra Trust Unt",
-      "baskets": [
-        "INMM20"
-      ],
-      "basketCount": 1,
-      "isNewAdd": true,
-      "currentPrice": 129.64,
-      "dma20": 129.64,
-      "dma50": 129.64,
-      "rsi14": 50.0,
-      "ret5dPct": 0.0,
-      "volRatio": 1.0,
-      "worstReturnFromEntryPct": -0.47,
-      "shortTermScore": 29,
-      "signal": "AVOID / WEAK TREND",
-      "stopLoss": 120.64,
-      "target": 147.64,
-      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
-      "priceSource": "BASELINE_EXTRACTED"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "PARAS",
@@ -1629,7 +1612,7 @@
       "stopLoss": 1408.15,
       "target": 1775.5,
       "rationale": "Bullish 20>50 DMA \u2022 Overbought RSI 82.1",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "500201",
@@ -1652,7 +1635,7 @@
       "stopLoss": 261.94,
       "target": 294.67,
       "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 54.0",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "INDUSTOWER",
@@ -1677,7 +1660,7 @@
       "stopLoss": 360.0,
       "target": 405.0,
       "rationale": "In 3 AI baskets \u2022 Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "ONGC",
@@ -1702,7 +1685,7 @@
       "stopLoss": 210.52,
       "target": 236.83,
       "rationale": "In 3 AI baskets \u2022 Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "500339",
@@ -1725,7 +1708,7 @@
       "stopLoss": 151.83,
       "target": 175.44,
       "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 5d +1.6%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "PGINVIT",
@@ -1749,7 +1732,7 @@
       "stopLoss": 87.0,
       "target": 109.71,
       "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 25.2 \u2022 5d +3.14%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "CESC",
@@ -1772,7 +1755,7 @@
       "stopLoss": 119.83,
       "target": 134.8,
       "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "540565",
@@ -1795,7 +1778,7 @@
       "stopLoss": 156.93,
       "target": 176.55,
       "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 33.7",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "RCF",
@@ -1818,7 +1801,7 @@
       "stopLoss": 95.4,
       "target": 107.31,
       "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 26.8",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "MSTCLTD",
@@ -1841,7 +1824,7 @@
       "stopLoss": 601.49,
       "target": 676.67,
       "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "TMB",
@@ -1864,7 +1847,7 @@
       "stopLoss": 707.66,
       "target": 796.13,
       "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 8.8",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "500288",
@@ -1887,7 +1870,7 @@
       "stopLoss": 79.4,
       "target": 89.93,
       "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "500110",
@@ -1910,7 +1893,7 @@
       "stopLoss": 1127.81,
       "target": 1268.78,
       "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 11.8",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "OIL",
@@ -1934,7 +1917,7 @@
       "stopLoss": 409.92,
       "target": 461.16,
       "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "ALIVUS",
@@ -1958,7 +1941,7 @@
       "stopLoss": 1335.07,
       "target": 1501.96,
       "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "VEDL",
@@ -1982,7 +1965,7 @@
       "stopLoss": 224.63,
       "target": 252.71,
       "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "NAZARA",
@@ -2006,30 +1989,7 @@
       "stopLoss": 365.33,
       "target": 410.99,
       "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 31.7",
-      "priceSource": "LIVE_YAHOO"
-    },
-    {
-      "symbol": "NXST",
-      "yfSymbol": "NXST-RR.NS",
-      "name": "Nexus Select Trust",
-      "baskets": [
-        "NIFTY20"
-      ],
-      "basketCount": 1,
-      "isNewAdd": false,
-      "currentPrice": 161.81,
-      "dma20": 161.81,
-      "dma50": 161.81,
-      "rsi14": 50.0,
-      "ret5dPct": 0.0,
-      "volRatio": 1.0,
-      "worstReturnFromEntryPct": 2.7,
-      "shortTermScore": 14,
-      "signal": "AVOID / WEAK TREND",
-      "stopLoss": 150.58,
-      "target": 184.27,
-      "rationale": "Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
-      "priceSource": "BASELINE_EXTRACTED"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "GANDHAR",
@@ -2052,7 +2012,7 @@
       "stopLoss": 235.22,
       "target": 270.11,
       "rationale": "Below 20 & 50 DMA \u2022 5d +0.5%",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "526371",
@@ -2075,7 +2035,7 @@
       "stopLoss": 64.1,
       "target": 72.11,
       "rationale": "Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "IDBI",
@@ -2098,7 +2058,7 @@
       "stopLoss": 72.6,
       "target": 81.69,
       "rationale": "Below 20 & 50 DMA \u2022 Oversold RSI 20.7",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "CHAMBLFERT",
@@ -2121,7 +2081,7 @@
       "stopLoss": 334.37,
       "target": 376.16,
       "rationale": "Below 20 & 50 DMA \u2022 Oversold RSI 30.3",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "500268",
@@ -2144,7 +2104,7 @@
       "stopLoss": 66.37,
       "target": 74.68,
       "rationale": "Below 20 & 50 DMA \u2022 Oversold RSI 23.4",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     },
     {
       "symbol": "NUVAMA",
@@ -2167,7 +2127,7 @@
       "stopLoss": 1689.7,
       "target": 1900.9,
       "rationale": "Below 20 & 50 DMA",
-      "priceSource": "LIVE_YAHOO"
+      "priceSource": "YAHOO_FINANCE"
     }
   ],
   "baskets": [
@@ -2216,7 +2176,8 @@
           "returnFromEntryPct": 57.65,
           "addedDate": "2026-04-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2229,7 +2190,8 @@
           "returnFromEntryPct": 34.8,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2242,7 +2204,8 @@
           "returnFromEntryPct": 22.9,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2255,7 +2218,8 @@
           "returnFromEntryPct": 21.9,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2268,7 +2232,8 @@
           "returnFromEntryPct": 14.7,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2281,7 +2246,8 @@
           "returnFromEntryPct": 14.6,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2294,7 +2260,8 @@
           "returnFromEntryPct": 8.5,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2307,7 +2274,8 @@
           "returnFromEntryPct": 8.38,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2320,7 +2288,8 @@
           "returnFromEntryPct": 7.6,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2333,7 +2302,8 @@
           "returnFromEntryPct": 3.51,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2346,7 +2316,8 @@
           "returnFromEntryPct": 3.3,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2359,20 +2330,22 @@
           "returnFromEntryPct": 3.04,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
           "basketName": "Bharat Market Outperformers",
           "symbol": "NXST",
-          "yfSymbol": "NXST-RR.NS",
+          "yfSymbol": "NXST.NS",
           "name": "Nexus Select Trust",
           "entryPrice": 157.56,
           "currentPrice": 161.81,
           "returnFromEntryPct": 2.7,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "BASELINE_EXTRACTED"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2385,7 +2358,8 @@
           "returnFromEntryPct": -4.5,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2398,7 +2372,8 @@
           "returnFromEntryPct": -5.32,
           "addedDate": "2026-10-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2411,7 +2386,8 @@
           "returnFromEntryPct": -9.81,
           "addedDate": "2026-06-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2424,7 +2400,8 @@
           "returnFromEntryPct": -11.26,
           "addedDate": "2026-09-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2437,7 +2414,8 @@
           "returnFromEntryPct": -12.64,
           "addedDate": "2026-10-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2450,7 +2428,8 @@
           "returnFromEntryPct": -14.83,
           "addedDate": "2026-05-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "NIFTY20",
@@ -2463,7 +2442,8 @@
           "returnFromEntryPct": -18.49,
           "addedDate": "2026-03-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         }
       ]
     },
@@ -2567,7 +2547,8 @@
           "returnFromEntryPct": 22.85,
           "addedDate": "2026-07-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2580,7 +2561,8 @@
           "returnFromEntryPct": 21.9,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2593,7 +2575,8 @@
           "returnFromEntryPct": 15.66,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2606,7 +2589,8 @@
           "returnFromEntryPct": 14.6,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2619,20 +2603,22 @@
           "returnFromEntryPct": 2.66,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
           "basketName": "Bharat Bargains",
           "symbol": "MINDSPACE",
-          "yfSymbol": "MINDSPACE-RR.NS",
+          "yfSymbol": "MINDSPACE.NS",
           "name": "Mindspace Business",
           "entryPrice": 495.42,
           "currentPrice": 500.11,
           "returnFromEntryPct": 0.95,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "BASELINE_EXTRACTED"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2645,7 +2631,8 @@
           "returnFromEntryPct": 0.12,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2658,7 +2645,8 @@
           "returnFromEntryPct": -0.45,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2671,7 +2659,8 @@
           "returnFromEntryPct": -1.9,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2684,7 +2673,8 @@
           "returnFromEntryPct": -3.44,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2697,7 +2687,8 @@
           "returnFromEntryPct": -3.59,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2710,7 +2701,8 @@
           "returnFromEntryPct": -5.3,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2723,7 +2715,8 @@
           "returnFromEntryPct": -6.0,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2736,7 +2729,8 @@
           "returnFromEntryPct": -9.8,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INB15",
@@ -2749,7 +2743,8 @@
           "returnFromEntryPct": -14.83,
           "addedDate": "2026-05-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         }
       ]
     },
@@ -2919,7 +2914,8 @@
           "returnFromEntryPct": 29.84,
           "addedDate": "2026-11-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -2932,7 +2928,8 @@
           "returnFromEntryPct": 29.71,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -2945,20 +2942,22 @@
           "returnFromEntryPct": 22.7,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
           "basketName": "Bharat Small Cap Gems",
           "symbol": "517467",
-          "yfSymbol": "517467.BO",
+          "yfSymbol": "MARSONS.NS",
           "name": "Marsons",
           "entryPrice": 152.8,
-          "currentPrice": 174.6,
-          "returnFromEntryPct": 14.27,
+          "currentPrice": 175.04,
+          "returnFromEntryPct": 14.55,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "BASELINE_EXTRACTED"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -2971,20 +2970,22 @@
           "returnFromEntryPct": 13.4,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
           "basketName": "Bharat Small Cap Gems",
           "symbol": "540956",
-          "yfSymbol": "540956.BO",
+          "yfSymbol": "BHATIA.BO",
           "name": "Bhatia Communications",
           "entryPrice": 38.57,
           "currentPrice": 43.29,
           "returnFromEntryPct": 12.24,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "BASELINE_EXTRACTED"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -2997,7 +2998,8 @@
           "returnFromEntryPct": 10.01,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3010,7 +3012,8 @@
           "returnFromEntryPct": 9.86,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3023,7 +3026,8 @@
           "returnFromEntryPct": 8.3,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3036,20 +3040,22 @@
           "returnFromEntryPct": 5.2,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
           "basketName": "Bharat Small Cap Gems",
           "symbol": "526873",
-          "yfSymbol": "526873.BO",
+          "yfSymbol": "RAJSEC.BO",
           "name": "Rajasthan Securities",
           "entryPrice": 70.25,
           "currentPrice": 71.95,
           "returnFromEntryPct": 2.42,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "BASELINE_EXTRACTED"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3062,7 +3068,8 @@
           "returnFromEntryPct": -1.2,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3075,7 +3082,8 @@
           "returnFromEntryPct": -1.1,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3088,7 +3096,8 @@
           "returnFromEntryPct": -2.02,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3101,7 +3110,8 @@
           "returnFromEntryPct": -2.57,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3114,7 +3124,8 @@
           "returnFromEntryPct": -2.82,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3127,7 +3138,8 @@
           "returnFromEntryPct": -4.78,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3140,7 +3152,8 @@
           "returnFromEntryPct": -6.79,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3153,7 +3166,8 @@
           "returnFromEntryPct": -8.8,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INSG20",
@@ -3166,7 +3180,8 @@
           "returnFromEntryPct": -11.4,
           "addedDate": "2026-10-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         }
       ]
     },
@@ -3347,7 +3362,8 @@
           "returnFromEntryPct": 36.78,
           "addedDate": "2026-08-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3360,7 +3376,8 @@
           "returnFromEntryPct": 22.77,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3373,7 +3390,8 @@
           "returnFromEntryPct": 20.37,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3386,7 +3404,8 @@
           "returnFromEntryPct": 14.03,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3399,7 +3418,8 @@
           "returnFromEntryPct": 10.87,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3412,7 +3432,8 @@
           "returnFromEntryPct": 2.28,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3425,7 +3446,8 @@
           "returnFromEntryPct": 1.63,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3438,20 +3460,22 @@
           "returnFromEntryPct": 0.12,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
           "basketName": "Bharat Mid-Cap Movers",
           "symbol": "RIIT",
-          "yfSymbol": "RIIT-RR.NS",
+          "yfSymbol": "RIIT-IV.NS",
           "name": "Raajmarg Infra Investment Trust Unt",
           "entryPrice": 118.69,
-          "currentPrice": 118.65,
-          "returnFromEntryPct": -0.03,
+          "currentPrice": null,
+          "returnFromEntryPct": null,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "BASELINE_EXTRACTED"
+          "priceSource": "NO_LIVE_DATA",
+          "lastTradeDate": null
         },
         {
           "basketCode": "INMM20",
@@ -3464,7 +3488,8 @@
           "returnFromEntryPct": -0.1,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3477,7 +3502,8 @@
           "returnFromEntryPct": -0.25,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3490,20 +3516,22 @@
           "returnFromEntryPct": -0.45,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
           "basketName": "Bharat Mid-Cap Movers",
           "symbol": "INDUSINVIT",
-          "yfSymbol": "INDUSINVIT-RR.NS",
+          "yfSymbol": "INDUSINVIT-IV.NS",
           "name": "Indus Infra Trust Unt",
           "entryPrice": 130.25,
-          "currentPrice": 129.64,
-          "returnFromEntryPct": -0.47,
+          "currentPrice": null,
+          "returnFromEntryPct": null,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "BASELINE_EXTRACTED"
+          "priceSource": "NO_LIVE_DATA",
+          "lastTradeDate": null
         },
         {
           "basketCode": "INMM20",
@@ -3516,7 +3544,8 @@
           "returnFromEntryPct": -0.81,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3529,7 +3558,8 @@
           "returnFromEntryPct": -1.1,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3542,7 +3572,8 @@
           "returnFromEntryPct": -1.81,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3555,7 +3586,8 @@
           "returnFromEntryPct": -2.42,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3568,7 +3600,8 @@
           "returnFromEntryPct": -3.59,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3581,7 +3614,8 @@
           "returnFromEntryPct": -4.5,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INMM20",
@@ -3594,7 +3628,8 @@
           "returnFromEntryPct": -11.05,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         }
       ]
     },
@@ -3676,7 +3711,8 @@
           "returnFromEntryPct": 21.86,
           "addedDate": "2026-11-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3689,7 +3725,8 @@
           "returnFromEntryPct": 20.37,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3702,7 +3739,8 @@
           "returnFromEntryPct": 8.5,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3715,7 +3753,8 @@
           "returnFromEntryPct": 5.66,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3728,7 +3767,8 @@
           "returnFromEntryPct": 3.3,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3741,7 +3781,8 @@
           "returnFromEntryPct": 2.28,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3754,7 +3795,8 @@
           "returnFromEntryPct": -0.25,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3767,7 +3809,8 @@
           "returnFromEntryPct": -0.45,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3780,7 +3823,8 @@
           "returnFromEntryPct": -1.1,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3793,7 +3837,8 @@
           "returnFromEntryPct": -2.4,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3806,7 +3851,8 @@
           "returnFromEntryPct": -3.53,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3819,7 +3865,8 @@
           "returnFromEntryPct": -9.8,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3832,7 +3879,8 @@
           "returnFromEntryPct": -11.3,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3845,7 +3893,8 @@
           "returnFromEntryPct": -14.8,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "INIT15",
@@ -3858,7 +3907,8 @@
           "returnFromEntryPct": -18.49,
           "addedDate": "2026-03-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         }
       ]
     },
@@ -3995,7 +4045,8 @@
           "returnFromEntryPct": 38.32,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4008,7 +4059,8 @@
           "returnFromEntryPct": 37.77,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4021,7 +4073,8 @@
           "returnFromEntryPct": 33.12,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4034,7 +4087,8 @@
           "returnFromEntryPct": 26.4,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4047,7 +4101,8 @@
           "returnFromEntryPct": 25.6,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4060,7 +4115,8 @@
           "returnFromEntryPct": 14.9,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4073,7 +4129,8 @@
           "returnFromEntryPct": 1.46,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4086,7 +4143,8 @@
           "returnFromEntryPct": -1.42,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4099,7 +4157,8 @@
           "returnFromEntryPct": -2.77,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4112,7 +4171,8 @@
           "returnFromEntryPct": -5.17,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4125,7 +4185,8 @@
           "returnFromEntryPct": -5.7,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4138,7 +4199,8 @@
           "returnFromEntryPct": -6.96,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4151,7 +4213,8 @@
           "returnFromEntryPct": -8.46,
           "addedDate": null,
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4164,7 +4227,8 @@
           "returnFromEntryPct": -11.27,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         },
         {
           "basketCode": "DIVIN15",
@@ -4177,7 +4241,8 @@
           "returnFromEntryPct": -24.31,
           "addedDate": "2026-07-01",
           "isNewAdd": false,
-          "priceSource": "LIVE_YAHOO"
+          "priceSource": "YAHOO_FINANCE",
+          "lastTradeDate": "2026-12-11"
         }
       ]
     }
@@ -4202,18 +4267,18 @@
     {
       "code": "INSG20",
       "name": "Bharat Small Cap Gems",
-      "avgReturnPct": 5.82,
-      "hypothetical1LPerStockPnl": 116470.0,
+      "avgReturnPct": 5.84,
+      "hypothetical1LPerStockPnl": 116750.0,
       "winners": 11,
       "losers": 9
     },
     {
       "code": "INMM20",
       "name": "Bharat Mid-Cap Movers",
-      "avgReturnPct": 4.11,
-      "hypothetical1LPerStockPnl": 82270.0,
+      "avgReturnPct": 4.6,
+      "hypothetical1LPerStockPnl": 82770.0,
       "winners": 8,
-      "losers": 12
+      "losers": 10
     },
     {
       "code": "INIT15",

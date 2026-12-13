@@ -376,7 +376,9 @@ app.get('/api/dual-engine/pnl', (req, res) => {
 app.get('/api/propicks-india/status', async (req, res) => {
   try {
     let data = readProPicksIndiaState();
-    const isStale = !data || !fs.existsSync(propicksStatePath) || (Date.now() - fs.statSync(propicksStatePath).mtimeMs > 15 * 60 * 1000);
+    const isStale = !data || !fs.existsSync(propicksStatePath)
+      || (Date.now() - fs.statSync(propicksStatePath).mtimeMs > 2 * 60 * 1000)
+      || Number(data.liveYahooMatchedCount || 0) === 0;
     if (isStale) {
       await runPythonScript('propicks_india_scanner.py');
       data = readProPicksIndiaState();

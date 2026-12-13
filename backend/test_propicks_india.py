@@ -76,6 +76,27 @@ class TestIndiaProPicksScanner(unittest.TestCase):
             self.assertEqual(summary["closedCount"], 1)
             self.assertEqual(summary["winRatePct"], 100.0)
 
+    def test_no_old_data_fallback_when_live_mode_has_no_quote(self) -> None:
+        import json
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_p = Path(tmp)
+            base_f = tmp_p / "base.json"
+            base_f.write_text(json.dumps({
+                "lastUpdated": "2026-12-13",
+                "baskets": [{
+                    "code": "TEST",
+                    "name": "Test",
+                    "stocks": [{"symbol": "FAKE", "yf": "FAKE.NS", "name": "Fake Co", "entryPrice": 100.0, "reportedPrice": 50.0, "reportedReturnPct": -50.0}]
+                }]
+            }), encoding="utf-8")
+            with patch("propicks_india_scanner._fetch_live_technicals", return_value={}):
+                res = scan_india_propicks(base_f, tmp_p / "state.json", use_live_yahoo=True, swing_path=tmp_p / "swing.json")
+            self.assertEqual(res["liveYahooMatchedCount"], 0)
+            self.assertEqual(res["below15PctFlags"], [])
+            self.assertEqual(res["allRankedStocks"], [])
+            self.assertEqual(res["baskets"][0]["stocks"][0]["priceSource"], "NO_LIVE_DATA")
+
 
 if __name__ == "__main__":
     unittest.main()

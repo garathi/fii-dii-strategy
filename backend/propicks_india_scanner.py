@@ -186,8 +186,9 @@ def _fetch_live_technicals(yf_symbols: list[str]) -> dict[str, dict[str, Any]]:
             if sub.empty or len(sub) < 5:
                 continue
             closes = sub["Close"].astype(float)
+            last_dt = pd.to_datetime(sub.index[-1]).date()
             cmp_px = float(closes.iloc[-1])
-            # Try fast_info for freshest intraday quote
+            # Try fast_info and 1m intraday for freshest quote
             try:
                 fp = yf.Ticker(sym).fast_info.get("lastPrice")
                 if fp is not None and float(fp) > 0:
@@ -212,6 +213,7 @@ def _fetch_live_technicals(yf_symbols: list[str]) -> dict[str, dict[str, Any]]:
 
             out[sym] = {
                 "cmp": round(cmp_px, 2),
+                "lastTradeDate": last_dt.isoformat(),
                 "dma20": round(dma20, 2),
                 "dma50": round(dma50, 2),
                 "rsi14": rsi14,
@@ -223,6 +225,35 @@ def _fetch_live_technicals(yf_symbols: list[str]) -> dict[str, dict[str, Any]]:
             }
         except Exception:
             continue
+
+    # Optional NSE India fallback ONLY for any .NS tickers Yahoo missed
+    missing_ns = [s for s in unique_syms if s not in out and s.endswith(".NS")]
+    if missing_ns:
+        try:
+            import requests
+            sess = requests.Session()
+            hdrs = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
+            sess.get("https://www.nseindia.com", headers=hdrs, timeout=3)
+            for sym in missing_ns:
+                nse_sym = sym[:-3]
+                try:
+                    r = sess.get(f"https://www.nseindia.com/api/quote-equity?symbol={nse_sym}", headers=hdrs, timeout=3)
+                    if r.ok:
+                        px = r.json().get("priceInfo", {}).get("lastPrice")
+                        if px and float(px) > 0:
+                            c = round(float(px), 2)
+                            out[sym] = {
+                                "cmp": c,
+                                "lastTradeDate": datetime.now(IST).date().isoformat(),
+                                "dma20": c, "dma50": c, "rsi14": 50.0,
+                                "ret5dPct": 0.0, "ret20dPct": 0.0, "volRatio": 1.0,
+                                "low10d": round(c * 0.94, 2),
+                                "liveSource": "NSE_INDIA",
+                            }
+                except Exception:
+                    continue
+        except Exception:
+            pass
     return out
 
 
@@ -354,6 +385,25 @@ def scan_india_propicks(
             yf_sym = s.get("yf", f"{sym}.NS")
             entry_px = float(s["entryPrice"])
             t = live_tech.get(yf_sym)
+            if use_live_yahoo and t is None:
+                # Strict live-only rule: never substitute old cached price as a live quote
+                row = {
+                    "basketCode": b_code,
+                    "basketName": b_name,
+                    "symbol": sym,
+                    "yfSymbol": yf_sym,
+                    "name": s["name"],
+                    "entryPrice": round(entry_px, 2),
+                    "currentPrice": None,
+                    "returnFromEntryPct": None,
+                    "addedDate": s.get("addedDate"),
+                    "isNewAdd": bool(s.get("isNewAdd")),
+                    "priceSource": "NO_LIVE_DATA",
+                    "lastTradeDate": None,
+                }
+                enriched_stocks.append(row)
+                continue
+
             cmp_px = float(t["cmp"]) if t else float(s["reportedPrice"])
             ret_pct = round(((cmp_px / entry_px) - 1.0) * 100.0, 2) if entry_px > 0 else float(s["reportedReturnPct"])
 
@@ -368,7 +418,8 @@ def scan_india_propicks(
                 "returnFromEntryPct": ret_pct,
                 "addedDate": s.get("addedDate"),
                 "isNewAdd": bool(s.get("isNewAdd")),
-                "priceSource": "LIVE_YAHOO" if t else "BASELINE_EXTRACTED",
+                "priceSource": t.get("liveSource", "LIVE_YAHOO") if t else "OFFLINE_TEST_BASELINE",
+                "lastTradeDate": t.get("lastTradeDate") if t else None,
             }
             enriched_stocks.append(row)
 
@@ -409,20 +460,25 @@ def scan_india_propicks(
             "stocks": enriched_stocks,
         })
 
-    # Rank unique stocks for short-term investing
+    # Rank unique stocks for short-term investing (live quotes only when use_live_yahoo=True)
     ranked_picks: list[dict[str, Any]] = []
     for sym, agg in stock_agg.items():
         yf_sym = agg["yfSymbol"]
-        t = live_tech.get(yf_sym) or {
-            "cmp": agg["currentPrice"],
-            "dma20": agg["currentPrice"],
-            "dma50": agg["currentPrice"],
-            "rsi14": 50.0,
-            "ret5dPct": 0.0,
-            "ret20dPct": 0.0,
-            "volRatio": 1.0,
-            "low10d": agg["currentPrice"] * 0.94,
-        }
+        t = live_tech.get(yf_sym)
+        if use_live_yahoo and t is None:
+            continue
+        if t is None:
+            t = {
+                "cmp": agg["currentPrice"],
+                "dma20": agg["currentPrice"],
+                "dma50": agg["currentPrice"],
+                "rsi14": 50.0,
+                "ret5dPct": 0.0,
+                "ret20dPct": 0.0,
+                "volRatio": 1.0,
+                "low10d": agg["currentPrice"] * 0.94,
+                "lastTradeDate": None,
+            }
         sc, sig, sl, tgt, rationale = score_short_term_stock(
             baskets_count=len(agg["baskets"]),
             is_new_add=agg["isNewAdd"],
@@ -460,7 +516,7 @@ def scan_india_propicks(
     # Exact basket-level P&L summary (assuming Rs 1,00,000 equal weight per stock)
     basket_pnl_rows = []
     for bs in basket_summaries:
-        rets = [float(s["returnFromEntryPct"]) for s in bs["stocks"]]
+        rets = [float(s["returnFromEntryPct"]) for s in bs["stocks"] if s.get("returnFromEntryPct") is not None]
         avg_ret = round(sum(rets) / len(rets), 2) if rets else 0.0
         hypo_pnl = round(sum(100_000.0 * (r / 100.0) for r in rets), 2)
         basket_pnl_rows.append({
