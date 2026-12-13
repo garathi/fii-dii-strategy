@@ -8,7 +8,7 @@ export default function IndiaProPicksTab() {
   const [notifying, setNotifying] = useState(false);
   const [toast, setToast] = useState(null);
   const [selectedBasket, setSelectedBasket] = useState('NIFTY20');
-  const [signalFilter, setSignalFilter] = useState('ALL');
+  const [signalFilter, setSignalFilter] = useState('STRONG');
   const [showSyncBox, setShowSyncBox] = useState(false);
   const [syncText, setSyncText] = useState('');
   const [syncCode, setSyncCode] = useState('PRO_SCREENER');
@@ -110,9 +110,12 @@ export default function IndiaProPicksTab() {
   const baskets = data?.baskets || [];
   const activeBasket = baskets.find(b => b.code === selectedBasket) || baskets[0];
 
-  const displayedPicks = signalFilter === 'BUY'
-    ? allRanked.filter(p => p.signal.includes('BUY'))
-    : allRanked.slice(0, 20);
+  const eliteStrong = allRanked.filter(p => p.signal === 'STRONG SWING BUY' && p.shortTermScore >= 75);
+  const strongOnly = eliteStrong.length > 0
+    ? eliteStrong.slice(0, 5)
+    : allRanked.filter(p => p.signal === 'STRONG SWING BUY').slice(0, 5);
+
+  const displayedPicks = signalFilter === 'STRONG' ? strongOnly : allRanked.slice(0, 15);
 
   const badgeColor = (sig) => {
     if (sig.includes('STRONG SWING BUY') || sig.includes('REVERSAL BUY')) return { bg: 'rgba(52,211,153,0.18)', fg: '#34d399' };
@@ -251,66 +254,75 @@ export default function IndiaProPicksTab() {
         </div>
       </div>
 
-      {/* Top Short-Term Investment Picks */}
-      <div className="glass-panel" style={{ padding: '1.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <TrendingUp size={18} style={{ color: '#34d399' }} /> Short-Term Investment Ranking (1–6 Week Swing Setup)
-          </h3>
+      {/* Top Short-Term Investment Picks (Compact: Very Strong Only by default) */}
+      <div className="glass-panel" style={{ padding: '1.25rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <div>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <TrendingUp size={18} style={{ color: '#34d399' }} /> Top Very Strong Swing Picks (1–6 Week)
+            </h3>
+            <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+              Filtered to Score ≥ 75 STRONG SWING BUY (above 20 &gt; 50 DMA, healthy RSI, 1:2 Risk-Reward)
+            </p>
+          </div>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button className={`btn-secondary ${signalFilter === 'ALL' ? 'btn-primary' : ''}`} onClick={() => setSignalFilter('ALL')} style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}>
-              <Filter size={13} /> Top 20 Overall
+            <button className={`btn-secondary ${signalFilter === 'STRONG' ? 'btn-primary' : ''}`} onClick={() => setSignalFilter('STRONG')} style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}>
+              <Filter size={13} /> Very Strong ({strongOnly.length})
             </button>
-            <button className={`btn-secondary ${signalFilter === 'BUY' ? 'btn-primary' : ''}`} onClick={() => setSignalFilter('BUY')} style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}>
-              Only Swing Buys
+            <button className={`btn-secondary ${signalFilter === 'ALL' ? 'btn-primary' : ''}`} onClick={() => setSignalFilter('ALL')} style={{ padding: '0.35rem 0.75rem', fontSize: '0.78rem' }}>
+              Show Top 15
             </button>
           </div>
         </div>
 
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.83rem' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', textAlign: 'left' }}>
-                <th style={{ padding: '0.6rem' }}>Stock</th>
-                <th style={{ padding: '0.6rem' }}>AI Baskets</th>
-                <th style={{ padding: '0.6rem' }}>CMP</th>
-                <th style={{ padding: '0.6rem' }}>20 / 50 DMA</th>
-                <th style={{ padding: '0.6rem' }}>RSI</th>
-                <th style={{ padding: '0.6rem' }}>FV / Health</th>
-                <th style={{ padding: '0.6rem' }}>5D %</th>
-                <th style={{ padding: '0.6rem' }}>Score</th>
-                <th style={{ padding: '0.6rem' }}>Signal</th>
-                <th style={{ padding: '0.6rem' }}>SL → Target</th>
+                <th style={{ padding: '0.55rem' }}>Stock</th>
+                <th style={{ padding: '0.55rem' }}>CMP (5D)</th>
+                <th style={{ padding: '0.55rem' }}>Score</th>
+                <th style={{ padding: '0.55rem' }}>Signal &amp; Setup</th>
+                <th style={{ padding: '0.55rem' }}>SL → 1:2 Target</th>
               </tr>
             </thead>
             <tbody>
-              {displayedPicks.map(p => {
+              {displayedPicks.length === 0 ? (
+                <tr>
+                  <td colSpan={5} style={{ padding: '1rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+                    No stock currently qualifies as STRONG SWING BUY (Score ≥ 75). Wait for market pullbacks to reclaim 20 DMA.
+                  </td>
+                </tr>
+              ) : displayedPicks.map(p => {
                 const col = badgeColor(p.signal);
                 return (
                   <tr key={p.symbol} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    <td style={{ padding: '0.6rem' }}>
-                      <div style={{ fontWeight: 700, color: '#fff' }}>{p.symbol} {p.isNewAdd ? <span style={{ color: '#38bdf8', fontSize: '0.7rem' }}>★NEW</span> : null}</div>
+                    <td style={{ padding: '0.55rem' }}>
+                      <div style={{ fontWeight: 700, color: '#fff' }}>
+                        {p.symbol} {p.isNewAdd ? <span style={{ color: '#38bdf8', fontSize: '0.7rem' }}>★NEW</span> : null}
+                        <span style={{ color: 'var(--text-muted)', fontWeight: 500, fontSize: '0.72rem', marginLeft: '0.4rem' }}>({p.basketCount}x AI)</span>
+                      </div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{p.name}</div>
                     </td>
-                    <td style={{ padding: '0.6rem', color: '#cbd5e1' }}>
-                      <strong>{p.basketCount}x</strong> ({p.baskets.join(', ')})
+                    <td style={{ padding: '0.55rem', whiteSpace: 'nowrap' }}>
+                      <span style={{ color: '#fff', fontWeight: 700 }}>₹{p.currentPrice}</span>
+                      <span style={{ marginLeft: '0.4rem', fontSize: '0.75rem', color: p.ret5dPct >= 0 ? '#34d399' : '#f87171', fontWeight: 600 }}>
+                        ({p.ret5dPct >= 0 ? `+${p.ret5dPct}%` : `${p.ret5dPct}%`})
+                      </span>
                     </td>
-                    <td style={{ padding: '0.6rem', color: '#fff', fontWeight: 700 }}>₹{p.currentPrice}</td>
-                    <td style={{ padding: '0.6rem', color: 'var(--text-secondary)' }}>₹{p.dma20} / ₹{p.dma50}</td>
-                    <td style={{ padding: '0.6rem', color: p.rsi14 > 75 ? '#fbbf24' : '#fff' }}>{p.rsi14}</td>
-                    <td style={{ padding: '0.6rem', color: '#cbd5e1', fontSize: '0.75rem' }}>
-                      {p.fairValueUpsidePct != null ? `FV ${p.fairValueUpsidePct >= 0 ? '+' : ''}${p.fairValueUpsidePct}%` : '—'}
-                      {p.healthScore != null ? ` | H ${p.healthScore}/5` : ''}
-                    </td>
-                    <td style={{ padding: '0.6rem', color: p.ret5dPct >= 0 ? '#34d399' : '#f87171', fontWeight: 600 }}>{p.ret5dPct >= 0 ? `+${p.ret5dPct}%` : `${p.ret5dPct}%`}</td>
-                    <td style={{ padding: '0.6rem', fontWeight: 800, color: '#fff' }}>{p.shortTermScore}/100</td>
-                    <td style={{ padding: '0.6rem' }}>
-                      <span style={{ padding: '0.2rem 0.5rem', borderRadius: '5px', background: col.bg, color: col.fg, fontWeight: 700, fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '0.55rem', fontWeight: 800, color: '#34d399' }}>{p.shortTermScore}/100</td>
+                    <td style={{ padding: '0.55rem' }}>
+                      <span style={{ padding: '0.18rem 0.5rem', borderRadius: '5px', background: col.bg, color: col.fg, fontWeight: 700, fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
                         {p.signal}
                       </span>
-                      <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>{p.rationale}</div>
+                      <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                        RSI {p.rsi14}
+                        {p.fairValueUpsidePct != null ? ` • FV ${p.fairValueUpsidePct >= 0 ? '+' : ''}${p.fairValueUpsidePct}%` : ''}
+                        {p.healthScore != null ? ` • H ${p.healthScore}/5` : ''}
+                        {` • ${p.rationale}`}
+                      </div>
                     </td>
-                    <td style={{ padding: '0.6rem', color: '#fff', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '0.55rem', color: '#fff', whiteSpace: 'nowrap', fontWeight: 700 }}>
                       <span style={{ color: '#f87171' }}>₹{p.stopLoss}</span> → <span style={{ color: '#34d399' }}>₹{p.target}</span>
                     </td>
                   </tr>

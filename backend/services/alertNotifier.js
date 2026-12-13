@@ -362,7 +362,12 @@ async function sendProPicksIndiaAlert(proData, settings = {}, options = {}) {
   const prev = getProPicksAlertState();
   const below15 = proData.below15PctFlags || [];
   const near15 = proData.near15PctWatch || [];
-  const topPicks = (proData.shortTermTopPicks || []).slice(0, 5);
+  const ranked = proData.shortTermTopPicks || [];
+  const eliteStrong = ranked.filter(p => p.signal === 'STRONG SWING BUY' && Number(p.shortTermScore || 0) >= 75);
+  const topPicks = (eliteStrong.length > 0
+    ? eliteStrong
+    : ranked.filter(p => p.signal === 'STRONG SWING BUY')
+  ).slice(0, 5);
   const diff = proData.rebalanceDiff || null;
   const swingExits = proData.swingExitEvents || [];
   const swingOpen = proData.swingOpenPositions || [];
