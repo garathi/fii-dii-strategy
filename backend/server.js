@@ -426,16 +426,23 @@ app.post('/api/propicks-india/update-baskets', async (req, res) => {
       : { baskets: [] };
 
     const oldMap = {};
+    const oldYfMap = {};
     for (const b of oldBaseline.baskets || []) {
       oldMap[b.code] = new Set((b.stocks || []).map(s => s.symbol));
+      for (const s of b.stocks || []) {
+        if (s.yf) oldYfMap[s.symbol] = s.yf;
+      }
     }
 
+    const mergeMode = Boolean(req.body?.mergeByCode);
     const added = [];
     const removed = [];
     for (const nb of newBaskets) {
       const prevSyms = oldMap[nb.code] || new Set();
       const curSyms = new Set((nb.stocks || []).map(s => s.symbol));
       for (const s of nb.stocks || []) {
+        if (!s.yf && oldYfMap[s.symbol]) s.yf = oldYfMap[s.symbol];
+        if (!s.yf) s.yf = /^\d+$/.test(String(s.symbol)) ? `${s.symbol}.BO` : `${s.symbol}.NS`;
         if (!prevSyms.has(s.symbol)) added.push({ basketCode: nb.code, symbol: s.symbol, name: s.name });
       }
       for (const oldSym of prevSyms) {
@@ -443,10 +450,21 @@ app.post('/api/propicks-india/update-baskets', async (req, res) => {
       }
     }
 
+    let finalBaskets = newBaskets;
+    if (mergeMode) {
+      const incomingByCode = Object.fromEntries(newBaskets.map(b => [b.code, b]));
+      finalBaskets = (oldBaseline.baskets || []).map(b => incomingByCode[b.code] || b);
+      for (const nb of newBaskets) {
+        if (!(oldBaseline.baskets || []).some(b => b.code === nb.code)) {
+          finalBaskets.push(nb);
+        }
+      }
+    }
+
     const updatedBaseline = {
       ...oldBaseline,
       lastUpdated: new Date().toISOString().slice(0, 10),
-      baskets: newBaskets,
+      baskets: finalBaskets,
       latestDiff: { timestamp: new Date().toISOString(), added, removed },
     };
     fs.writeFileSync(propicksBaselinePath, JSON.stringify(updatedBaseline, null, 2));
@@ -455,6 +473,64 @@ app.post('/api/propicks-india/update-baskets', async (req, res) => {
     const data = readProPicksIndiaState();
     const alertResult = await sendProPicksIndiaAlert(data, userSettings, { forceAsOfNow: false });
     res.json({ success: true, diff: updatedBaseline.latestDiff, data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/propicks-india/import-csv', async (req, res) => {
+  try {
+    const csvText = String(req.body?.csvText || '').trim();
+    const basketCode = String(req.body?.basketCode || 'PRO_SCREENER').trim();
+    const basketName = String(req.body?.basketName || 'InvestingPro Screener Sync').trim();
+    if (!csvText) {
+      return res.status(400).json({ success: false, error: 'csvText is required' });
+    }
+    if (!PYTHON_BIN) {
+      return res.status(500).json({ success: false, error: 'Python binary unavailable for CSV parsing' });
+    }
+    const { spawnSync } = require('child_process');
+    const pyScript = `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(__dirname))}); from propicks_india_scanner import parse_investingpro_csv; print(json.dumps(parse_investingpro_csv(sys.stdin.read(), ${JSON.stringify(basketCode)}, ${JSON.stringify(basketName)})))`;
+    const parsedProc = spawnSync(PYTHON_BIN, ['-c', pyScript], { input: csvText, encoding: 'utf-8', timeout: 15000 });
+    if (parsedProc.status !== 0) {
+      return res.status(400).json({ success: false, error: (parsedProc.stderr || 'CSV parse failed').slice(0, 300) });
+    }
+    const parsedBasket = JSON.parse(parsedProc.stdout);
+
+    const oldBaseline = fs.existsSync(propicksBaselinePath)
+      ? JSON.parse(fs.readFileSync(propicksBaselinePath, 'utf-8'))
+      : { baskets: [] };
+    const oldExisting = (oldBaseline.baskets || []).find(b => b.code === basketCode);
+    const prevSyms = new Set((oldExisting?.stocks || []).map(s => s.symbol));
+    const curSyms = new Set(parsedBasket.stocks.map(s => s.symbol));
+    const oldYfMap = {};
+    for (const b of oldBaseline.baskets || []) {
+      for (const s of b.stocks || []) {
+        if (s.yf) oldYfMap[s.symbol] = s.yf;
+      }
+    }
+    for (const s of parsedBasket.stocks) {
+      if (oldYfMap[s.symbol]) s.yf = oldYfMap[s.symbol];
+    }
+
+    const added = parsedBasket.stocks.filter(s => !prevSyms.has(s.symbol)).map(s => ({ basketCode, symbol: s.symbol, name: s.name }));
+    const removed = [...prevSyms].filter(sym => !curSyms.has(sym)).map(sym => ({ basketCode, symbol: sym }));
+
+    const mergedBaskets = (oldBaseline.baskets || []).filter(b => b.code !== basketCode);
+    mergedBaskets.push(parsedBasket);
+
+    const updatedBaseline = {
+      ...oldBaseline,
+      lastUpdated: new Date().toISOString().slice(0, 10),
+      baskets: mergedBaskets,
+      latestDiff: { timestamp: new Date().toISOString(), added, removed },
+    };
+    fs.writeFileSync(propicksBaselinePath, JSON.stringify(updatedBaseline, null, 2));
+
+    await runPythonScript('propicks_india_scanner.py');
+    const data = readProPicksIndiaState();
+    const alertResult = await sendProPicksIndiaAlert(data, userSettings, { forceAsOfNow: false });
+    res.json({ success: true, importedCount: parsedBasket.stocks.length, diff: updatedBaseline.latestDiff, data, alertResult });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

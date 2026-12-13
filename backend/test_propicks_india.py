@@ -11,6 +11,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from propicks_india_scanner import (
     BASELINE_FILE,
+    parse_investingpro_csv,
     scan_india_propicks,
     score_short_term_stock,
     update_swing_positions,
@@ -96,6 +97,27 @@ class TestIndiaProPicksScanner(unittest.TestCase):
             self.assertEqual(res["below15PctFlags"], [])
             self.assertEqual(res["allRankedStocks"], [])
             self.assertEqual(res["baskets"][0]["stocks"][0]["priceSource"], "NO_LIVE_DATA")
+
+    def test_investingpro_csv_parser_and_fundamental_scoring(self) -> None:
+        csv_data = (
+            "Symbol,Name,Price,Fair Value Upside,Financial Health\n"
+            "NSE:RELIANCE,Reliance Industries,1350.50,+18.5%,4.1\n"
+            "BOM:500325,Some Stock,100.00,-20.0%,1.5\n"
+        )
+        basket = parse_investingpro_csv(csv_data, "PRO_SCREENER", "Test Pro")
+        self.assertEqual(len(basket["stocks"]), 2)
+        s0 = basket["stocks"][0]
+        self.assertEqual(s0["symbol"], "RELIANCE")
+        self.assertEqual(s0["yf"], "RELIANCE.NS")
+        self.assertEqual(s0["fairValueUpsidePct"], 18.5)
+        self.assertEqual(s0["healthScore"], 4.1)
+
+        tech = {"cmp": 1350.0, "dma20": 1310.0, "dma50": 1280.0, "rsi14": 60.0, "ret5dPct": 2.5, "volRatio": 1.3, "low10d": 1300.0}
+        sc_with_fv, _, _, _, rat = score_short_term_stock(1, True, 0.0, tech, fair_value_upside_pct=18.5, health_score=4.1)
+        sc_no_fv, _, _, _, _ = score_short_term_stock(1, True, 0.0, tech)
+        self.assertGreater(sc_with_fv, sc_no_fv)
+        self.assertIn("FV +18.5%", rat)
+        self.assertIn("Health 4.1/5", rat)
 
 
 if __name__ == "__main__":

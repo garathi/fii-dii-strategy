@@ -2,6 +2,7 @@
 
 from datetime import datetime
 import json
+import math
 from pathlib import Path
 from typing import Any, Optional
 import zoneinfo
@@ -257,15 +258,90 @@ def _fetch_live_technicals(yf_symbols: list[str]) -> dict[str, dict[str, Any]]:
     return out
 
 
+def _clean_pct_or_float(val: Any) -> Optional[float]:
+    if val is None:
+        return None
+    s = str(val).strip().replace("%", "").replace(",", "").replace("₹", "").replace("$", "")
+    if not s or s.lower() in ("nan", "none", "-", "n/a", "null"):
+        return None
+    try:
+        f = float(s)
+        return None if math.isnan(f) else round(f, 2)
+    except Exception:
+        return None
+
+
+def parse_investingpro_csv(csv_text: str, basket_code: str = "PRO_SCREENER", basket_name: str = "InvestingPro Screener Sync") -> dict[str, Any]:
+    """Parse an exported InvestingPro Screener/Watchlist CSV into a basket payload."""
+    import csv as _csv
+    import io as _io
+
+    reader = _csv.DictReader(_io.StringIO(csv_text.strip()))
+    if not reader.fieldnames:
+        raise ValueError("CSV has no header row")
+
+    cols = {c.strip().lower(): c for c in reader.fieldnames if c}
+
+    def _pick(row: dict, *candidates: str) -> Any:
+        for cand in candidates:
+            for lc, orig in cols.items():
+                if cand in lc:
+                    return row.get(orig)
+        return None
+
+    stocks: list[dict[str, Any]] = []
+    for row in reader:
+        raw_sym = str(_pick(row, "symbol", "ticker") or "").strip().upper()
+        if not raw_sym:
+            continue
+        # Normalize NSE:RELIANCE / BOM:500325 / RELIANCE.NS -> RELIANCE
+        clean_sym = raw_sym.split(":")[-1].replace(".NS", "").replace(".BO", "").strip()
+        yf_sym = f"{clean_sym}.BO" if clean_sym.isdigit() else f"{clean_sym}.NS"
+        name = str(_pick(row, "name", "company") or clean_sym).strip()
+        price = _clean_pct_or_float(_pick(row, "price", "last", "cmp")) or 0.0
+        entry_px = _clean_pct_or_float(_pick(row, "entry", "recommend")) or price
+        fv_upside = _clean_pct_or_float(_pick(row, "fair value upside", "upside"))
+        health = _clean_pct_or_float(_pick(row, "health", "financial health"))
+        ret_pct = _clean_pct_or_float(_pick(row, "return", "change")) or 0.0
+        if entry_px <= 0:
+            continue
+        stocks.append({
+            "symbol": clean_sym,
+            "yf": yf_sym,
+            "name": name,
+            "entryPrice": entry_px,
+            "reportedPrice": price if price > 0 else entry_px,
+            "reportedReturnPct": ret_pct,
+            "addedDate": datetime.now(IST).date().isoformat(),
+            "isNewAdd": True,
+            "fairValueUpsidePct": fv_upside,
+            "healthScore": health,
+        })
+
+    if not stocks:
+        raise ValueError("No valid stock rows found in CSV")
+
+    return {
+        "code": basket_code,
+        "name": basket_name,
+        "frequency": "Custom Sync",
+        "lastRebalance": datetime.now(IST).date().isoformat(),
+        "stocks": stocks,
+    }
+
+
 def score_short_term_stock(
     baskets_count: int,
     is_new_add: bool,
     return_from_entry_pct: float,
     tech: dict[str, Any],
+    fair_value_upside_pct: Optional[float] = None,
+    health_score: Optional[float] = None,
 ) -> tuple[int, str, float, float, str]:
     """Score a ProPicks AI stock (0-100) for short-term (1-6 week) swing investing.
 
-    Returns (score, signal_label, stop_loss, target, rationale).
+    Combines multi-basket AI consensus, technical trend/RSI, and optional
+    InvestingPro Premier Fair Value Upside & Financial Health scores.
     """
     cmp_px = float(tech["cmp"])
     dma20 = float(tech["dma20"])
@@ -278,15 +354,15 @@ def score_short_term_stock(
     score = 0
     reasons: list[str] = []
 
-    # 1. Multi-basket AI conviction (up to 40 pts)
-    overlap_pts = min(baskets_count * 12, 40)
+    # 1. Multi-basket AI conviction (up to 36 pts)
+    overlap_pts = min(baskets_count * 12, 36)
     score += overlap_pts
     if baskets_count >= 2:
         reasons.append(f"In {baskets_count} AI baskets")
 
-    # 2. Fresh Dec rebalance addition (15 pts)
+    # 2. Fresh rebalance addition (14 pts)
     if is_new_add:
-        score += 15
+        score += 14
         reasons.append("Fresh AI add")
 
     # 3. Trend alignment: Price > 20 DMA > 50 DMA (25 pts)
@@ -305,7 +381,7 @@ def score_short_term_stock(
         score -= 10
         reasons.append("Below 20 & 50 DMA")
 
-    # 4. RSI sweet spot (50-70 = strong momentum without overextension; <35 = oversold watch)
+    # 4. RSI sweet spot (50-70 = strong momentum without overextension)
     if 50.0 <= rsi <= 70.0:
         score += 12
         reasons.append(f"Healthy RSI {rsi}")
@@ -329,6 +405,29 @@ def score_short_term_stock(
     if vol_ratio >= 1.25 and ret5d > 0:
         score += 5
         reasons.append(f"Vol {vol_ratio}x")
+
+    # 6. InvestingPro Premier Fundamentals (when synced from CSV/browser)
+    if fair_value_upside_pct is not None:
+        if fair_value_upside_pct >= 15.0:
+            score += 10
+            reasons.append(f"FV +{fair_value_upside_pct}%")
+        elif fair_value_upside_pct >= 0.0:
+            score += 5
+            reasons.append(f"FV +{fair_value_upside_pct}%")
+        elif fair_value_upside_pct <= -15.0:
+            score -= 8
+            reasons.append(f"Overvalued {fair_value_upside_pct}%")
+
+    if health_score is not None:
+        if health_score >= 3.5:
+            score += 8
+            reasons.append(f"Health {health_score}/5")
+        elif health_score >= 2.5:
+            score += 4
+            reasons.append(f"Health {health_score}/5")
+        elif health_score < 2.0:
+            score -= 8
+            reasons.append(f"Weak Health {health_score}/5")
 
     score = max(0, min(100, score))
 
@@ -441,12 +540,18 @@ def scan_india_propicks(
                     "worstReturnPct": ret_pct,
                     "currentPrice": cmp_px,
                     "priceSource": row["priceSource"],
+                    "fairValueUpsidePct": s.get("fairValueUpsidePct"),
+                    "healthScore": s.get("healthScore"),
                 },
             )
             agg["baskets"].append(b_code)
             agg["isNewAdd"] = agg["isNewAdd"] or bool(s.get("isNewAdd"))
             agg["worstReturnPct"] = min(agg["worstReturnPct"], ret_pct)
             agg["currentPrice"] = cmp_px
+            if s.get("fairValueUpsidePct") is not None:
+                agg["fairValueUpsidePct"] = s.get("fairValueUpsidePct")
+            if s.get("healthScore") is not None:
+                agg["healthScore"] = s.get("healthScore")
 
         basket_summaries.append({
             "code": b_code,
@@ -484,6 +589,8 @@ def scan_india_propicks(
             is_new_add=agg["isNewAdd"],
             return_from_entry_pct=agg["worstReturnPct"],
             tech=t,
+            fair_value_upside_pct=agg.get("fairValueUpsidePct"),
+            health_score=agg.get("healthScore"),
         )
         ranked_picks.append({
             "symbol": sym,
@@ -492,6 +599,8 @@ def scan_india_propicks(
             "baskets": agg["baskets"],
             "basketCount": len(agg["baskets"]),
             "isNewAdd": agg["isNewAdd"],
+            "fairValueUpsidePct": agg.get("fairValueUpsidePct"),
+            "healthScore": agg.get("healthScore"),
             "currentPrice": t["cmp"],
             "dma20": t["dma20"],
             "dma50": t["dma50"],

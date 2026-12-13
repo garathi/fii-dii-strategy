@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, RefreshCw, Bell, AlertTriangle, CheckCircle, TrendingUp, Filter } from 'lucide-react';
+import { Sparkles, RefreshCw, Bell, AlertTriangle, CheckCircle, TrendingUp, Filter, Upload } from 'lucide-react';
 import Loader from './Loader';
 
 export default function IndiaProPicksTab() {
@@ -9,6 +9,10 @@ export default function IndiaProPicksTab() {
   const [toast, setToast] = useState(null);
   const [selectedBasket, setSelectedBasket] = useState('NIFTY20');
   const [signalFilter, setSignalFilter] = useState('ALL');
+  const [showSyncBox, setShowSyncBox] = useState(false);
+  const [syncText, setSyncText] = useState('');
+  const [syncCode, setSyncCode] = useState('PRO_SCREENER');
+  const [syncing, setSyncing] = useState(false);
 
   const loadData = async (fresh = false) => {
     setLoading(true);
@@ -48,6 +52,53 @@ export default function IndiaProPicksTab() {
   useEffect(() => {
     loadData(false);
   }, []);
+
+  const handleSyncSubmit = async (e) => {
+    e.preventDefault();
+    if (!syncText.trim()) return;
+    setSyncing(true);
+    setToast(null);
+    try {
+      const trimmed = syncText.trim();
+      let res;
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        const parsed = JSON.parse(trimmed);
+        const baskets = Array.isArray(parsed) ? parsed : (parsed.baskets || [parsed]);
+        res = await fetch('/api/propicks-india/update-baskets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ baskets, mergeByCode: true })
+        }).then(r => r.json());
+      } else {
+        res = await fetch('/api/propicks-india/import-csv', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ csvText: trimmed, basketCode: syncCode, basketName: `InvestingPro Sync (${syncCode})` })
+        }).then(r => r.json());
+      }
+      if (res.success) {
+        if (res.data) setData(res.data);
+        const addC = res.diff?.added?.length || 0;
+        const remC = res.diff?.removed?.length || 0;
+        setToast({ ok: true, text: `Synced InvestingPro data! Added: ${addC}, Removed: ${remC}.` });
+        setSyncText('');
+      } else {
+        setToast({ ok: false, text: res.error || 'Sync failed.' });
+      }
+    } catch (err) {
+      setToast({ ok: false, text: err.message });
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleCsvFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setSyncText(String(reader.result || ''));
+    reader.readAsText(file);
+  };
 
   if (loading && !data) {
     return <Loader message="Scanning 6 India ProPicks AI Baskets with Live Yahoo Technicals..." minHeight="420px" />;
@@ -91,6 +142,9 @@ export default function IndiaProPicksTab() {
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button className="btn-secondary" onClick={() => setShowSyncBox(!showSyncBox)}>
+              <Upload size={15} /> Sync InvestingPro CSV/JSON
+            </button>
             <button className="btn-secondary" onClick={() => loadData(true)} disabled={loading}>
               <RefreshCw size={15} className={loading ? 'spin' : ''} /> Scan Live Prices Now
             </button>
@@ -99,6 +153,38 @@ export default function IndiaProPicksTab() {
             </button>
           </div>
         </div>
+
+        {showSyncBox && (
+          <form onSubmit={handleSyncSubmit} style={{ marginTop: '1rem', padding: '1rem', borderRadius: '10px', background: 'rgba(0,0,0,0.35)', border: '1px solid var(--border-color)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <strong style={{ color: '#fff', fontSize: '0.88rem' }}>Upload InvestingPro Screener CSV or Paste Basket JSON (Auto-Diffs Added/Removed + Fair Value/Health)</strong>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <select value={syncCode} onChange={e => setSyncCode(e.target.value)} style={{ background: '#0f172a', color: '#fff', border: '1px solid var(--border-color)', padding: '0.35rem 0.6rem', borderRadius: '6px', fontSize: '0.78rem' }}>
+                  <option value="PRO_SCREENER">PRO_SCREENER (Custom CSV)</option>
+                  <option value="NIFTY20">NIFTY20</option>
+                  <option value="INB15">INB15</option>
+                  <option value="INSG20">INSG20</option>
+                  <option value="INMM20">INMM20</option>
+                  <option value="INIT15">INIT15</option>
+                  <option value="DIVIN15">DIVIN15</option>
+                </select>
+                <input type="file" accept=".csv,.json,.txt" onChange={handleCsvFile} style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }} />
+              </div>
+            </div>
+            <textarea
+              rows={4}
+              value={syncText}
+              onChange={e => setSyncText(e.target.value)}
+              placeholder="Paste CSV exported from InvestingPro (Symbol, Name, Price, Fair Value Upside, Financial Health) or JSON..."
+              style={{ width: '100%', background: 'rgba(0,0,0,0.4)', color: '#fff', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '0.6rem', fontSize: '0.78rem', fontFamily: 'monospace' }}
+            />
+            <div style={{ marginTop: '0.6rem', display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn-primary" disabled={syncing} style={{ padding: '0.45rem 1rem', fontSize: '0.8rem' }}>
+                {syncing ? 'Syncing & Diffing...' : 'Sync, Diff & Score Stocks'}
+              </button>
+            </div>
+          </form>
+        )}
 
         {toast && (
           <div style={{
@@ -190,6 +276,7 @@ export default function IndiaProPicksTab() {
                 <th style={{ padding: '0.6rem' }}>CMP</th>
                 <th style={{ padding: '0.6rem' }}>20 / 50 DMA</th>
                 <th style={{ padding: '0.6rem' }}>RSI</th>
+                <th style={{ padding: '0.6rem' }}>FV / Health</th>
                 <th style={{ padding: '0.6rem' }}>5D %</th>
                 <th style={{ padding: '0.6rem' }}>Score</th>
                 <th style={{ padding: '0.6rem' }}>Signal</th>
@@ -211,6 +298,10 @@ export default function IndiaProPicksTab() {
                     <td style={{ padding: '0.6rem', color: '#fff', fontWeight: 700 }}>₹{p.currentPrice}</td>
                     <td style={{ padding: '0.6rem', color: 'var(--text-secondary)' }}>₹{p.dma20} / ₹{p.dma50}</td>
                     <td style={{ padding: '0.6rem', color: p.rsi14 > 75 ? '#fbbf24' : '#fff' }}>{p.rsi14}</td>
+                    <td style={{ padding: '0.6rem', color: '#cbd5e1', fontSize: '0.75rem' }}>
+                      {p.fairValueUpsidePct != null ? `FV ${p.fairValueUpsidePct >= 0 ? '+' : ''}${p.fairValueUpsidePct}%` : '—'}
+                      {p.healthScore != null ? ` | H ${p.healthScore}/5` : ''}
+                    </td>
                     <td style={{ padding: '0.6rem', color: p.ret5dPct >= 0 ? '#34d399' : '#f87171', fontWeight: 600 }}>{p.ret5dPct >= 0 ? `+${p.ret5dPct}%` : `${p.ret5dPct}%`}</td>
                     <td style={{ padding: '0.6rem', fontWeight: 800, color: '#fff' }}>{p.shortTermScore}/100</td>
                     <td style={{ padding: '0.6rem' }}>
