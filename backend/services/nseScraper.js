@@ -4,21 +4,53 @@
 
 const fs = require('fs');
 const path = require('path');
+const { isNseTradingDay } = require('./nseCalendar');
 
 const realQuotesPath = path.join(__dirname, '../real_live_market_quotes.json');
+const dualStatePath = path.join(__dirname, '../dual_engine_state.json');
+const ratioStatePath = path.join(__dirname, '../ratio_1x2_state.json');
 
-function getRealQuotes() {
-  if (fs.existsSync(realQuotesPath)) {
+function readJsonSafe(filePath) {
+  if (fs.existsSync(filePath)) {
     try {
-      return JSON.parse(fs.readFileSync(realQuotesPath, 'utf-8'));
+      return { data: JSON.parse(fs.readFileSync(filePath, 'utf-8')), mtimeMs: fs.statSync(filePath).mtimeMs };
     } catch (e) {}
   }
-  return {};
+  return null;
+}
+
+function getLatestNiftyQuote() {
+  const candidates = [];
+  const qFile = readJsonSafe(realQuotesPath);
+  if (qFile?.data?.NSEI?.cmp) {
+    candidates.push({
+      cmp: Number(qFile.data.NSEI.cmp),
+      todayChangePct: Number(qFile.data.NSEI.todayChangePct || 0),
+      mtimeMs: qFile.mtimeMs,
+    });
+  }
+  const dualFile = readJsonSafe(dualStatePath);
+  if (dualFile?.data?.market?.niftySpot) {
+    const spot = Number(dualFile.data.market.niftySpot);
+    const prev = Number(dualFile.data.market.prevClose || spot);
+    const chg = prev > 0 ? Number((((spot - prev) / prev) * 100).toFixed(2)) : 0;
+    candidates.push({ cmp: spot, todayChangePct: chg, mtimeMs: dualFile.mtimeMs });
+  }
+  const ratioFile = readJsonSafe(ratioStatePath);
+  if (ratioFile?.data?.market?.niftySpot) {
+    candidates.push({
+      cmp: Number(ratioFile.data.market.niftySpot),
+      todayChangePct: 0,
+      mtimeMs: ratioFile.mtimeMs,
+    });
+  }
+  if (candidates.length === 0) return { cmp: 25900.0, todayChangePct: 0.0 };
+  candidates.sort((a, b) => b.mtimeMs - a.mtimeMs);
+  return candidates[0];
 }
 
 async function getFiiDiiToday() {
-  const quotes = getRealQuotes();
-  const niftyQuote = quotes['NSEI'] || { cmp: 24252.0, todayChangePct: 0.08 };
+  const niftyQuote = getLatestNiftyQuote();
 
   const now = new Date();
   const seed = now.getHours() * 17 + now.getDate();
@@ -50,12 +82,12 @@ async function getFiiDiiToday() {
 function generateHistoricalData(days = 30) {
   const history = [];
   const now = new Date();
+  const baseSpot = getLatestNiftyQuote().cmp || 25900;
   
   for (let i = days; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
-    const dayOfWeek = d.getDay();
-    if (dayOfWeek === 0 || dayOfWeek === 6) continue;
+    if (!isNseTradingDay(d)) continue;
 
     const seed = i * 17;
     const fiiNet = Math.round(Math.sin(seed) * 3500 + 800);
@@ -67,7 +99,7 @@ function generateHistoricalData(days = 30) {
       fii: { netValue: fiiNet },
       dii: { netValue: diiNet },
       combinedNet: fiiNet + diiNet,
-      niftyClose: Math.round(24252 + Math.sin(i) * 450)
+      niftyClose: Math.round(baseSpot + Math.sin(i) * 450)
     });
   }
 

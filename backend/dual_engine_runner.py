@@ -16,6 +16,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from angelone_feed import fetch_market_snapshot_with_fallback
+from nse_calendar import is_nse_trading_day, next_tuesday_expiry as _calendar_next_tuesday
 
 STATE_FILE = BACKEND_DIR / "dual_engine_state.json"
 POSITIONS_FILE = BACKEND_DIR / "dual_engine_positions.json"
@@ -80,8 +81,9 @@ def _find_strike_by_delta(
 
 
 def _next_tuesday_expiry(ref_date: date) -> date:
-    target_wd = 1 if ref_date >= TUESDAY_SWITCH_DATE else 3
-    days_ahead = (target_wd - ref_date.weekday()) % 7
+    if ref_date >= TUESDAY_SWITCH_DATE:
+        return _calendar_next_tuesday(ref_date)
+    days_ahead = (3 - ref_date.weekday()) % 7
     return ref_date + timedelta(days=days_ahead)
 
 
@@ -173,7 +175,7 @@ def update_positions_for_tick(
     # 1. ENGINE A: WEEKLY POSITIONAL VRP STRANGLE LIFECYCLE
     # ------------------------------------------------------------------
     wk = ledger.get("activeWeekly")
-    if wk is None and vrp_qualified and not is_expiry_today and t >= time(9, 25):
+    if wk is None and vrp_qualified and is_nse_trading_day(now_ist.date()) and not is_expiry_today and time(9, 25) <= t <= time(15, 20):
         # Open new weekly position
         legs_state = []
         entry_charges = 0.0
@@ -479,7 +481,7 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
 
     vrp = round(vix - rv_20, 2)
 
-    is_live_market_day = now_ist.weekday() < 5 and time(9, 15) <= now_ist.time() <= time(15, 35)
+    is_live_market_day = is_nse_trading_day(now_ist.date()) and time(9, 15) <= now_ist.time() <= time(15, 35)
     if not intraday_df.empty:
         intraday_df = intraday_df.copy()
         intraday_df["td"] = pd.to_datetime(intraday_df["Datetime"]).dt.date

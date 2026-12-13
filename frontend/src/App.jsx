@@ -1,15 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, RefreshCw, BarChart2, Zap, Sliders, PlayCircle, Layers, Award, ShieldCheck, Target, CheckCircle, Sparkles } from 'lucide-react';
+import { Activity, RefreshCw, BarChart2, Sliders, Layers, ShieldCheck, CheckCircle, Sparkles, AlertTriangle } from 'lucide-react';
 import SentimentGauge from './components/SentimentGauge';
 import FiiDiiChart from './components/FiiDiiChart';
 import StrategyCards from './components/StrategyCards';
-import BacktestSimulator from './components/BacktestSimulator';
 import AutomationConfig from './components/AutomationConfig';
-import StockScreener from './components/StockScreener';
-import RohanMehtaAthStrategy from './components/RohanMehtaAthStrategy';
 import InstitutionalRatioStrategy from './components/InstitutionalRatioStrategy';
-import TripleConfirmationStrategy from './components/TripleConfirmationStrategy';
-import HemantSwingStrategy from './components/HemantSwingStrategy';
 import DualEngineStrategy from './components/DualEngineStrategy';
 import IndiaProPicksTab from './components/IndiaProPicksTab';
 import Loader from './components/Loader';
@@ -20,16 +15,19 @@ export default function App() {
   const [tradeLogs, setTradeLogs] = useState([]);
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
   const [isTriggering, setIsTriggering] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [refreshKey, setRefreshKey] = useState(0);
   const [showRefreshBanner, setShowRefreshBanner] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = async (runRefresh = false) => {
     setLoading(true);
+    setFetchError(null);
     try {
-      // Trigger backend price rescan across all strategies
-      await fetch('/api/refresh-all-rates', { method: 'POST' }).catch(() => {});
+      if (runRefresh) {
+        await fetch('/api/refresh-all-rates', { method: 'POST' }).catch(() => {});
+      }
 
       const [todayRes, historyRes, logsRes, settingsRes] = await Promise.all([
         fetch('/api/fii-dii/today').then(res => res.json()),
@@ -39,22 +37,26 @@ export default function App() {
       ]);
 
       if (todayRes.success) setTodayData(todayRes);
+      else setFetchError(todayRes.error || 'Failed to load landing dashboard data.');
       if (historyRes.success) setHistoryData(historyRes.history);
       if (logsRes.success) setTradeLogs(logsRes.trades);
       if (settingsRes.success) setSettings(settingsRes.settings);
-      
-      setRefreshKey(prev => prev + 1);
-      setShowRefreshBanner(true);
-      setTimeout(() => setShowRefreshBanner(false), 4000);
+
+      if (runRefresh) {
+        setRefreshKey(prev => prev + 1);
+        setShowRefreshBanner(true);
+        setTimeout(() => setShowRefreshBanner(false), 4000);
+      }
     } catch (err) {
       console.error('Error fetching FII/DII data:', err);
+      setFetchError(err.message || 'Backend connection error.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchData();
+    fetchData(false);
 
     const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsHost = import.meta.env.DEV ? '127.0.0.1:5000' : window.location.host;
@@ -125,7 +127,7 @@ export default function App() {
             <span className="live-pulse"></span>
             NSE Market Feed: <strong style={{ color: '#34d399' }}>Active</strong>
           </div>
-          <button className="btn-secondary" onClick={fetchData} disabled={loading} style={{ background: 'var(--accent-cyan)', color: '#000', fontWeight: 800 }}>
+          <button className="btn-secondary" onClick={() => fetchData(true)} disabled={loading} style={{ background: 'var(--accent-cyan)', color: '#000', fontWeight: 800 }}>
             <RefreshCw size={16} className={loading ? 'spin' : ''} /> Refresh All Rates
           </button>
         </div>
@@ -163,46 +165,11 @@ export default function App() {
           <Sparkles size={16} /> India AI Baskets (ProPicks)
         </button>
         <button
-          className={`btn-secondary ${activeTab === 'triple' ? 'btn-primary' : ''}`}
-          onClick={() => setActiveTab('triple')}
-          style={{ background: activeTab === 'triple' ? 'linear-gradient(135deg, #8b5cf6, #a78bfa)' : '' }}
-        >
-          <Target size={16} /> Triple Confirmation (20/100 DMA + RSI)
-        </button>
-        <button
           className={`btn-secondary ${activeTab === 'ratio' ? 'btn-primary' : ''}`}
           onClick={() => setActiveTab('ratio')}
           style={{ background: activeTab === 'ratio' ? 'linear-gradient(135deg, #0284c7, #38bdf8)' : '' }}
         >
           <ShieldCheck size={16} /> 1:2 Institutional Ratio
-        </button>
-        <button
-          className={`btn-secondary ${activeTab === 'rohan' ? 'btn-primary' : ''}`}
-          onClick={() => setActiveTab('rohan')}
-          style={{ background: activeTab === 'rohan' ? 'linear-gradient(135deg, #ec4899, #f43f5e)' : '' }}
-        >
-          <Award size={16} /> Rohan Mehta ATH Strategy
-        </button>
-        <button
-          className={`btn-secondary ${activeTab === 'hemant' ? 'btn-primary' : ''}`}
-          onClick={() => setActiveTab('hemant')}
-          style={{ background: activeTab === 'hemant' ? 'linear-gradient(135deg, #0ea5e9, #38bdf8)' : '' }}
-        >
-          <Zap size={16} /> Hemant Jain Value Swing
-        </button>
-        <button
-          className={`btn-secondary ${activeTab === 'stocks' ? 'btn-primary' : ''}`}
-          onClick={() => setActiveTab('stocks')}
-          style={{ background: activeTab === 'stocks' ? 'linear-gradient(135deg, #2563eb, #3b82f6)' : '' }}
-        >
-          <Layers size={16} /> Nifty 500 Screener
-        </button>
-        <button
-          className={`btn-secondary ${activeTab === 'backtest' ? 'btn-primary' : ''}`}
-          onClick={() => setActiveTab('backtest')}
-          style={{ background: activeTab === 'backtest' ? 'linear-gradient(135deg, #2563eb, #3b82f6)' : '' }}
-        >
-          <PlayCircle size={16} /> Backtest Simulator
         </button>
         <button
           className={`btn-secondary ${activeTab === 'settings' ? 'btn-primary' : ''}`}
@@ -216,7 +183,18 @@ export default function App() {
       {/* Live Dashboard Tab: Pure FII/DII Strategy Recommendation */}
       {activeTab === 'dashboard' && (
         loading && !todayData ? (
-          <Loader message="Fetching Live Market Rates and FII/DII Data..." minHeight="500px" />
+          <Loader message="Loading Live Market Overview and FII/DII Data..." minHeight="500px" />
+        ) : !todayData ? (
+          <div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', border: '1px solid rgba(248,113,113,0.4)' }}>
+            <AlertTriangle size={28} style={{ color: '#f87171', marginBottom: '0.75rem' }} />
+            <h3 style={{ color: '#fff', fontWeight: 700, marginBottom: '0.4rem' }}>Unable to Load Dashboard Data</h3>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+              {fetchError || 'No response received from backend API.'}
+            </p>
+            <button className="btn-primary" onClick={() => fetchData(false)}>
+              <RefreshCw size={15} /> Retry Now
+            </button>
+          </div>
         ) : (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
@@ -249,34 +227,9 @@ export default function App() {
         <IndiaProPicksTab key={`propicks-${refreshKey}`} />
       )}
 
-      {/* Dedicated Triple Confirmation Strategy Tab */}
-      {activeTab === 'triple' && (
-        <TripleConfirmationStrategy key={`triple-${refreshKey}`} />
-      )}
-
       {/* Dedicated 1:2 Ratio Strategy Tab */}
       {activeTab === 'ratio' && (
         <InstitutionalRatioStrategy key={`ratio-${refreshKey}`} />
-      )}
-
-      {/* Rohan Mehta ATH Strategy Tab */}
-      {activeTab === 'rohan' && (
-        <RohanMehtaAthStrategy key={`rohan-${refreshKey}`} />
-      )}
-
-      {/* Hemant Jain Value Swing Tab */}
-      {activeTab === 'hemant' && (
-        <HemantSwingStrategy key={`hemant-${refreshKey}`} />
-      )}
-
-      {/* Stock Screener Tab */}
-      {activeTab === 'stocks' && (
-        <StockScreener key={`stocks-${refreshKey}`} />
-      )}
-
-      {/* Backtest Simulator Tab */}
-      {activeTab === 'backtest' && (
-        <BacktestSimulator />
       )}
 
       {/* Automation Settings Tab */}

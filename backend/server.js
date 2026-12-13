@@ -43,7 +43,9 @@ console.log(`🐍 Python binary: ${PYTHON_BIN || 'NONE (using cached JSON)'}`);
 
 const { getFiiDiiToday, generateHistoricalData } = require('./services/nseScraper');
 const { analyzeFiiDiiSentiment } = require('./services/strategyEngine');
-const { triggerSignalAlert, getExecutedTrades, sendDualEngineTradeAlert, sendProPicksIndiaAlert } = require('./services/alertNotifier');
+const { triggerSignalAlert, getExecutedTrades, sendDualEngineTradeAlert, sendProPicksIndiaAlert, sendRatio1x2Alert } = require('./services/alertNotifier');
+const { isNseTradingDay, getIstNow } = require('./services/nseCalendar');
+const { getRatio1x2State } = require('./services/tradeTrackerService');
 const { runRealBacktest, getRealNiftyHistory } = require('./services/backtestEngine');
 const { screenRohanMehtaAthStrategy } = require('./services/rohanMehtaAthEngine');
 const { getActivePositions, updatePositionM2m } = require('./services/tradeTrackerService');
@@ -73,6 +75,7 @@ let userSettings = {
 };
 
 const dualStatePath = path.join(__dirname, 'dual_engine_state.json');
+const ratioStatePath = path.join(__dirname, 'ratio_1x2_state.json');
 const propicksBaselinePath = path.join(__dirname, 'india_propicks_baseline.json');
 const propicksStatePath = path.join(__dirname, 'propicks_india_state.json');
 
@@ -133,15 +136,17 @@ app.get('/api/fii-dii/today', async (req, res) => {
   }
 });
 
-// 2. Master Refresh All Rates
+// 2. Master Refresh All Rates (runs only active fast engines in parallel — never hangs UI)
 app.post('/api/refresh-all-rates', async (req, res) => {
   try {
-    console.log('🔄 [MASTER REFRESH]: Running live price scans...');
-    await runPythonScript('fetch_real_live_quotes.py');
-    await runPythonScript('live_nifty500_screener.py');
-    await runPythonScript('scan_inr_currency_triple.py');
-    await runPythonScript('scan_hemant_swing.py');
-    res.json({ success: true, message: 'Live market rates refreshed across all strategy tabs!', timestamp: new Date().toISOString() });
+    console.log('🔄 [MASTER REFRESH]: Running active live market scans...');
+    await Promise.all([
+      runPythonScript('fetch_real_live_quotes.py'),
+      runPythonScript('dual_engine_runner.py'),
+      runPythonScript('ratio_1x2_runner.py'),
+      runPythonScript('propicks_india_scanner.py'),
+    ]);
+    res.json({ success: true, message: 'Live market rates refreshed across active strategies!', timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -226,13 +231,63 @@ app.get('/api/strategy/rohan-mehta-ath', (req, res) => {
   }
 });
 
-// 6. Active Trade Position Tracker
+// 6. Active Trade Position Tracker & 1:2 Institutional Ratio Endpoints
+async function ensureFreshRatio1x2State(forceRun = false) {
+  let state = getRatio1x2State();
+  const isStale = forceRun || !state || !fs.existsSync(ratioStatePath) || (Date.now() - fs.statSync(ratioStatePath).mtimeMs > 2 * 60 * 1000);
+  if (isStale) {
+    await runPythonScript('ratio_1x2_runner.py');
+    state = getRatio1x2State();
+  }
+  return state;
+}
+
 app.get('/api/position/active', async (req, res) => {
   try {
-    const data = await getFiiDiiToday();
-    const currentSpot = data.today.niftyClose || 24252;
-    const trackedPositions = updatePositionM2m(currentSpot, 0);
-    res.json({ success: true, niftyCurrentSpot: currentSpot, positions: trackedPositions, timestamp: new Date().toISOString() });
+    const state = await ensureFreshRatio1x2State(false);
+    const currentSpot = state?.market?.niftySpot || (await getFiiDiiToday()).today.niftyClose;
+    res.json({
+      success: Boolean(state),
+      niftyCurrentSpot: currentSpot,
+      positions: state?.positions || [],
+      data: state,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.get('/api/ratio-1x2/status', async (req, res) => {
+  try {
+    const data = await ensureFreshRatio1x2State(false);
+    res.json({ success: Boolean(data), data });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/ratio-1x2/run-now', async (req, res) => {
+  try {
+    const data = await ensureFreshRatio1x2State(true);
+    let alertResult = null;
+    if (req.body?.notify && data) {
+      alertResult = await sendRatio1x2Alert(data, userSettings, { forceAsOfNow: Boolean(req.body?.forceAsOfNow) });
+    }
+    res.json({ success: Boolean(data), data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/ratio-1x2/notify-now', async (req, res) => {
+  try {
+    const data = await ensureFreshRatio1x2State(true);
+    if (!data) {
+      return res.status(500).json({ success: false, error: 'Failed to evaluate 1:2 Ratio state' });
+    }
+    const alertResult = await sendRatio1x2Alert(data, userSettings, { forceAsOfNow: true });
+    res.json({ success: true, data, alertResult });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -561,11 +616,11 @@ wss.on('connection', (ws) => {
 });
 
 async function runStartupAutoFetch() {
-  console.log('\n🚀 [STARTUP]: Fetching 100% real live market quotes...');
+  console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies...');
   runPythonScript('fetch_real_live_quotes.py');
-  runPythonScript('live_nifty500_screener.py');
-  runPythonScript('scan_inr_currency_triple.py');
   runPythonScript('dual_engine_runner.py');
+  runPythonScript('ratio_1x2_runner.py');
+  runPythonScript('propicks_india_scanner.py');
   try {
     const data = await getFiiDiiToday();
     console.log(`✓ Nifty 50 Spot: ₹${data.today.niftyClose}`);
@@ -574,9 +629,10 @@ async function runStartupAutoFetch() {
   }
 }
 
-// 5-minute Dual-Engine scan during NSE market hours (Mon-Fri 09:15-15:20 IST)
+// 5-minute Dual-Engine & 1:2 Ratio intraday check during valid NSE trading days (09:15-15:20 IST)
 cron.schedule('*/5 9-15 * * 1-5', async () => {
-  const istNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const istNow = getIstNow();
+  if (!isNseTradingDay(istNow)) return;
   const hh = istNow.getHours();
   const mm = istNow.getMinutes();
   if ((hh === 9 && mm < 15) || (hh === 15 && mm > 20)) return;
@@ -586,31 +642,40 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     if (dualData) {
       await sendDualEngineTradeAlert(dualData, userSettings, { forceAsOfNow: false });
     }
+    await runPythonScript('ratio_1x2_runner.py');
+    const ratioData = getRatio1x2State();
+    if (ratioData) {
+      await sendRatio1x2Alert(ratioData, userSettings, { forceAsOfNow: false });
+    }
   } catch (err) {
-    console.error('Dual-Engine 5m cron error:', err.message);
+    console.error('Intraday 5m cron error:', err.message);
   }
 }, { timezone: 'Asia/Kolkata' });
 
-cron.schedule('0 * * * *', async () => {
-  console.log('⏰ [CRON]: Hourly scan running (24/7)...');
-  await runPythonScript('fetch_real_live_quotes.py');
-  await runPythonScript('live_nifty500_screener.py');
-  await runPythonScript('scan_inr_currency_triple.py');
-  await runPythonScript('scan_hemant_swing.py');
-  await runPythonScript('propicks_india_scanner.py');
-  
-  try {
-    const data = await getFiiDiiToday();
-    const sentimentAnalysis = analyzeFiiDiiSentiment(data.today);
-    
-    // Fetch data from other strategy engines
-    const rohanData = screenRohanMehtaAthStrategy();
-    const tripleData = getTripleConfirmationSignals();
-    
-    console.log(`⏰ [CRON]: Evaluating new additions for alerts...`);
-    const { evaluateHourlyAlerts } = require('./services/alertNotifier');
-    await evaluateHourlyAlerts(sentimentAnalysis, rohanData, tripleData, userSettings);
+// Daily separate 1:2 Institutional Ratio Telegram report (09:35 & 15:05 IST on valid NSE trading days)
+for (const expr of ['35 9 * * 1-5', '5 15 * * 1-5']) {
+  cron.schedule(expr, async () => {
+    const istNow = getIstNow();
+    if (!isNseTradingDay(istNow)) return;
+    console.log(`⏰ [CRON ${expr} IST]: Sending daily separate 1:2 Institutional Ratio report...`);
+    try {
+      await runPythonScript('ratio_1x2_runner.py');
+      const ratioData = getRatio1x2State();
+      if (ratioData) {
+        await sendRatio1x2Alert(ratioData, userSettings, { forceAsOfNow: true });
+      }
+    } catch (err) {
+      console.error('Daily 1:2 Ratio cron error:', err.message);
+    }
+  }, { timezone: 'Asia/Kolkata' });
+}
 
+cron.schedule('0 * * * *', async () => {
+  console.log('⏰ [CRON]: Hourly active quote & ProPicks refresh...');
+  await runPythonScript('fetch_real_live_quotes.py');
+  await runPythonScript('propicks_india_scanner.py');
+
+  try {
     const proData = readProPicksIndiaState();
     if (proData) {
       await sendProPicksIndiaAlert(proData, userSettings, { forceAsOfNow: false });
@@ -620,9 +685,11 @@ cron.schedule('0 * * * *', async () => {
   }
 });
 
-// Twice-daily India ProPicks AI scan & Telegram report (09:45 & 15:05 IST, Mon-Fri)
+// Twice-daily India ProPicks AI scan & Telegram report (09:45 & 15:05 IST on valid NSE trading days)
 for (const expr of ['45 9 * * 1-5', '5 15 * * 1-5']) {
   cron.schedule(expr, async () => {
+    const istNow = getIstNow();
+    if (!isNseTradingDay(istNow)) return;
     console.log(`⏰ [CRON ${expr} IST]: Running twice-daily India ProPicks AI scan...`);
     try {
       await runPythonScript('propicks_india_scanner.py');

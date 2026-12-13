@@ -1,6 +1,6 @@
 """India ProPicks AI Monitor: -15% drop flags, Added/Removed diffs, and Short-Term Swing Ranker."""
 
-from datetime import datetime
+from datetime import datetime, time
 import json
 import math
 from pathlib import Path
@@ -10,6 +10,8 @@ import zoneinfo
 import numpy as np
 import pandas as pd
 import yfinance as yf
+
+from nse_calendar import is_nse_trading_day
 
 IST = zoneinfo.ZoneInfo("Asia/Kolkata")
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -35,6 +37,7 @@ def update_swing_positions(
     ranked_picks: list[dict[str, Any]],
     now_ist: datetime,
     swing_path: Path = SWING_POSITIONS_FILE,
+    trading_days_only: bool = False,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
     """Maintain paper swing trades for Score>=75 STRONG SWING BUY stocks and compute exact P&L."""
     if swing_path.exists():
@@ -92,8 +95,13 @@ def update_swing_positions(
             still_open.append(pos)
 
     open_syms = {p["symbol"] for p in still_open}
+    can_enter_today = (not trading_days_only) or (
+        is_nse_trading_day(now_ist.date()) and time(9, 20) <= now_ist.time() <= time(15, 25)
+    )
     # Enter highest-scoring STRONG SWING BUY stocks up to MAX_OPEN_SWING_POSITIONS
     for p in ranked_picks:
+        if not can_enter_today:
+            break
         if len(still_open) >= MAX_OPEN_SWING_POSITIONS:
             break
         if p["symbol"] in open_syms:
@@ -620,7 +628,9 @@ def scan_india_propicks(
     below_15_flags.sort(key=lambda x: x["returnFromEntryPct"])
     near_15_watch.sort(key=lambda x: x["returnFromEntryPct"])
 
-    swing_ledger, swing_exits, swing_pnl_summary = update_swing_positions(ranked_picks, now_ist, swing_path)
+    swing_ledger, swing_exits, swing_pnl_summary = update_swing_positions(
+        ranked_picks, now_ist, swing_path, trading_days_only=use_live_yahoo
+    )
 
     # Exact basket-level P&L summary (assuming Rs 1,00,000 equal weight per stock)
     basket_pnl_rows = []

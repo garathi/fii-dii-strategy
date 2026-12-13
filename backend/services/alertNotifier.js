@@ -489,10 +489,93 @@ async function sendProPicksIndiaAlert(proData, settings = {}, options = {}) {
   return { sent: anySent, telegramSent: anyTg, discordSent: anyDc, messagesSent };
 }
 
+const RATIO_STATE_FILE = path.join(__dirname, '..', 'ratio_1x2_alert_state.json');
+
+function getRatioAlertState() {
+  if (fs.existsSync(RATIO_STATE_FILE)) {
+    try {
+      return JSON.parse(fs.readFileSync(RATIO_STATE_FILE, 'utf-8'));
+    } catch (e) {}
+  }
+  return { lastDailyKey: null, lastStatusKey: null };
+}
+
+function saveRatioAlertState(st) {
+  fs.writeFileSync(RATIO_STATE_FILE, JSON.stringify(st, null, 2));
+}
+
+async function sendRatio1x2Alert(ratioData, settings = {}, options = {}) {
+  const { forceAsOfNow = false } = options;
+  if (!ratioData || !ratioData.position) {
+    return { sent: false, reason: 'No 1:2 Ratio data available' };
+  }
+
+  const prev = getRatioAlertState();
+  const pos = ratioData.position;
+  const mkt = ratioData.market || {};
+  const pnl = ratioData.pnlSummary || {};
+  const exitEvents = ratioData.exitEvents || [];
+  const todayIso = ratioData.schedule?.signalDate || new Date().toISOString().slice(0, 10);
+  const statusKey = `${todayIso}|${pos.status}|${pos.tradeId}|${pos.deployedAtIst || 'PENDING'}`;
+
+  const hasExits = exitEvents.length > 0;
+  const statusChanged = prev.lastStatusKey !== statusKey;
+
+  if (!forceAsOfNow && !hasExits && !statusChanged) {
+    return { sent: false, skipped: true, reason: '1:2 Ratio daily status unchanged' };
+  }
+
+  let header = '🛡 <b>[1:2 RATIO SPREAD] DAILY DEPLOYMENT &amp; P&amp;L</b>';
+  if (hasExits) {
+    header = '🚨 <b>[1:2 RATIO SPREAD] EXIT TRIGGERED + EXACT P&amp;L</b>';
+  } else if (pos.status === 'ACTIVE_DEPLOYED' && statusChanged && !forceAsOfNow) {
+    header = '🚀 <b>[1:2 RATIO SPREAD] DEPLOYED AT LIVE RATE</b>';
+  }
+
+  const exitLines = exitEvents.map(ev =>
+    `  • <b>${escapeHtml(ev.exitReason)}</b> | Spot ₹${ev.entrySpotPrice} → ₹${ev.exitSpotPrice}\n` +
+    `    Gross: ₹${ev.grossPnl} | Charges: ₹${ev.charges} | <b>Net P&amp;L: ₹${ev.netPnl}</b>`
+  ).join('\n');
+
+  const legLines = (pos.legs || []).map(l => {
+    const absQty = Math.abs(Number(l.qty || 0));
+    const entryTxt = l.entryLtp != null ? `Deploy ₹${l.entryLtp}` : 'Deploy Pending';
+    const deltaTxt = l.entryLtp != null
+      ? ` (Δ ${l.variancePerUnit >= 0 ? '+' : ''}₹${l.variancePerUnit} | MTM <b>₹${l.legM2m}</b>)`
+      : ' (Preview LTP — rate locks at deploy)';
+    return `  • <b>${escapeHtml(l.action)}</b> <code>${escapeHtml(l.symbol)}</code> x${absQty} | ${entryTxt} → Live ₹${l.currentLtp}${deltaTxt}`;
+  }).join('\n');
+
+  const msgHtml =
+    `${header}\n\n` +
+    `<b>Status:</b> <code>${escapeHtml(pos.status)}</code>\n` +
+    `<b>Deploy Schedule:</b> ${escapeHtml(pos.deploymentDate)}\n` +
+    (pos.deployedAtIst ? `<b>Deployed At:</b> ${escapeHtml(pos.deployedAtIst)} (Spot ₹${pos.entrySpotPrice})\n` : '') +
+    `<b>Live NIFTY Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>Expiry:</b> ${escapeHtml(pos.expiryDate)}\n` +
+    `<b>Spot Time:</b> ${escapeHtml(ratioData.spotTimestamp || ratioData.updatedAt)} | <b>Feed:</b> <code>${escapeHtml(ratioData.optionPriceSource)}</code>\n\n` +
+    (hasExits ? `🔴 <b>CLOSED TRADE SUMMARY</b>\n${exitLines}\n\n` : '') +
+    `📊 <b>OPTION LEGS (DEPLOY RATE vs CURRENT LIVE RATE)</b>\n` +
+    `${legLines}\n\n` +
+    `💰 <b>EXACT PROFIT &amp; LOSS (AFTER 2026 CHARGES)</b>\n` +
+    `  • Open Gross MTM: <b>₹${pnl.openGrossPnl ?? 0}</b> | Est. Charges: <b>₹${pnl.openEstimatedCharges ?? 0}</b> | <b>Open Net: ₹${pnl.openNetPnl ?? 0}</b>\n` +
+    `  • Realized Net: <b>₹${pnl.realizedNetPnl ?? 0}</b> (${pnl.totalClosedTrades ?? 0} closed, Win Rate ${pnl.winRatePct ?? 0}%)\n` +
+    `  • <b>Total Net P&amp;L: ₹${pnl.totalNetPnl ?? 0}</b> (ROI on Margin: ${pnl.roiOnMarginPct ?? 0}%)\n\n` +
+    `📌 <i>${escapeHtml(pos.squareOffNotes || '')}</i>\n` +
+    `<i>Updated: ${escapeHtml(ratioData.updatedAt)}</i>`;
+
+  const res = await _dispatchNotification(settings, '1:2 Ratio Daily Report', msgHtml, hasExits ? 15158332 : 3447003);
+  const sent = Boolean(res.telegramSent || res.discordSent);
+  if (sent) {
+    saveRatioAlertState({ lastDailyKey: todayIso, lastStatusKey: statusKey });
+  }
+  return { sent, ...res, messagePreview: msgHtml.replace(/<[^>]+>/g, '') };
+}
+
 module.exports = {
   triggerSignalAlert,
   getExecutedTrades,
   evaluateHourlyAlerts,
   sendDualEngineTradeAlert,
-  sendProPicksIndiaAlert
+  sendProPicksIndiaAlert,
+  sendRatio1x2Alert,
 };
