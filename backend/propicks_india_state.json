@@ -1,0 +1,4186 @@
+{
+  "updatedAt": "2026-12-13 12:52:25 IST",
+  "baselineDate": "2026-12-13",
+  "liveYahooMatchedCount": 66,
+  "totalUniqueStocks": 73,
+  "below15PctFlags": [
+    {
+      "basketCode": "DIVIN15",
+      "basketName": "Bharat Dividend Leaders",
+      "symbol": "CHAMBLFERT",
+      "yfSymbol": "CHAMBLFERT.NS",
+      "name": "Chambal Fertilisers",
+      "entryPrice": 460.14,
+      "currentPrice": 348.3,
+      "returnFromEntryPct": -24.31,
+      "addedDate": "2026-07-01",
+      "isNewAdd": false,
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "basketCode": "NIFTY20",
+      "basketName": "Bharat Market Outperformers",
+      "symbol": "ONGC",
+      "yfSymbol": "ONGC.NS",
+      "name": "Oil & Natural Gas",
+      "entryPrice": 269.03,
+      "currentPrice": 219.29,
+      "returnFromEntryPct": -18.49,
+      "addedDate": "2026-03-01",
+      "isNewAdd": false,
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "basketCode": "INIT15",
+      "basketName": "Bharat Infra Titans",
+      "symbol": "ONGC",
+      "yfSymbol": "ONGC.NS",
+      "name": "Oil & Natural Gas",
+      "entryPrice": 269.03,
+      "currentPrice": 219.29,
+      "returnFromEntryPct": -18.49,
+      "addedDate": "2026-03-01",
+      "isNewAdd": false,
+      "priceSource": "LIVE_YAHOO"
+    }
+  ],
+  "near15PctWatch": [
+    {
+      "basketCode": "NIFTY20",
+      "basketName": "Bharat Market Outperformers",
+      "symbol": "COALINDIA",
+      "yfSymbol": "COALINDIA.NS",
+      "name": "Coal India",
+      "entryPrice": 457.38,
+      "currentPrice": 389.55,
+      "returnFromEntryPct": -14.83,
+      "addedDate": "2026-05-01",
+      "isNewAdd": false,
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "basketCode": "INB15",
+      "basketName": "Bharat Bargains",
+      "symbol": "COALINDIA",
+      "yfSymbol": "COALINDIA.NS",
+      "name": "Coal India",
+      "entryPrice": 457.38,
+      "currentPrice": 389.55,
+      "returnFromEntryPct": -14.83,
+      "addedDate": "2026-05-01",
+      "isNewAdd": false,
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "basketCode": "INIT15",
+      "basketName": "Bharat Infra Titans",
+      "symbol": "COALINDIA",
+      "yfSymbol": "COALINDIA.NS",
+      "name": "Coal India",
+      "entryPrice": 457.22,
+      "currentPrice": 389.55,
+      "returnFromEntryPct": -14.8,
+      "addedDate": null,
+      "isNewAdd": false,
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "basketCode": "NIFTY20",
+      "basketName": "Bharat Market Outperformers",
+      "symbol": "IDBI",
+      "yfSymbol": "IDBI.NS",
+      "name": "IDBI Bank",
+      "entryPrice": 86.57,
+      "currentPrice": 75.63,
+      "returnFromEntryPct": -12.64,
+      "addedDate": "2026-10-01",
+      "isNewAdd": false,
+      "priceSource": "LIVE_YAHOO"
+    }
+  ],
+  "shortTermTopPicks": [
+    {
+      "symbol": "ENGINERSIN",
+      "yfSymbol": "ENGINERSIN.NS",
+      "name": "Engineers India",
+      "baskets": [
+        "INB15",
+        "INMM20",
+        "INIT15"
+      ],
+      "basketCount": 3,
+      "isNewAdd": true,
+      "currentPrice": 307.1,
+      "dma20": 304.54,
+      "dma50": 292.03,
+      "rsi14": 56.5,
+      "ret5dPct": 2.69,
+      "volRatio": 0.54,
+      "worstReturnFromEntryPct": -0.45,
+      "shortTermScore": 96,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 292.3,
+      "target": 336.7,
+      "rationale": "In 3 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 56.5 \u2022 5d +2.69%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "BANKINDIA",
+      "yfSymbol": "BANKINDIA.NS",
+      "name": "Bank of India",
+      "baskets": [
+        "NIFTY20",
+        "DIVIN15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 179.1,
+      "dma20": 165.33,
+      "dma50": 147.1,
+      "rsi14": 67.8,
+      "ret5dPct": 6.23,
+      "volRatio": 0.82,
+      "worstReturnFromEntryPct": 34.8,
+      "shortTermScore": 84,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 164.77,
+      "target": 207.76,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 67.8 \u2022 5d +6.23%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "CANBK",
+      "yfSymbol": "CANBK.NS",
+      "name": "Canara Bank",
+      "baskets": [
+        "NIFTY20",
+        "DIVIN15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 136.0,
+      "dma20": 133.39,
+      "dma50": 125.61,
+      "rsi14": 44.5,
+      "ret5dPct": 3.45,
+      "volRatio": 0.84,
+      "worstReturnFromEntryPct": 3.04,
+      "shortTermScore": 80,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 125.12,
+      "target": 157.76,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 44.5 \u2022 5d +3.45%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "PNB",
+      "yfSymbol": "PNB.NS",
+      "name": "Punjab National Bank",
+      "baskets": [
+        "NIFTY20",
+        "DIVIN15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 150.95,
+      "dma20": 149.57,
+      "dma50": 132.15,
+      "rsi14": 42.9,
+      "ret5dPct": 1.24,
+      "volRatio": 0.67,
+      "worstReturnFromEntryPct": 22.9,
+      "shortTermScore": 80,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 143.28,
+      "target": 166.29,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 42.9 \u2022 5d +1.24%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "PETRONET",
+      "yfSymbol": "PETRONET.NS",
+      "name": "Petronet LNG",
+      "baskets": [
+        "NIFTY20",
+        "INB15",
+        "INIT15",
+        "DIVIN15"
+      ],
+      "basketCount": 4,
+      "isNewAdd": false,
+      "currentPrice": 345.0,
+      "dma20": 332.83,
+      "dma50": 308.36,
+      "rsi14": 63.7,
+      "ret5dPct": 0.0,
+      "volRatio": 0.81,
+      "worstReturnFromEntryPct": 21.86,
+      "shortTermScore": 77,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 322.29,
+      "target": 390.42,
+      "rationale": "In 4 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 63.7",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "UNIMECH",
+      "yfSymbol": "UNIMECH.NS",
+      "name": "Unimech Aerospace and Manufacturing",
+      "baskets": [
+        "INMM20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 1896.2,
+      "dma20": 1863.11,
+      "dma50": 1785.08,
+      "rsi14": 62.1,
+      "ret5dPct": -0.34,
+      "volRatio": 0.85,
+      "worstReturnFromEntryPct": 2.28,
+      "shortTermScore": 76,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 1807.34,
+      "target": 2073.92,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 62.1",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "BPCL",
+      "yfSymbol": "BPCL.NS",
+      "name": "Bharat Petroleum",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 305.0,
+      "dma20": 302.57,
+      "dma50": 298.88,
+      "rsi14": 42.7,
+      "ret5dPct": 4.31,
+      "volRatio": 2.05,
+      "worstReturnFromEntryPct": 1.46,
+      "shortTermScore": 73,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 285.17,
+      "target": 344.66,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 42.7 \u2022 5d +4.31% \u2022 Vol 2.05x",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "ASKAUTOLTD",
+      "yfSymbol": "ASKAUTOLTD.NS",
+      "name": "Ask Automotive",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 629.2,
+      "dma20": 627.49,
+      "dma50": 609.22,
+      "rsi14": 49.3,
+      "ret5dPct": 3.05,
+      "volRatio": 1.76,
+      "worstReturnFromEntryPct": -0.81,
+      "shortTermScore": 73,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 593.01,
+      "target": 701.58,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 49.3 \u2022 5d +3.05% \u2022 Vol 1.76x",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "MAHABANK",
+      "yfSymbol": "MAHABANK.NS",
+      "name": "Bank of Maharashtra",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 107.16,
+      "dma20": 98.63,
+      "dma50": 88.51,
+      "rsi14": 64.1,
+      "ret5dPct": 7.17,
+      "volRatio": 0.75,
+      "worstReturnFromEntryPct": 33.12,
+      "shortTermScore": 72,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 98.59,
+      "target": 124.3,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 64.1 \u2022 5d +7.17%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "517498",
+      "yfSymbol": "WEBELSOLAR.NS",
+      "name": "Websol Energy System",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 72.28,
+      "dma20": 67.76,
+      "dma50": 67.74,
+      "rsi14": 67.7,
+      "ret5dPct": 5.27,
+      "volRatio": 0.59,
+      "worstReturnFromEntryPct": 9.86,
+      "shortTermScore": 72,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 66.5,
+      "target": 83.84,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 67.7 \u2022 5d +5.27%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "GAIL",
+      "yfSymbol": "GAIL.NS",
+      "name": "Gail (India)",
+      "baskets": [
+        "INIT15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 201.72,
+      "dma20": 191.69,
+      "dma50": 180.23,
+      "rsi14": 64.3,
+      "ret5dPct": 4.91,
+      "volRatio": 1.23,
+      "worstReturnFromEntryPct": 5.66,
+      "shortTermScore": 72,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 185.58,
+      "target": 234.0,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 64.3 \u2022 5d +4.91%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "BANKBARODA",
+      "yfSymbol": "BANKBARODA.NS",
+      "name": "Bank of Baroda",
+      "baskets": [
+        "NIFTY20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 300.75,
+      "dma20": 282.35,
+      "dma50": 256.65,
+      "rsi14": 62.9,
+      "ret5dPct": 4.07,
+      "volRatio": 0.72,
+      "worstReturnFromEntryPct": 8.38,
+      "shortTermScore": 72,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 276.69,
+      "target": 348.87,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 62.9 \u2022 5d +4.07%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "HINDPETRO",
+      "yfSymbol": "HINDPETRO.NS",
+      "name": "Hindustan Petroleum",
+      "baskets": [
+        "NIFTY20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 393.5,
+      "dma20": 385.56,
+      "dma50": 364.89,
+      "rsi14": 48.0,
+      "ret5dPct": 3.65,
+      "volRatio": 2.1,
+      "worstReturnFromEntryPct": 8.5,
+      "shortTermScore": 70,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 365.95,
+      "target": 448.6,
+      "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 48.0 \u2022 5d +3.65% \u2022 Vol 2.1x",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "ITC",
+      "yfSymbol": "ITC.NS",
+      "name": "ITC",
+      "baskets": [
+        "NIFTY20",
+        "INB15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 305.5,
+      "dma20": 301.44,
+      "dma50": 280.46,
+      "rsi14": 56.9,
+      "ret5dPct": 1.11,
+      "volRatio": 0.81,
+      "worstReturnFromEntryPct": 14.6,
+      "shortTermScore": 69,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 293.28,
+      "target": 329.94,
+      "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 56.9 \u2022 5d +1.11%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "522163",
+      "yfSymbol": "DIACABS.NS",
+      "name": "Diamond Power",
+      "baskets": [
+        "INMM20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 417.15,
+      "dma20": 369.87,
+      "dma50": 362.97,
+      "rsi14": 69.5,
+      "ret5dPct": 9.22,
+      "volRatio": 1.4,
+      "worstReturnFromEntryPct": 20.37,
+      "shortTermScore": 66,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 383.78,
+      "target": 483.89,
+      "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 69.5 \u2022 Vol 1.4x",
+      "priceSource": "LIVE_YAHOO"
+    }
+  ],
+  "allRankedStocks": [
+    {
+      "symbol": "ENGINERSIN",
+      "yfSymbol": "ENGINERSIN.NS",
+      "name": "Engineers India",
+      "baskets": [
+        "INB15",
+        "INMM20",
+        "INIT15"
+      ],
+      "basketCount": 3,
+      "isNewAdd": true,
+      "currentPrice": 307.1,
+      "dma20": 304.54,
+      "dma50": 292.03,
+      "rsi14": 56.5,
+      "ret5dPct": 2.69,
+      "volRatio": 0.54,
+      "worstReturnFromEntryPct": -0.45,
+      "shortTermScore": 96,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 292.3,
+      "target": 336.7,
+      "rationale": "In 3 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 56.5 \u2022 5d +2.69%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "BANKINDIA",
+      "yfSymbol": "BANKINDIA.NS",
+      "name": "Bank of India",
+      "baskets": [
+        "NIFTY20",
+        "DIVIN15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 179.1,
+      "dma20": 165.33,
+      "dma50": 147.1,
+      "rsi14": 67.8,
+      "ret5dPct": 6.23,
+      "volRatio": 0.82,
+      "worstReturnFromEntryPct": 34.8,
+      "shortTermScore": 84,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 164.77,
+      "target": 207.76,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 67.8 \u2022 5d +6.23%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "CANBK",
+      "yfSymbol": "CANBK.NS",
+      "name": "Canara Bank",
+      "baskets": [
+        "NIFTY20",
+        "DIVIN15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 136.0,
+      "dma20": 133.39,
+      "dma50": 125.61,
+      "rsi14": 44.5,
+      "ret5dPct": 3.45,
+      "volRatio": 0.84,
+      "worstReturnFromEntryPct": 3.04,
+      "shortTermScore": 80,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 125.12,
+      "target": 157.76,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 44.5 \u2022 5d +3.45%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "PNB",
+      "yfSymbol": "PNB.NS",
+      "name": "Punjab National Bank",
+      "baskets": [
+        "NIFTY20",
+        "DIVIN15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 150.95,
+      "dma20": 149.57,
+      "dma50": 132.15,
+      "rsi14": 42.9,
+      "ret5dPct": 1.24,
+      "volRatio": 0.67,
+      "worstReturnFromEntryPct": 22.9,
+      "shortTermScore": 80,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 143.28,
+      "target": 166.29,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 42.9 \u2022 5d +1.24%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "PETRONET",
+      "yfSymbol": "PETRONET.NS",
+      "name": "Petronet LNG",
+      "baskets": [
+        "NIFTY20",
+        "INB15",
+        "INIT15",
+        "DIVIN15"
+      ],
+      "basketCount": 4,
+      "isNewAdd": false,
+      "currentPrice": 345.0,
+      "dma20": 332.83,
+      "dma50": 308.36,
+      "rsi14": 63.7,
+      "ret5dPct": 0.0,
+      "volRatio": 0.81,
+      "worstReturnFromEntryPct": 21.86,
+      "shortTermScore": 77,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 322.29,
+      "target": 390.42,
+      "rationale": "In 4 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 63.7",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "UNIMECH",
+      "yfSymbol": "UNIMECH.NS",
+      "name": "Unimech Aerospace and Manufacturing",
+      "baskets": [
+        "INMM20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 1896.2,
+      "dma20": 1863.11,
+      "dma50": 1785.08,
+      "rsi14": 62.1,
+      "ret5dPct": -0.34,
+      "volRatio": 0.85,
+      "worstReturnFromEntryPct": 2.28,
+      "shortTermScore": 76,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 1807.34,
+      "target": 2073.92,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 62.1",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "BPCL",
+      "yfSymbol": "BPCL.NS",
+      "name": "Bharat Petroleum",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 305.0,
+      "dma20": 302.57,
+      "dma50": 298.88,
+      "rsi14": 42.7,
+      "ret5dPct": 4.31,
+      "volRatio": 2.05,
+      "worstReturnFromEntryPct": 1.46,
+      "shortTermScore": 73,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 285.17,
+      "target": 344.66,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 42.7 \u2022 5d +4.31% \u2022 Vol 2.05x",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "ASKAUTOLTD",
+      "yfSymbol": "ASKAUTOLTD.NS",
+      "name": "Ask Automotive",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 629.2,
+      "dma20": 627.49,
+      "dma50": 609.22,
+      "rsi14": 49.3,
+      "ret5dPct": 3.05,
+      "volRatio": 1.76,
+      "worstReturnFromEntryPct": -0.81,
+      "shortTermScore": 73,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 593.01,
+      "target": 701.58,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 49.3 \u2022 5d +3.05% \u2022 Vol 1.76x",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "MAHABANK",
+      "yfSymbol": "MAHABANK.NS",
+      "name": "Bank of Maharashtra",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 107.16,
+      "dma20": 98.63,
+      "dma50": 88.51,
+      "rsi14": 64.1,
+      "ret5dPct": 7.17,
+      "volRatio": 0.75,
+      "worstReturnFromEntryPct": 33.12,
+      "shortTermScore": 72,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 98.59,
+      "target": 124.3,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 64.1 \u2022 5d +7.17%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "517498",
+      "yfSymbol": "WEBELSOLAR.NS",
+      "name": "Websol Energy System",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 72.28,
+      "dma20": 67.76,
+      "dma50": 67.74,
+      "rsi14": 67.7,
+      "ret5dPct": 5.27,
+      "volRatio": 0.59,
+      "worstReturnFromEntryPct": 9.86,
+      "shortTermScore": 72,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 66.5,
+      "target": 83.84,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 67.7 \u2022 5d +5.27%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "GAIL",
+      "yfSymbol": "GAIL.NS",
+      "name": "Gail (India)",
+      "baskets": [
+        "INIT15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 201.72,
+      "dma20": 191.69,
+      "dma50": 180.23,
+      "rsi14": 64.3,
+      "ret5dPct": 4.91,
+      "volRatio": 1.23,
+      "worstReturnFromEntryPct": 5.66,
+      "shortTermScore": 72,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 185.58,
+      "target": 234.0,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 64.3 \u2022 5d +4.91%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "BANKBARODA",
+      "yfSymbol": "BANKBARODA.NS",
+      "name": "Bank of Baroda",
+      "baskets": [
+        "NIFTY20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 300.75,
+      "dma20": 282.35,
+      "dma50": 256.65,
+      "rsi14": 62.9,
+      "ret5dPct": 4.07,
+      "volRatio": 0.72,
+      "worstReturnFromEntryPct": 8.38,
+      "shortTermScore": 72,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 276.69,
+      "target": 348.87,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 62.9 \u2022 5d +4.07%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "HINDPETRO",
+      "yfSymbol": "HINDPETRO.NS",
+      "name": "Hindustan Petroleum",
+      "baskets": [
+        "NIFTY20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 393.5,
+      "dma20": 385.56,
+      "dma50": 364.89,
+      "rsi14": 48.0,
+      "ret5dPct": 3.65,
+      "volRatio": 2.1,
+      "worstReturnFromEntryPct": 8.5,
+      "shortTermScore": 70,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 365.95,
+      "target": 448.6,
+      "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 48.0 \u2022 5d +3.65% \u2022 Vol 2.1x",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "ITC",
+      "yfSymbol": "ITC.NS",
+      "name": "ITC",
+      "baskets": [
+        "NIFTY20",
+        "INB15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 305.5,
+      "dma20": 301.44,
+      "dma50": 280.46,
+      "rsi14": 56.9,
+      "ret5dPct": 1.11,
+      "volRatio": 0.81,
+      "worstReturnFromEntryPct": 14.6,
+      "shortTermScore": 69,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 293.28,
+      "target": 329.94,
+      "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 56.9 \u2022 5d +1.11%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "522163",
+      "yfSymbol": "DIACABS.NS",
+      "name": "Diamond Power",
+      "baskets": [
+        "INMM20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 417.15,
+      "dma20": 369.87,
+      "dma50": 362.97,
+      "rsi14": 69.5,
+      "ret5dPct": 9.22,
+      "volRatio": 1.4,
+      "worstReturnFromEntryPct": 20.37,
+      "shortTermScore": 66,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 383.78,
+      "target": 483.89,
+      "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 69.5 \u2022 Vol 1.4x",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "UNIONBANK",
+      "yfSymbol": "UNIONBANK.NS",
+      "name": "Union Bank of India",
+      "baskets": [
+        "NIFTY20",
+        "DIVIN15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 213.34,
+      "dma20": 210.86,
+      "dma50": 192.3,
+      "rsi14": 43.6,
+      "ret5dPct": 2.09,
+      "volRatio": 0.69,
+      "worstReturnFromEntryPct": 14.7,
+      "shortTermScore": 65,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 202.02,
+      "target": 235.98,
+      "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 43.6 \u2022 5d +2.09%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "IOC",
+      "yfSymbol": "IOC.NS",
+      "name": "Indian Oil",
+      "baskets": [
+        "NIFTY20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 146.87,
+      "dma20": 145.26,
+      "dma50": 138.14,
+      "rsi14": 43.5,
+      "ret5dPct": 1.77,
+      "volRatio": 1.21,
+      "worstReturnFromEntryPct": 3.3,
+      "shortTermScore": 65,
+      "signal": "STRONG SWING BUY",
+      "stopLoss": 139.1,
+      "target": 162.41,
+      "rationale": "In 2 AI baskets \u2022 Bullish 20>50 DMA \u2022 Pullback RSI 43.5 \u2022 5d +1.77%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "AKUMS",
+      "yfSymbol": "AKUMS.NS",
+      "name": "Akums Drugs and Pharmaceuticals",
+      "baskets": [
+        "INB15",
+        "INMM20"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 900.5,
+      "dma20": 786.43,
+      "dma50": 765.88,
+      "rsi14": 93.4,
+      "ret5dPct": 5.83,
+      "volRatio": 0.67,
+      "worstReturnFromEntryPct": 15.66,
+      "shortTermScore": 64,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 828.46,
+      "target": 1044.58,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Overbought RSI 93.4 \u2022 5d +5.83%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "500413",
+      "yfSymbol": "THOMASCOOK.NS",
+      "name": "Thomas Cook India",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 133.04,
+      "dma20": 126.91,
+      "dma50": 108.93,
+      "rsi14": 61.0,
+      "ret5dPct": 0.17,
+      "volRatio": 0.11,
+      "worstReturnFromEntryPct": 1.63,
+      "shortTermScore": 64,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 122.4,
+      "target": 154.32,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 61.0",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "AUROPHARMA",
+      "yfSymbol": "AUROPHARMA.NS",
+      "name": "Aurobindo Pharma",
+      "baskets": [
+        "INB15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 1901.2,
+      "dma20": 1842.34,
+      "dma50": 1744.96,
+      "rsi14": 63.3,
+      "ret5dPct": -0.02,
+      "volRatio": 0.8,
+      "worstReturnFromEntryPct": 2.66,
+      "shortTermScore": 64,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 1774.08,
+      "target": 2155.44,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 63.3",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "METROPOLIS",
+      "yfSymbol": "METROPOLIS.NS",
+      "name": "Metropolis Healthcare",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 605.55,
+      "dma20": 592.16,
+      "dma50": 564.5,
+      "rsi14": 68.3,
+      "ret5dPct": -2.38,
+      "volRatio": 0.36,
+      "worstReturnFromEntryPct": -0.1,
+      "shortTermScore": 64,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 572.47,
+      "target": 671.71,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 68.3",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "DBOL",
+      "yfSymbol": "DBOL.NS",
+      "name": "Dhampur Bio Organics",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 156.52,
+      "dma20": 150.01,
+      "dma50": 139.53,
+      "rsi14": 66.7,
+      "ret5dPct": -2.47,
+      "volRatio": 0.2,
+      "worstReturnFromEntryPct": -2.82,
+      "shortTermScore": 64,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 148.5,
+      "target": 172.56,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 66.7",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "SPORTKING",
+      "yfSymbol": "SPORTKING.NS",
+      "name": "Sportking India",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 240.55,
+      "dma20": 240.24,
+      "dma50": 218.81,
+      "rsi14": 59.6,
+      "ret5dPct": -7.16,
+      "volRatio": 0.33,
+      "worstReturnFromEntryPct": -8.8,
+      "shortTermScore": 64,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 230.93,
+      "target": 259.79,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Healthy RSI 59.6",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "500870",
+      "yfSymbol": "CASTROLIND.NS",
+      "name": "Castrol India",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 193.49,
+      "dma20": 190.58,
+      "dma50": 193.0,
+      "rsi14": 62.5,
+      "ret5dPct": 2.02,
+      "volRatio": 0.61,
+      "worstReturnFromEntryPct": -2.77,
+      "shortTermScore": 62,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 185.75,
+      "target": 208.97,
+      "rationale": "Fresh AI add \u2022 Above 20 DMA \u2022 Healthy RSI 62.5 \u2022 5d +2.02%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "KAMI",
+      "yfSymbol": "KAMDHENU.NS",
+      "name": "Kamdhenu",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 38.56,
+      "dma20": 37.56,
+      "dma50": 36.93,
+      "rsi14": 57.4,
+      "ret5dPct": 1.39,
+      "volRatio": 1.56,
+      "worstReturnFromEntryPct": 10.01,
+      "shortTermScore": 62,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 36.35,
+      "target": 42.98,
+      "rationale": "Bullish 20>50 DMA \u2022 Healthy RSI 57.4 \u2022 5d +1.39% \u2022 Vol 1.56x",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "AVADHSUGAR",
+      "yfSymbol": "AVADHSUGAR.NS",
+      "name": "Avadh Sugar Energy",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 959.3,
+      "dma20": 893.68,
+      "dma50": 884.35,
+      "rsi14": 70.9,
+      "ret5dPct": 2.9,
+      "volRatio": 0.37,
+      "worstReturnFromEntryPct": 5.2,
+      "shortTermScore": 60,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 882.56,
+      "target": 1112.78,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 5d +2.9%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "ROLEXRINGS",
+      "yfSymbol": "ROLEXRINGS.NS",
+      "name": "Rolex Rings",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 199.39,
+      "dma20": 196.04,
+      "dma50": 185.62,
+      "rsi14": 56.3,
+      "ret5dPct": 7.54,
+      "volRatio": 0.6,
+      "worstReturnFromEntryPct": 22.7,
+      "shortTermScore": 57,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 183.44,
+      "target": 231.29,
+      "rationale": "Bullish 20>50 DMA \u2022 Healthy RSI 56.3 \u2022 5d +7.54%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "517334",
+      "yfSymbol": "MOTHERSON.NS",
+      "name": "Samvardhana Motherson International",
+      "baskets": [
+        "NIFTY20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 169.25,
+      "dma20": 165.64,
+      "dma50": 161.67,
+      "rsi14": 52.8,
+      "ret5dPct": 3.63,
+      "volRatio": 0.58,
+      "worstReturnFromEntryPct": 57.65,
+      "shortTermScore": 57,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 160.4,
+      "target": 186.95,
+      "rationale": "Bullish 20>50 DMA \u2022 Healthy RSI 52.8 \u2022 5d +3.63%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "526227",
+      "yfSymbol": "FILATEX.NS",
+      "name": "Filatex India",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 115.62,
+      "dma20": 112.13,
+      "dma50": 105.3,
+      "rsi14": 56.6,
+      "ret5dPct": 3.05,
+      "volRatio": 0.98,
+      "worstReturnFromEntryPct": 29.84,
+      "shortTermScore": 57,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 108.14,
+      "target": 130.58,
+      "rationale": "Bullish 20>50 DMA \u2022 Healthy RSI 56.6 \u2022 5d +3.05%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "APLLTD",
+      "yfSymbol": "APLLTD.NS",
+      "name": "Alembic Pharmaceuticals Ltd",
+      "baskets": [
+        "INB15",
+        "INMM20"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 1026.2,
+      "dma20": 1032.77,
+      "dma50": 914.28,
+      "rsi14": 45.9,
+      "ret5dPct": -0.68,
+      "volRatio": 0.96,
+      "worstReturnFromEntryPct": 0.12,
+      "shortTermScore": 55,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 985.15,
+      "target": 1108.3,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Holding 50 DMA \u2022 Pullback RSI 45.9",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "PVRINOX",
+      "yfSymbol": "PVRINOX.NS",
+      "name": "PVR INOX",
+      "baskets": [
+        "INMM20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 1646.9,
+      "dma20": 1672.55,
+      "dma50": 1521.03,
+      "rsi14": 49.3,
+      "ret5dPct": -2.03,
+      "volRatio": 0.51,
+      "worstReturnFromEntryPct": -0.25,
+      "shortTermScore": 55,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 1581.02,
+      "target": 1778.66,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Holding 50 DMA \u2022 Pullback RSI 49.3",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "AARTIPHARM",
+      "yfSymbol": "AARTIPHARM.NS",
+      "name": "Aarti Pharmalabs",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 1184.8,
+      "dma20": 1055.13,
+      "dma50": 962.79,
+      "rsi14": 83.8,
+      "ret5dPct": 5.83,
+      "volRatio": 1.03,
+      "worstReturnFromEntryPct": 14.03,
+      "shortTermScore": 52,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 1090.02,
+      "target": 1374.36,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Overbought RSI 83.8 \u2022 5d +5.83%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "TRIVENI",
+      "yfSymbol": "TRIVENI.NS",
+      "name": "Triveni Engineering",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 266.81,
+      "dma20": 246.72,
+      "dma50": 242.45,
+      "rsi14": 72.6,
+      "ret5dPct": 0.36,
+      "volRatio": 0.44,
+      "worstReturnFromEntryPct": 8.3,
+      "shortTermScore": 52,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 245.47,
+      "target": 309.49,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "NELCAST",
+      "yfSymbol": "NELCAST.NS",
+      "name": "Nelcast Ltd",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 186.96,
+      "dma20": 157.58,
+      "dma50": 145.22,
+      "rsi14": 74.3,
+      "ret5dPct": 16.32,
+      "volRatio": 0.58,
+      "worstReturnFromEntryPct": 29.71,
+      "shortTermScore": 48,
+      "signal": "PULLBACK WATCHLIST",
+      "stopLoss": 172.0,
+      "target": 216.88,
+      "rationale": "Fresh AI add \u2022 Bullish 20>50 DMA \u2022 Extended 5d spike",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "DCBBANK",
+      "yfSymbol": "DCBBANK.NS",
+      "name": "DCB Bank",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 218.32,
+      "dma20": 224.41,
+      "dma50": 211.36,
+      "rsi14": 40.6,
+      "ret5dPct": 3.64,
+      "volRatio": 0.84,
+      "worstReturnFromEntryPct": -2.42,
+      "shortTermScore": 43,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 200.85,
+      "target": 253.26,
+      "rationale": "Fresh AI add \u2022 Holding 50 DMA \u2022 5d +3.64%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "GPPL",
+      "yfSymbol": "GPPL.NS",
+      "name": "Gujarat Pipavav Port",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 169.35,
+      "dma20": 173.04,
+      "dma50": 166.82,
+      "rsi14": 41.4,
+      "ret5dPct": 0.76,
+      "volRatio": 0.55,
+      "worstReturnFromEntryPct": -1.81,
+      "shortTermScore": 43,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 162.58,
+      "target": 182.89,
+      "rationale": "Fresh AI add \u2022 Holding 50 DMA \u2022 5d +0.76%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "GHCLTEXTIL",
+      "yfSymbol": "GHCLTEXTIL.NS",
+      "name": "GHCL Textiles",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 159.32,
+      "dma20": 147.26,
+      "dma50": 134.58,
+      "rsi14": 77.7,
+      "ret5dPct": 7.08,
+      "volRatio": 1.46,
+      "worstReturnFromEntryPct": 13.4,
+      "shortTermScore": 42,
+      "signal": "EXTENDED (TRAIL SL)",
+      "stopLoss": 146.57,
+      "target": 184.82,
+      "rationale": "Bullish 20>50 DMA \u2022 Overbought RSI 77.7 \u2022 5d +7.08% \u2022 Vol 1.46x",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "543263",
+      "yfSymbol": "SMCGLOBAL.NS",
+      "name": "SMC Global Securities",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 86.33,
+      "dma20": 85.72,
+      "dma50": 94.96,
+      "rsi14": 52.0,
+      "ret5dPct": -0.43,
+      "volRatio": 0.12,
+      "worstReturnFromEntryPct": -4.78,
+      "shortTermScore": 39,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 80.19,
+      "target": 98.61,
+      "rationale": "Above 20 DMA \u2022 Healthy RSI 52.0",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "COALINDIA",
+      "yfSymbol": "COALINDIA.NS",
+      "name": "Coal India",
+      "baskets": [
+        "NIFTY20",
+        "INB15",
+        "INIT15",
+        "DIVIN15"
+      ],
+      "basketCount": 4,
+      "isNewAdd": false,
+      "currentPrice": 389.55,
+      "dma20": 390.39,
+      "dma50": 395.75,
+      "rsi14": 49.4,
+      "ret5dPct": 0.53,
+      "volRatio": 0.97,
+      "worstReturnFromEntryPct": -14.83,
+      "shortTermScore": 38,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 373.97,
+      "target": 420.71,
+      "rationale": "In 4 AI baskets \u2022 Below 20 & 50 DMA \u2022 5d +0.53%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "532454",
+      "yfSymbol": "BHARTIARTL.NS",
+      "name": "Bharti Airtel Ltd",
+      "baskets": [
+        "INIT15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 2024.0,
+      "dma20": 2089.61,
+      "dma50": 1982.84,
+      "rsi14": 31.0,
+      "ret5dPct": -1.22,
+      "volRatio": 0.65,
+      "worstReturnFromEntryPct": -3.53,
+      "shortTermScore": 35,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 1943.04,
+      "target": 2185.92,
+      "rationale": "Fresh AI add \u2022 Holding 50 DMA \u2022 Oversold RSI 31.0",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "TMCV",
+      "yfSymbol": "TMCV.NS",
+      "name": "Tata Motors",
+      "baskets": [
+        "NIFTY20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 426.4,
+      "dma20": 431.98,
+      "dma50": 422.49,
+      "rsi14": 35.4,
+      "ret5dPct": -1.65,
+      "volRatio": 0.55,
+      "worstReturnFromEntryPct": -2.4,
+      "shortTermScore": 32,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 406.44,
+      "target": 466.32,
+      "rationale": "In 2 AI baskets \u2022 Holding 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "NATIONALUM",
+      "yfSymbol": "NATIONALUM.NS",
+      "name": "National Aluminium Co",
+      "baskets": [
+        "NIFTY20",
+        "INB15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 296.3,
+      "dma20": 306.26,
+      "dma50": 314.01,
+      "rsi14": 45.7,
+      "ret5dPct": -1.55,
+      "volRatio": 0.48,
+      "worstReturnFromEntryPct": -4.5,
+      "shortTermScore": 29,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 284.45,
+      "target": 320.0,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "KRBL",
+      "yfSymbol": "KRBL.NS",
+      "name": "KRBL Ltd",
+      "baskets": [
+        "INB15",
+        "INMM20"
+      ],
+      "basketCount": 2,
+      "isNewAdd": true,
+      "currentPrice": 394.75,
+      "dma20": 413.29,
+      "dma50": 395.34,
+      "rsi14": 16.0,
+      "ret5dPct": -4.75,
+      "volRatio": 0.56,
+      "worstReturnFromEntryPct": -3.59,
+      "shortTermScore": 29,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 378.96,
+      "target": 426.33,
+      "rationale": "In 2 AI baskets \u2022 Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 16.0",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "MINDSPACE",
+      "yfSymbol": "MINDSPACE-RR.NS",
+      "name": "Mindspace Business",
+      "baskets": [
+        "INB15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 500.11,
+      "dma20": 500.11,
+      "dma50": 500.11,
+      "rsi14": 50.0,
+      "ret5dPct": 0.0,
+      "volRatio": 1.0,
+      "worstReturnFromEntryPct": 0.95,
+      "shortTermScore": 29,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 465.4,
+      "target": 569.53,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
+      "priceSource": "BASELINE_EXTRACTED"
+    },
+    {
+      "symbol": "517467",
+      "yfSymbol": "517467.BO",
+      "name": "Marsons",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 174.6,
+      "dma20": 174.6,
+      "dma50": 174.6,
+      "rsi14": 50.0,
+      "ret5dPct": 0.0,
+      "volRatio": 1.0,
+      "worstReturnFromEntryPct": 14.27,
+      "shortTermScore": 29,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 162.48,
+      "target": 198.84,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
+      "priceSource": "BASELINE_EXTRACTED"
+    },
+    {
+      "symbol": "540956",
+      "yfSymbol": "540956.BO",
+      "name": "Bhatia Communications",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 43.29,
+      "dma20": 43.29,
+      "dma50": 43.29,
+      "rsi14": 50.0,
+      "ret5dPct": 0.0,
+      "volRatio": 1.0,
+      "worstReturnFromEntryPct": 12.24,
+      "shortTermScore": 29,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 40.29,
+      "target": 49.29,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
+      "priceSource": "BASELINE_EXTRACTED"
+    },
+    {
+      "symbol": "526873",
+      "yfSymbol": "526873.BO",
+      "name": "Rajasthan Securities",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 71.95,
+      "dma20": 71.95,
+      "dma50": 71.95,
+      "rsi14": 50.0,
+      "ret5dPct": 0.0,
+      "volRatio": 1.0,
+      "worstReturnFromEntryPct": 2.42,
+      "shortTermScore": 29,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 66.96,
+      "target": 81.93,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
+      "priceSource": "BASELINE_EXTRACTED"
+    },
+    {
+      "symbol": "RIIT",
+      "yfSymbol": "RIIT-RR.NS",
+      "name": "Raajmarg Infra Investment Trust Unt",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 118.65,
+      "dma20": 118.65,
+      "dma50": 118.65,
+      "rsi14": 50.0,
+      "ret5dPct": 0.0,
+      "volRatio": 1.0,
+      "worstReturnFromEntryPct": -0.03,
+      "shortTermScore": 29,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 110.42,
+      "target": 135.11,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
+      "priceSource": "BASELINE_EXTRACTED"
+    },
+    {
+      "symbol": "INDUSINVIT",
+      "yfSymbol": "INDUSINVIT-RR.NS",
+      "name": "Indus Infra Trust Unt",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 129.64,
+      "dma20": 129.64,
+      "dma50": 129.64,
+      "rsi14": 50.0,
+      "ret5dPct": 0.0,
+      "volRatio": 1.0,
+      "worstReturnFromEntryPct": -0.47,
+      "shortTermScore": 29,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 120.64,
+      "target": 147.64,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
+      "priceSource": "BASELINE_EXTRACTED"
+    },
+    {
+      "symbol": "PARAS",
+      "yfSymbol": "PARAS.NS",
+      "name": "Paras Defence and Space Technologies",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 1530.6,
+      "dma20": 1371.05,
+      "dma50": 1309.4,
+      "rsi14": 82.1,
+      "ret5dPct": -0.19,
+      "volRatio": 0.58,
+      "worstReturnFromEntryPct": 10.87,
+      "shortTermScore": 29,
+      "signal": "EXTENDED (TRAIL SL)",
+      "stopLoss": 1408.15,
+      "target": 1775.5,
+      "rationale": "Bullish 20>50 DMA \u2022 Overbought RSI 82.1",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "500201",
+      "yfSymbol": "INDIAGLYCO.NS",
+      "name": "India Glycols",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 272.85,
+      "dma20": 278.35,
+      "dma50": 303.2,
+      "rsi14": 54.0,
+      "ret5dPct": -2.93,
+      "volRatio": 0.09,
+      "worstReturnFromEntryPct": -1.2,
+      "shortTermScore": 29,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 261.94,
+      "target": 294.67,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Healthy RSI 54.0",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "INDUSTOWER",
+      "yfSymbol": "INDUSTOWER.NS",
+      "name": "Indus Towers",
+      "baskets": [
+        "NIFTY20",
+        "INB15",
+        "INIT15"
+      ],
+      "basketCount": 3,
+      "isNewAdd": false,
+      "currentPrice": 375.0,
+      "dma20": 382.86,
+      "dma50": 382.11,
+      "rsi14": 37.5,
+      "ret5dPct": -0.31,
+      "volRatio": 0.5,
+      "worstReturnFromEntryPct": -9.81,
+      "shortTermScore": 26,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 360.0,
+      "target": 405.0,
+      "rationale": "In 3 AI baskets \u2022 Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "ONGC",
+      "yfSymbol": "ONGC.NS",
+      "name": "Oil & Natural Gas",
+      "baskets": [
+        "NIFTY20",
+        "INB15",
+        "INIT15"
+      ],
+      "basketCount": 3,
+      "isNewAdd": false,
+      "currentPrice": 219.29,
+      "dma20": 223.35,
+      "dma50": 220.84,
+      "rsi14": 40.2,
+      "ret5dPct": -1.28,
+      "volRatio": 1.06,
+      "worstReturnFromEntryPct": -18.49,
+      "shortTermScore": 26,
+      "signal": "FALLING KNIFE (WAIT FOR >20 DMA)",
+      "stopLoss": 210.52,
+      "target": 236.83,
+      "rationale": "In 3 AI baskets \u2022 Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "500339",
+      "yfSymbol": "RAIN.NS",
+      "name": "Rain Industries",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 159.7,
+      "dma20": 161.97,
+      "dma50": 186.74,
+      "rsi14": 45.6,
+      "ret5dPct": 1.6,
+      "volRatio": 1.2,
+      "worstReturnFromEntryPct": -2.02,
+      "shortTermScore": 25,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 151.83,
+      "target": 175.44,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 5d +1.6%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "PGINVIT",
+      "yfSymbol": "PGINVIT.NS",
+      "name": "Powergrid Infrastructure Inv Unt",
+      "baskets": [
+        "INB15",
+        "INMM20"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 94.57,
+      "dma20": 100.33,
+      "dma50": 100.5,
+      "rsi14": 25.2,
+      "ret5dPct": 3.14,
+      "volRatio": 0.32,
+      "worstReturnFromEntryPct": -6.0,
+      "shortTermScore": 22,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 87.0,
+      "target": 109.71,
+      "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 25.2 \u2022 5d +3.14%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "CESC",
+      "yfSymbol": "CESC.NS",
+      "name": "CESC",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 124.82,
+      "dma20": 125.92,
+      "dma50": 128.79,
+      "rsi14": 38.0,
+      "ret5dPct": 0.22,
+      "volRatio": 0.88,
+      "worstReturnFromEntryPct": -5.17,
+      "shortTermScore": 17,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 119.83,
+      "target": 134.8,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "540565",
+      "yfSymbol": "INDIGRID.NS",
+      "name": "IndiGrid Infra Trust Unt",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 163.47,
+      "dma20": 164.53,
+      "dma50": 164.99,
+      "rsi14": 33.7,
+      "ret5dPct": -0.12,
+      "volRatio": 0.77,
+      "worstReturnFromEntryPct": -1.42,
+      "shortTermScore": 17,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 156.93,
+      "target": 176.55,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 33.7",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "RCF",
+      "yfSymbol": "RCF.NS",
+      "name": "Rashtriya Chemicals",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 99.37,
+      "dma20": 103.21,
+      "dma50": 102.69,
+      "rsi14": 26.8,
+      "ret5dPct": -2.18,
+      "volRatio": 0.58,
+      "worstReturnFromEntryPct": -6.96,
+      "shortTermScore": 17,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 95.4,
+      "target": 107.31,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 26.8",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "MSTCLTD",
+      "yfSymbol": "MSTCLTD.NS",
+      "name": "MSTC",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 626.55,
+      "dma20": 667.7,
+      "dma50": 645.18,
+      "rsi14": 40.1,
+      "ret5dPct": -3.04,
+      "volRatio": 0.23,
+      "worstReturnFromEntryPct": -6.79,
+      "shortTermScore": 17,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 601.49,
+      "target": 676.67,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "TMB",
+      "yfSymbol": "TMB.NS",
+      "name": "Tamilnad Mercantile Bank",
+      "baskets": [
+        "INMM20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 737.15,
+      "dma20": 826.11,
+      "dma50": 836.48,
+      "rsi14": 8.8,
+      "ret5dPct": -5.65,
+      "volRatio": 1.75,
+      "worstReturnFromEntryPct": -11.05,
+      "shortTermScore": 17,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 707.66,
+      "target": 796.13,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 8.8",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "500288",
+      "yfSymbol": "MOREPENLAB.NS",
+      "name": "Morepen Laboratories",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 82.91,
+      "dma20": 88.31,
+      "dma50": 107.02,
+      "rsi14": 40.9,
+      "ret5dPct": -6.99,
+      "volRatio": 0.36,
+      "worstReturnFromEntryPct": -2.57,
+      "shortTermScore": 17,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 79.4,
+      "target": 89.93,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "500110",
+      "yfSymbol": "CHENNPETRO.NS",
+      "name": "Chennai Petroleum",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": true,
+      "currentPrice": 1174.8,
+      "dma20": 1329.33,
+      "dma50": 1407.21,
+      "rsi14": 11.8,
+      "ret5dPct": -8.39,
+      "volRatio": 2.03,
+      "worstReturnFromEntryPct": -11.27,
+      "shortTermScore": 17,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 1127.81,
+      "target": 1268.78,
+      "rationale": "Fresh AI add \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 11.8",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "OIL",
+      "yfSymbol": "OIL.NS",
+      "name": "Oil India",
+      "baskets": [
+        "NIFTY20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 427.0,
+      "dma20": 432.35,
+      "dma50": 438.14,
+      "rsi14": 46.9,
+      "ret5dPct": 0.31,
+      "volRatio": 0.46,
+      "worstReturnFromEntryPct": -11.3,
+      "shortTermScore": 14,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 409.92,
+      "target": 461.16,
+      "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "ALIVUS",
+      "yfSymbol": "ALIVUS.NS",
+      "name": "Alivus Life Sciences",
+      "baskets": [
+        "INB15",
+        "INMM20"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 1390.7,
+      "dma20": 1422.69,
+      "dma50": 1394.17,
+      "rsi14": 38.3,
+      "ret5dPct": -0.69,
+      "volRatio": 0.92,
+      "worstReturnFromEntryPct": 22.77,
+      "shortTermScore": 14,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 1335.07,
+      "target": 1501.96,
+      "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "VEDL",
+      "yfSymbol": "VEDL.NS",
+      "name": "Vedanta",
+      "baskets": [
+        "NIFTY20",
+        "INB15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 233.99,
+      "dma20": 242.59,
+      "dma50": 245.94,
+      "rsi14": 45.8,
+      "ret5dPct": -1.64,
+      "volRatio": 0.86,
+      "worstReturnFromEntryPct": -5.32,
+      "shortTermScore": 14,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 224.63,
+      "target": 252.71,
+      "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "NAZARA",
+      "yfSymbol": "NAZARA.NS",
+      "name": "Nazara Technologies",
+      "baskets": [
+        "INMM20",
+        "INIT15"
+      ],
+      "basketCount": 2,
+      "isNewAdd": false,
+      "currentPrice": 380.55,
+      "dma20": 397.05,
+      "dma50": 398.53,
+      "rsi14": 31.7,
+      "ret5dPct": -2.01,
+      "volRatio": 0.52,
+      "worstReturnFromEntryPct": -1.1,
+      "shortTermScore": 14,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 365.33,
+      "target": 410.99,
+      "rationale": "In 2 AI baskets \u2022 Below 20 & 50 DMA \u2022 Oversold RSI 31.7",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "NXST",
+      "yfSymbol": "NXST-RR.NS",
+      "name": "Nexus Select Trust",
+      "baskets": [
+        "NIFTY20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 161.81,
+      "dma20": 161.81,
+      "dma50": 161.81,
+      "rsi14": 50.0,
+      "ret5dPct": 0.0,
+      "volRatio": 1.0,
+      "worstReturnFromEntryPct": 2.7,
+      "shortTermScore": 14,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 150.58,
+      "target": 184.27,
+      "rationale": "Below 20 & 50 DMA \u2022 Healthy RSI 50.0",
+      "priceSource": "BASELINE_EXTRACTED"
+    },
+    {
+      "symbol": "GANDHAR",
+      "yfSymbol": "GANDHAR.NS",
+      "name": "Gandhar Oil Refinery (India)",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 246.85,
+      "dma20": 249.99,
+      "dma50": 268.67,
+      "rsi14": 46.8,
+      "ret5dPct": 0.5,
+      "volRatio": 1.0,
+      "worstReturnFromEntryPct": -1.1,
+      "shortTermScore": 10,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 235.22,
+      "target": 270.11,
+      "rationale": "Below 20 & 50 DMA \u2022 5d +0.5%",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "526371",
+      "yfSymbol": "NMDC.NS",
+      "name": "NMDC",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 66.77,
+      "dma20": 68.01,
+      "dma50": 69.58,
+      "rsi14": 38.5,
+      "ret5dPct": -0.64,
+      "volRatio": 0.42,
+      "worstReturnFromEntryPct": -8.46,
+      "shortTermScore": 2,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 64.1,
+      "target": 72.11,
+      "rationale": "Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "IDBI",
+      "yfSymbol": "IDBI.NS",
+      "name": "IDBI Bank",
+      "baskets": [
+        "NIFTY20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 75.63,
+      "dma20": 77.5,
+      "dma50": 79.95,
+      "rsi14": 20.7,
+      "ret5dPct": -1.09,
+      "volRatio": 0.57,
+      "worstReturnFromEntryPct": -12.64,
+      "shortTermScore": 2,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 72.6,
+      "target": 81.69,
+      "rationale": "Below 20 & 50 DMA \u2022 Oversold RSI 20.7",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "CHAMBLFERT",
+      "yfSymbol": "CHAMBLFERT.NS",
+      "name": "Chambal Fertilisers",
+      "baskets": [
+        "DIVIN15"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 348.3,
+      "dma20": 364.14,
+      "dma50": 372.44,
+      "rsi14": 30.3,
+      "ret5dPct": -1.37,
+      "volRatio": 1.18,
+      "worstReturnFromEntryPct": -24.31,
+      "shortTermScore": 2,
+      "signal": "FALLING KNIFE (WAIT FOR >20 DMA)",
+      "stopLoss": 334.37,
+      "target": 376.16,
+      "rationale": "Below 20 & 50 DMA \u2022 Oversold RSI 30.3",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "500268",
+      "yfSymbol": "MANALIPETC.NS",
+      "name": "Manali Petrochemicals",
+      "baskets": [
+        "INSG20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 69.14,
+      "dma20": 73.38,
+      "dma50": 76.65,
+      "rsi14": 23.4,
+      "ret5dPct": -3.02,
+      "volRatio": 0.69,
+      "worstReturnFromEntryPct": -11.4,
+      "shortTermScore": 2,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 66.37,
+      "target": 74.68,
+      "rationale": "Below 20 & 50 DMA \u2022 Oversold RSI 23.4",
+      "priceSource": "LIVE_YAHOO"
+    },
+    {
+      "symbol": "NUVAMA",
+      "yfSymbol": "NUVAMA.NS",
+      "name": "Nuvama Wealth Management",
+      "baskets": [
+        "NIFTY20"
+      ],
+      "basketCount": 1,
+      "isNewAdd": false,
+      "currentPrice": 1760.1,
+      "dma20": 1816.04,
+      "dma50": 1786.52,
+      "rsi14": 42.3,
+      "ret5dPct": -3.43,
+      "volRatio": 0.63,
+      "worstReturnFromEntryPct": 3.51,
+      "shortTermScore": 2,
+      "signal": "AVOID / WEAK TREND",
+      "stopLoss": 1689.7,
+      "target": 1900.9,
+      "rationale": "Below 20 & 50 DMA",
+      "priceSource": "LIVE_YAHOO"
+    }
+  ],
+  "baskets": [
+    {
+      "code": "NIFTY20",
+      "name": "Bharat Market Outperformers",
+      "frequency": "Monthly",
+      "lastRebalance": "2026-12-01",
+      "stockCount": 20,
+      "below15Count": 1,
+      "added": [
+        {
+          "symbol": "BANKBARODA",
+          "name": "Bank of Baroda",
+          "entryPrice": 277.5
+        },
+        {
+          "symbol": "CANBK",
+          "name": "Canara Bank",
+          "entryPrice": 131.99
+        }
+      ],
+      "removed": [
+        {
+          "symbol": "500103",
+          "name": "Bharat Heavy Electricals",
+          "exitPrice": 403.45,
+          "returnPct": 10.5
+        },
+        {
+          "symbol": "IPCALAB",
+          "name": "Ipca Laboratories",
+          "exitPrice": 1943.0,
+          "returnPct": -10.8
+        }
+      ],
+      "stocks": [
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "517334",
+          "yfSymbol": "MOTHERSON.NS",
+          "name": "Samvardhana Motherson International",
+          "entryPrice": 107.36,
+          "currentPrice": 169.25,
+          "returnFromEntryPct": 57.65,
+          "addedDate": "2026-04-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "BANKINDIA",
+          "yfSymbol": "BANKINDIA.NS",
+          "name": "Bank of India",
+          "entryPrice": 132.86,
+          "currentPrice": 179.1,
+          "returnFromEntryPct": 34.8,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "PNB",
+          "yfSymbol": "PNB.NS",
+          "name": "Punjab National Bank",
+          "entryPrice": 122.82,
+          "currentPrice": 150.95,
+          "returnFromEntryPct": 22.9,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "PETRONET",
+          "yfSymbol": "PETRONET.NS",
+          "name": "Petronet LNG",
+          "entryPrice": 283.02,
+          "currentPrice": 345.0,
+          "returnFromEntryPct": 21.9,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "UNIONBANK",
+          "yfSymbol": "UNIONBANK.NS",
+          "name": "Union Bank of India",
+          "entryPrice": 186.0,
+          "currentPrice": 213.34,
+          "returnFromEntryPct": 14.7,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "ITC",
+          "yfSymbol": "ITC.NS",
+          "name": "ITC",
+          "entryPrice": 266.58,
+          "currentPrice": 305.5,
+          "returnFromEntryPct": 14.6,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "HINDPETRO",
+          "yfSymbol": "HINDPETRO.NS",
+          "name": "Hindustan Petroleum",
+          "entryPrice": 362.67,
+          "currentPrice": 393.5,
+          "returnFromEntryPct": 8.5,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "BANKBARODA",
+          "yfSymbol": "BANKBARODA.NS",
+          "name": "Bank of Baroda",
+          "entryPrice": 277.5,
+          "currentPrice": 300.75,
+          "returnFromEntryPct": 8.38,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "TMCV",
+          "yfSymbol": "TMCV.NS",
+          "name": "Tata Motors",
+          "entryPrice": 396.28,
+          "currentPrice": 426.4,
+          "returnFromEntryPct": 7.6,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "NUVAMA",
+          "yfSymbol": "NUVAMA.NS",
+          "name": "Nuvama Wealth Management",
+          "entryPrice": 1700.48,
+          "currentPrice": 1760.1,
+          "returnFromEntryPct": 3.51,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "IOC",
+          "yfSymbol": "IOC.NS",
+          "name": "Indian Oil",
+          "entryPrice": 142.18,
+          "currentPrice": 146.87,
+          "returnFromEntryPct": 3.3,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "CANBK",
+          "yfSymbol": "CANBK.NS",
+          "name": "Canara Bank",
+          "entryPrice": 131.99,
+          "currentPrice": 136.0,
+          "returnFromEntryPct": 3.04,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "NXST",
+          "yfSymbol": "NXST-RR.NS",
+          "name": "Nexus Select Trust",
+          "entryPrice": 157.56,
+          "currentPrice": 161.81,
+          "returnFromEntryPct": 2.7,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "BASELINE_EXTRACTED"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "NATIONALUM",
+          "yfSymbol": "NATIONALUM.NS",
+          "name": "National Aluminium Co",
+          "entryPrice": 310.26,
+          "currentPrice": 296.3,
+          "returnFromEntryPct": -4.5,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "VEDL",
+          "yfSymbol": "VEDL.NS",
+          "name": "Vedanta",
+          "entryPrice": 247.13,
+          "currentPrice": 233.99,
+          "returnFromEntryPct": -5.32,
+          "addedDate": "2026-10-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "INDUSTOWER",
+          "yfSymbol": "INDUSTOWER.NS",
+          "name": "Indus Towers",
+          "entryPrice": 415.8,
+          "currentPrice": 375.0,
+          "returnFromEntryPct": -9.81,
+          "addedDate": "2026-06-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "OIL",
+          "yfSymbol": "OIL.NS",
+          "name": "Oil India",
+          "entryPrice": 481.18,
+          "currentPrice": 427.0,
+          "returnFromEntryPct": -11.26,
+          "addedDate": "2026-09-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "IDBI",
+          "yfSymbol": "IDBI.NS",
+          "name": "IDBI Bank",
+          "entryPrice": 86.57,
+          "currentPrice": 75.63,
+          "returnFromEntryPct": -12.64,
+          "addedDate": "2026-10-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "COALINDIA",
+          "yfSymbol": "COALINDIA.NS",
+          "name": "Coal India",
+          "entryPrice": 457.38,
+          "currentPrice": 389.55,
+          "returnFromEntryPct": -14.83,
+          "addedDate": "2026-05-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "NIFTY20",
+          "basketName": "Bharat Market Outperformers",
+          "symbol": "ONGC",
+          "yfSymbol": "ONGC.NS",
+          "name": "Oil & Natural Gas",
+          "entryPrice": 269.03,
+          "currentPrice": 219.29,
+          "returnFromEntryPct": -18.49,
+          "addedDate": "2026-03-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        }
+      ]
+    },
+    {
+      "code": "INB15",
+      "name": "Bharat Bargains",
+      "frequency": "Monthly",
+      "lastRebalance": "2026-12-01",
+      "stockCount": 15,
+      "below15Count": 0,
+      "added": [
+        {
+          "symbol": "AKUMS",
+          "name": "Akums Drugs and Pharmaceuticals",
+          "entryPrice": 778.6
+        },
+        {
+          "symbol": "AUROPHARMA",
+          "name": "Aurobindo Pharma",
+          "entryPrice": 1852.0
+        },
+        {
+          "symbol": "MINDSPACE",
+          "name": "Mindspace Business",
+          "entryPrice": 495.42
+        },
+        {
+          "symbol": "APLLTD",
+          "name": "Alembic Pharmaceuticals Ltd",
+          "entryPrice": 1025.0
+        },
+        {
+          "symbol": "ENGINERSIN",
+          "name": "Engineers India",
+          "entryPrice": 308.5
+        },
+        {
+          "symbol": "NATIONALUM",
+          "name": "National Aluminium Co",
+          "entryPrice": 306.85
+        },
+        {
+          "symbol": "KRBL",
+          "name": "KRBL Ltd",
+          "entryPrice": 409.45
+        }
+      ],
+      "removed": [
+        {
+          "symbol": "501425",
+          "name": "Bombay Burmah Trading",
+          "exitPrice": 1147.0,
+          "returnPct": 15.9
+        },
+        {
+          "symbol": "EDELWEISS",
+          "name": "Edelweiss Financial",
+          "exitPrice": 114.2,
+          "returnPct": 6.8
+        },
+        {
+          "symbol": "MARKSANS",
+          "name": "Marksans Pharma Ltd",
+          "exitPrice": 268.11,
+          "returnPct": 3.6
+        },
+        {
+          "symbol": "500339",
+          "name": "Rain Industries",
+          "exitPrice": 181.65,
+          "returnPct": -10.3
+        },
+        {
+          "symbol": "GNFC",
+          "name": "Gujarat Narmada Valley",
+          "exitPrice": 504.6,
+          "returnPct": -10.4
+        },
+        {
+          "symbol": "GMRP&UI",
+          "name": "GMR Power",
+          "exitPrice": 106.55,
+          "returnPct": -18.1
+        },
+        {
+          "symbol": "CESC",
+          "name": "CESC",
+          "exitPrice": 171.97,
+          "returnPct": -25.9
+        }
+      ],
+      "stocks": [
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "ALIVUS",
+          "yfSymbol": "ALIVUS.NS",
+          "name": "Alivus Life Sciences",
+          "entryPrice": 1132.0,
+          "currentPrice": 1390.7,
+          "returnFromEntryPct": 22.85,
+          "addedDate": "2026-07-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "PETRONET",
+          "yfSymbol": "PETRONET.NS",
+          "name": "Petronet LNG",
+          "entryPrice": 283.02,
+          "currentPrice": 345.0,
+          "returnFromEntryPct": 21.9,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "AKUMS",
+          "yfSymbol": "AKUMS.NS",
+          "name": "Akums Drugs and Pharmaceuticals",
+          "entryPrice": 778.6,
+          "currentPrice": 900.5,
+          "returnFromEntryPct": 15.66,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "ITC",
+          "yfSymbol": "ITC.NS",
+          "name": "ITC",
+          "entryPrice": 266.58,
+          "currentPrice": 305.5,
+          "returnFromEntryPct": 14.6,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "AUROPHARMA",
+          "yfSymbol": "AUROPHARMA.NS",
+          "name": "Aurobindo Pharma",
+          "entryPrice": 1852.0,
+          "currentPrice": 1901.2,
+          "returnFromEntryPct": 2.66,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "MINDSPACE",
+          "yfSymbol": "MINDSPACE-RR.NS",
+          "name": "Mindspace Business",
+          "entryPrice": 495.42,
+          "currentPrice": 500.11,
+          "returnFromEntryPct": 0.95,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "BASELINE_EXTRACTED"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "APLLTD",
+          "yfSymbol": "APLLTD.NS",
+          "name": "Alembic Pharmaceuticals Ltd",
+          "entryPrice": 1025.0,
+          "currentPrice": 1026.2,
+          "returnFromEntryPct": 0.12,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "ENGINERSIN",
+          "yfSymbol": "ENGINERSIN.NS",
+          "name": "Engineers India",
+          "entryPrice": 308.5,
+          "currentPrice": 307.1,
+          "returnFromEntryPct": -0.45,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "ONGC",
+          "yfSymbol": "ONGC.NS",
+          "name": "Oil & Natural Gas",
+          "entryPrice": 223.54,
+          "currentPrice": 219.29,
+          "returnFromEntryPct": -1.9,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "NATIONALUM",
+          "yfSymbol": "NATIONALUM.NS",
+          "name": "National Aluminium Co",
+          "entryPrice": 306.85,
+          "currentPrice": 296.3,
+          "returnFromEntryPct": -3.44,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "KRBL",
+          "yfSymbol": "KRBL.NS",
+          "name": "KRBL Ltd",
+          "entryPrice": 409.45,
+          "currentPrice": 394.75,
+          "returnFromEntryPct": -3.59,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "VEDL",
+          "yfSymbol": "VEDL.NS",
+          "name": "Vedanta",
+          "entryPrice": 247.09,
+          "currentPrice": 233.99,
+          "returnFromEntryPct": -5.3,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "PGINVIT",
+          "yfSymbol": "PGINVIT.NS",
+          "name": "Powergrid Infrastructure Inv Unt",
+          "entryPrice": 100.61,
+          "currentPrice": 94.57,
+          "returnFromEntryPct": -6.0,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "INDUSTOWER",
+          "yfSymbol": "INDUSTOWER.NS",
+          "name": "Indus Towers",
+          "entryPrice": 415.74,
+          "currentPrice": 375.0,
+          "returnFromEntryPct": -9.8,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INB15",
+          "basketName": "Bharat Bargains",
+          "symbol": "COALINDIA",
+          "yfSymbol": "COALINDIA.NS",
+          "name": "Coal India",
+          "entryPrice": 457.38,
+          "currentPrice": 389.55,
+          "returnFromEntryPct": -14.83,
+          "addedDate": "2026-05-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        }
+      ]
+    },
+    {
+      "code": "INSG20",
+      "name": "Bharat Small Cap Gems",
+      "frequency": "Monthly",
+      "lastRebalance": "2026-12-01",
+      "stockCount": 20,
+      "below15Count": 0,
+      "added": [
+        {
+          "symbol": "NELCAST",
+          "name": "Nelcast Ltd",
+          "entryPrice": 144.14
+        },
+        {
+          "symbol": "517467",
+          "name": "Marsons",
+          "entryPrice": 152.8
+        },
+        {
+          "symbol": "540956",
+          "name": "Bhatia Communications",
+          "entryPrice": 38.57
+        },
+        {
+          "symbol": "517498",
+          "name": "Websol Energy System",
+          "entryPrice": 65.79
+        },
+        {
+          "symbol": "TRIVENI",
+          "name": "Triveni Engineering",
+          "entryPrice": 246.36
+        },
+        {
+          "symbol": "AVADHSUGAR",
+          "name": "Avadh Sugar Energy",
+          "entryPrice": 911.9
+        },
+        {
+          "symbol": "526873",
+          "name": "Rajasthan Securities",
+          "entryPrice": 70.25
+        },
+        {
+          "symbol": "500201",
+          "name": "India Glycols",
+          "entryPrice": 276.15
+        },
+        {
+          "symbol": "500339",
+          "name": "Rain Industries",
+          "entryPrice": 163.0
+        },
+        {
+          "symbol": "500288",
+          "name": "Morepen Laboratories",
+          "entryPrice": 85.1
+        },
+        {
+          "symbol": "DBOL",
+          "name": "Dhampur Bio Organics",
+          "entryPrice": 161.06
+        },
+        {
+          "symbol": "MSTCLTD",
+          "name": "MSTC",
+          "entryPrice": 672.2
+        },
+        {
+          "symbol": "SPORTKING",
+          "name": "Sportking India",
+          "entryPrice": 263.75
+        }
+      ],
+      "removed": [
+        {
+          "symbol": "HEGAM",
+          "name": "HEG",
+          "exitPrice": 237.61,
+          "returnPct": 39.6
+        },
+        {
+          "symbol": "PDSL",
+          "name": "PDS Limited",
+          "exitPrice": 358.68,
+          "returnPct": 28.1
+        },
+        {
+          "symbol": "UDS",
+          "name": "Updater Services",
+          "exitPrice": 174.45,
+          "returnPct": 25.6
+        },
+        {
+          "symbol": "MANAKSTEEL",
+          "name": "Manaksia Steels Ltd",
+          "exitPrice": 108.31,
+          "returnPct": 24.1
+        },
+        {
+          "symbol": "STOVEKRAFT",
+          "name": "Stove Kraft",
+          "exitPrice": 618.31,
+          "returnPct": 19.8
+        },
+        {
+          "symbol": "MWL",
+          "name": "Mangalam Worldwide",
+          "exitPrice": 37.21,
+          "returnPct": 17.4
+        },
+        {
+          "symbol": "507753",
+          "name": "TGV SRAAC",
+          "exitPrice": 116.5,
+          "returnPct": 5.4
+        },
+        {
+          "symbol": "JAGRAN",
+          "name": "Jagran Prakashan",
+          "exitPrice": 61.96,
+          "returnPct": 2.7
+        },
+        {
+          "symbol": "ANDHRSUGAR",
+          "name": "Andhra Sugars Ltd",
+          "exitPrice": 78.27,
+          "returnPct": 0.4
+        },
+        {
+          "symbol": "500052",
+          "name": "BEPL",
+          "exitPrice": 114.86,
+          "returnPct": -3.1
+        },
+        {
+          "symbol": "EXPLEOSOL",
+          "name": "Expleo Solutions",
+          "exitPrice": 854.4,
+          "returnPct": -10.6
+        },
+        {
+          "symbol": "539660",
+          "name": "Best Agrolife",
+          "exitPrice": 17.02,
+          "returnPct": -16.1
+        },
+        {
+          "symbol": "RAJESHEXPO",
+          "name": "Rajesh Exports",
+          "exitPrice": 75.71,
+          "returnPct": -41.9
+        }
+      ],
+      "stocks": [
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "526227",
+          "yfSymbol": "FILATEX.NS",
+          "name": "Filatex India",
+          "entryPrice": 89.05,
+          "currentPrice": 115.62,
+          "returnFromEntryPct": 29.84,
+          "addedDate": "2026-11-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "NELCAST",
+          "yfSymbol": "NELCAST.NS",
+          "name": "Nelcast Ltd",
+          "entryPrice": 144.14,
+          "currentPrice": 186.96,
+          "returnFromEntryPct": 29.71,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "ROLEXRINGS",
+          "yfSymbol": "ROLEXRINGS.NS",
+          "name": "Rolex Rings",
+          "entryPrice": 162.5,
+          "currentPrice": 199.39,
+          "returnFromEntryPct": 22.7,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "517467",
+          "yfSymbol": "517467.BO",
+          "name": "Marsons",
+          "entryPrice": 152.8,
+          "currentPrice": 174.6,
+          "returnFromEntryPct": 14.27,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "BASELINE_EXTRACTED"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "GHCLTEXTIL",
+          "yfSymbol": "GHCLTEXTIL.NS",
+          "name": "GHCL Textiles",
+          "entryPrice": 140.49,
+          "currentPrice": 159.32,
+          "returnFromEntryPct": 13.4,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "540956",
+          "yfSymbol": "540956.BO",
+          "name": "Bhatia Communications",
+          "entryPrice": 38.57,
+          "currentPrice": 43.29,
+          "returnFromEntryPct": 12.24,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "BASELINE_EXTRACTED"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "KAMI",
+          "yfSymbol": "KAMDHENU.NS",
+          "name": "Kamdhenu",
+          "entryPrice": 35.05,
+          "currentPrice": 38.56,
+          "returnFromEntryPct": 10.01,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "517498",
+          "yfSymbol": "WEBELSOLAR.NS",
+          "name": "Websol Energy System",
+          "entryPrice": 65.79,
+          "currentPrice": 72.28,
+          "returnFromEntryPct": 9.86,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "TRIVENI",
+          "yfSymbol": "TRIVENI.NS",
+          "name": "Triveni Engineering",
+          "entryPrice": 246.36,
+          "currentPrice": 266.81,
+          "returnFromEntryPct": 8.3,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "AVADHSUGAR",
+          "yfSymbol": "AVADHSUGAR.NS",
+          "name": "Avadh Sugar Energy",
+          "entryPrice": 911.9,
+          "currentPrice": 959.3,
+          "returnFromEntryPct": 5.2,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "526873",
+          "yfSymbol": "526873.BO",
+          "name": "Rajasthan Securities",
+          "entryPrice": 70.25,
+          "currentPrice": 71.95,
+          "returnFromEntryPct": 2.42,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "BASELINE_EXTRACTED"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "500201",
+          "yfSymbol": "INDIAGLYCO.NS",
+          "name": "India Glycols",
+          "entryPrice": 276.15,
+          "currentPrice": 272.85,
+          "returnFromEntryPct": -1.2,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "GANDHAR",
+          "yfSymbol": "GANDHAR.NS",
+          "name": "Gandhar Oil Refinery (India)",
+          "entryPrice": 249.6,
+          "currentPrice": 246.85,
+          "returnFromEntryPct": -1.1,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "500339",
+          "yfSymbol": "RAIN.NS",
+          "name": "Rain Industries",
+          "entryPrice": 163.0,
+          "currentPrice": 159.7,
+          "returnFromEntryPct": -2.02,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "500288",
+          "yfSymbol": "MOREPENLAB.NS",
+          "name": "Morepen Laboratories",
+          "entryPrice": 85.1,
+          "currentPrice": 82.91,
+          "returnFromEntryPct": -2.57,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "DBOL",
+          "yfSymbol": "DBOL.NS",
+          "name": "Dhampur Bio Organics",
+          "entryPrice": 161.06,
+          "currentPrice": 156.52,
+          "returnFromEntryPct": -2.82,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "543263",
+          "yfSymbol": "SMCGLOBAL.NS",
+          "name": "SMC Global Securities",
+          "entryPrice": 90.66,
+          "currentPrice": 86.33,
+          "returnFromEntryPct": -4.78,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "MSTCLTD",
+          "yfSymbol": "MSTCLTD.NS",
+          "name": "MSTC",
+          "entryPrice": 672.2,
+          "currentPrice": 626.55,
+          "returnFromEntryPct": -6.79,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "SPORTKING",
+          "yfSymbol": "SPORTKING.NS",
+          "name": "Sportking India",
+          "entryPrice": 263.75,
+          "currentPrice": 240.55,
+          "returnFromEntryPct": -8.8,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INSG20",
+          "basketName": "Bharat Small Cap Gems",
+          "symbol": "500268",
+          "yfSymbol": "MANALIPETC.NS",
+          "name": "Manali Petrochemicals",
+          "entryPrice": 78.04,
+          "currentPrice": 69.14,
+          "returnFromEntryPct": -11.4,
+          "addedDate": "2026-10-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        }
+      ]
+    },
+    {
+      "code": "INMM20",
+      "name": "Bharat Mid-Cap Movers",
+      "frequency": "Monthly",
+      "lastRebalance": "2026-12-01",
+      "stockCount": 20,
+      "below15Count": 0,
+      "added": [
+        {
+          "symbol": "AARTIPHARM",
+          "name": "Aarti Pharmalabs",
+          "entryPrice": 1039.0
+        },
+        {
+          "symbol": "UNIMECH",
+          "name": "Unimech Aerospace and Manufacturing",
+          "entryPrice": 1854.0
+        },
+        {
+          "symbol": "500413",
+          "name": "Thomas Cook India",
+          "entryPrice": 130.9
+        },
+        {
+          "symbol": "APLLTD",
+          "name": "Alembic Pharmaceuticals Ltd",
+          "entryPrice": 1025.0
+        },
+        {
+          "symbol": "RIIT",
+          "name": "Raajmarg Infra Investment Trust Unt",
+          "entryPrice": 118.69
+        },
+        {
+          "symbol": "METROPOLIS",
+          "name": "Metropolis Healthcare",
+          "entryPrice": 606.15
+        },
+        {
+          "symbol": "PVRINOX",
+          "name": "PVR INOX",
+          "entryPrice": 1651.0
+        },
+        {
+          "symbol": "ENGINERSIN",
+          "name": "Engineers India",
+          "entryPrice": 308.5
+        },
+        {
+          "symbol": "INDUSINVIT",
+          "name": "Indus Infra Trust Unt",
+          "entryPrice": 130.25
+        },
+        {
+          "symbol": "ASKAUTOLTD",
+          "name": "Ask Automotive",
+          "entryPrice": 634.35
+        },
+        {
+          "symbol": "GPPL",
+          "name": "Gujarat Pipavav Port",
+          "entryPrice": 172.48
+        },
+        {
+          "symbol": "DCBBANK",
+          "name": "DCB Bank",
+          "entryPrice": 223.73
+        },
+        {
+          "symbol": "KRBL",
+          "name": "KRBL Ltd",
+          "entryPrice": 409.45
+        },
+        {
+          "symbol": "TMB",
+          "name": "Tamilnad Mercantile Bank",
+          "entryPrice": 828.7
+        }
+      ],
+      "removed": [
+        {
+          "symbol": "514162",
+          "name": "Welspun Living",
+          "exitPrice": 239.05,
+          "returnPct": 18.4
+        },
+        {
+          "symbol": "500770",
+          "name": "Tata Chemicals",
+          "exitPrice": 595.55,
+          "returnPct": 17.0
+        },
+        {
+          "symbol": "501425",
+          "name": "Bombay Burmah Trading",
+          "exitPrice": 1147.0,
+          "returnPct": 15.9
+        },
+        {
+          "symbol": "MARKSANS",
+          "name": "Marksans Pharma Ltd",
+          "exitPrice": 268.11,
+          "returnPct": 3.6
+        },
+        {
+          "symbol": "IIFLCAPS",
+          "name": "IIFL Capital",
+          "exitPrice": 337.8,
+          "returnPct": 2.7
+        },
+        {
+          "symbol": "EDELWEISS",
+          "name": "Edelweiss Financial",
+          "exitPrice": 124.06,
+          "returnPct": -1.7
+        },
+        {
+          "symbol": "540565",
+          "name": "IndiGrid Infra Trust Unt",
+          "exitPrice": 170.71,
+          "returnPct": -3.9
+        },
+        {
+          "symbol": "FSL",
+          "name": "Firstsource Solutions",
+          "exitPrice": 292.9,
+          "returnPct": -5.1
+        },
+        {
+          "symbol": "500339",
+          "name": "Rain Industries",
+          "exitPrice": 181.65,
+          "returnPct": -10.3
+        },
+        {
+          "symbol": "GNFC",
+          "name": "Gujarat Narmada Valley",
+          "exitPrice": 511.69,
+          "returnPct": -11.7
+        },
+        {
+          "symbol": "512529",
+          "name": "Viyash Scientific",
+          "exitPrice": 288.1,
+          "returnPct": -21.2
+        },
+        {
+          "symbol": "CESC",
+          "name": "CESC",
+          "exitPrice": 163.67,
+          "returnPct": -22.2
+        },
+        {
+          "symbol": "GMRP&UI",
+          "name": "GMR Power",
+          "exitPrice": 120.28,
+          "returnPct": -27.4
+        },
+        {
+          "symbol": "500288",
+          "name": "Morepen Laboratories",
+          "exitPrice": 133.7,
+          "returnPct": -36.4
+        }
+      ],
+      "stocks": [
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "AKUMS",
+          "yfSymbol": "AKUMS.NS",
+          "name": "Akums Drugs and Pharmaceuticals",
+          "entryPrice": 658.35,
+          "currentPrice": 900.5,
+          "returnFromEntryPct": 36.78,
+          "addedDate": "2026-08-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "ALIVUS",
+          "yfSymbol": "ALIVUS.NS",
+          "name": "Alivus Life Sciences",
+          "entryPrice": 1132.74,
+          "currentPrice": 1390.7,
+          "returnFromEntryPct": 22.77,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "522163",
+          "yfSymbol": "DIACABS.NS",
+          "name": "Diamond Power",
+          "entryPrice": 346.55,
+          "currentPrice": 417.15,
+          "returnFromEntryPct": 20.37,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "AARTIPHARM",
+          "yfSymbol": "AARTIPHARM.NS",
+          "name": "Aarti Pharmalabs",
+          "entryPrice": 1039.0,
+          "currentPrice": 1184.8,
+          "returnFromEntryPct": 14.03,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "PARAS",
+          "yfSymbol": "PARAS.NS",
+          "name": "Paras Defence and Space Technologies",
+          "entryPrice": 1380.52,
+          "currentPrice": 1530.6,
+          "returnFromEntryPct": 10.87,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "UNIMECH",
+          "yfSymbol": "UNIMECH.NS",
+          "name": "Unimech Aerospace and Manufacturing",
+          "entryPrice": 1854.0,
+          "currentPrice": 1896.2,
+          "returnFromEntryPct": 2.28,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "500413",
+          "yfSymbol": "THOMASCOOK.NS",
+          "name": "Thomas Cook India",
+          "entryPrice": 130.9,
+          "currentPrice": 133.04,
+          "returnFromEntryPct": 1.63,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "APLLTD",
+          "yfSymbol": "APLLTD.NS",
+          "name": "Alembic Pharmaceuticals Ltd",
+          "entryPrice": 1025.0,
+          "currentPrice": 1026.2,
+          "returnFromEntryPct": 0.12,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "RIIT",
+          "yfSymbol": "RIIT-RR.NS",
+          "name": "Raajmarg Infra Investment Trust Unt",
+          "entryPrice": 118.69,
+          "currentPrice": 118.65,
+          "returnFromEntryPct": -0.03,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "BASELINE_EXTRACTED"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "METROPOLIS",
+          "yfSymbol": "METROPOLIS.NS",
+          "name": "Metropolis Healthcare",
+          "entryPrice": 606.15,
+          "currentPrice": 605.55,
+          "returnFromEntryPct": -0.1,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "PVRINOX",
+          "yfSymbol": "PVRINOX.NS",
+          "name": "PVR INOX",
+          "entryPrice": 1651.0,
+          "currentPrice": 1646.9,
+          "returnFromEntryPct": -0.25,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "ENGINERSIN",
+          "yfSymbol": "ENGINERSIN.NS",
+          "name": "Engineers India",
+          "entryPrice": 308.5,
+          "currentPrice": 307.1,
+          "returnFromEntryPct": -0.45,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "INDUSINVIT",
+          "yfSymbol": "INDUSINVIT-RR.NS",
+          "name": "Indus Infra Trust Unt",
+          "entryPrice": 130.25,
+          "currentPrice": 129.64,
+          "returnFromEntryPct": -0.47,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "BASELINE_EXTRACTED"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "ASKAUTOLTD",
+          "yfSymbol": "ASKAUTOLTD.NS",
+          "name": "Ask Automotive",
+          "entryPrice": 634.35,
+          "currentPrice": 629.2,
+          "returnFromEntryPct": -0.81,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "NAZARA",
+          "yfSymbol": "NAZARA.NS",
+          "name": "Nazara Technologies",
+          "entryPrice": 384.78,
+          "currentPrice": 380.55,
+          "returnFromEntryPct": -1.1,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "GPPL",
+          "yfSymbol": "GPPL.NS",
+          "name": "Gujarat Pipavav Port",
+          "entryPrice": 172.48,
+          "currentPrice": 169.35,
+          "returnFromEntryPct": -1.81,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "DCBBANK",
+          "yfSymbol": "DCBBANK.NS",
+          "name": "DCB Bank",
+          "entryPrice": 223.73,
+          "currentPrice": 218.32,
+          "returnFromEntryPct": -2.42,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "KRBL",
+          "yfSymbol": "KRBL.NS",
+          "name": "KRBL Ltd",
+          "entryPrice": 409.45,
+          "currentPrice": 394.75,
+          "returnFromEntryPct": -3.59,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "PGINVIT",
+          "yfSymbol": "PGINVIT.NS",
+          "name": "Powergrid Infrastructure Inv Unt",
+          "entryPrice": 99.03,
+          "currentPrice": 94.57,
+          "returnFromEntryPct": -4.5,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INMM20",
+          "basketName": "Bharat Mid-Cap Movers",
+          "symbol": "TMB",
+          "yfSymbol": "TMB.NS",
+          "name": "Tamilnad Mercantile Bank",
+          "entryPrice": 828.7,
+          "currentPrice": 737.15,
+          "returnFromEntryPct": -11.05,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        }
+      ]
+    },
+    {
+      "code": "INIT15",
+      "name": "Bharat Infra Titans",
+      "frequency": "Monthly",
+      "lastRebalance": "2026-12-01",
+      "stockCount": 15,
+      "below15Count": 1,
+      "added": [
+        {
+          "symbol": "GAIL",
+          "name": "Gail (India)",
+          "entryPrice": 190.92
+        },
+        {
+          "symbol": "UNIMECH",
+          "name": "Unimech Aerospace and Manufacturing",
+          "entryPrice": 1854.0
+        },
+        {
+          "symbol": "PVRINOX",
+          "name": "PVR INOX",
+          "entryPrice": 1651.0
+        },
+        {
+          "symbol": "ENGINERSIN",
+          "name": "Engineers India",
+          "entryPrice": 308.5
+        },
+        {
+          "symbol": "532454",
+          "name": "Bharti Airtel Ltd",
+          "entryPrice": 2098.0
+        }
+      ],
+      "removed": [
+        {
+          "symbol": "BDL",
+          "name": "Bharat Dynamics",
+          "exitPrice": 974.0,
+          "returnPct": 16.6
+        },
+        {
+          "symbol": "500103",
+          "name": "Bharat Heavy Electricals",
+          "exitPrice": 403.45,
+          "returnPct": 10.5
+        },
+        {
+          "symbol": "540565",
+          "name": "IndiGrid Infra Trust Unt",
+          "exitPrice": 164.39,
+          "returnPct": -0.2
+        },
+        {
+          "symbol": "GMRP&UI",
+          "name": "GMR Power",
+          "exitPrice": 92.31,
+          "returnPct": -5.5
+        },
+        {
+          "symbol": "CESC",
+          "name": "CESC",
+          "exitPrice": 171.97,
+          "returnPct": -25.9
+        }
+      ],
+      "stocks": [
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "PETRONET",
+          "yfSymbol": "PETRONET.NS",
+          "name": "Petronet LNG",
+          "entryPrice": 283.11,
+          "currentPrice": 345.0,
+          "returnFromEntryPct": 21.86,
+          "addedDate": "2026-11-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "522163",
+          "yfSymbol": "DIACABS.NS",
+          "name": "Diamond Power",
+          "entryPrice": 346.55,
+          "currentPrice": 417.15,
+          "returnFromEntryPct": 20.37,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "HINDPETRO",
+          "yfSymbol": "HINDPETRO.NS",
+          "name": "Hindustan Petroleum",
+          "entryPrice": 362.67,
+          "currentPrice": 393.5,
+          "returnFromEntryPct": 8.5,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "GAIL",
+          "yfSymbol": "GAIL.NS",
+          "name": "Gail (India)",
+          "entryPrice": 190.92,
+          "currentPrice": 201.72,
+          "returnFromEntryPct": 5.66,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "IOC",
+          "yfSymbol": "IOC.NS",
+          "name": "Indian Oil",
+          "entryPrice": 142.18,
+          "currentPrice": 146.87,
+          "returnFromEntryPct": 3.3,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "UNIMECH",
+          "yfSymbol": "UNIMECH.NS",
+          "name": "Unimech Aerospace and Manufacturing",
+          "entryPrice": 1854.0,
+          "currentPrice": 1896.2,
+          "returnFromEntryPct": 2.28,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "PVRINOX",
+          "yfSymbol": "PVRINOX.NS",
+          "name": "PVR INOX",
+          "entryPrice": 1651.0,
+          "currentPrice": 1646.9,
+          "returnFromEntryPct": -0.25,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "ENGINERSIN",
+          "yfSymbol": "ENGINERSIN.NS",
+          "name": "Engineers India",
+          "entryPrice": 308.5,
+          "currentPrice": 307.1,
+          "returnFromEntryPct": -0.45,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "NAZARA",
+          "yfSymbol": "NAZARA.NS",
+          "name": "Nazara Technologies",
+          "entryPrice": 384.78,
+          "currentPrice": 380.55,
+          "returnFromEntryPct": -1.1,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "TMCV",
+          "yfSymbol": "TMCV.NS",
+          "name": "Tata Motors",
+          "entryPrice": 436.89,
+          "currentPrice": 426.4,
+          "returnFromEntryPct": -2.4,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "532454",
+          "yfSymbol": "BHARTIARTL.NS",
+          "name": "Bharti Airtel Ltd",
+          "entryPrice": 2098.0,
+          "currentPrice": 2024.0,
+          "returnFromEntryPct": -3.53,
+          "addedDate": "2026-12-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "INDUSTOWER",
+          "yfSymbol": "INDUSTOWER.NS",
+          "name": "Indus Towers",
+          "entryPrice": 415.74,
+          "currentPrice": 375.0,
+          "returnFromEntryPct": -9.8,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "OIL",
+          "yfSymbol": "OIL.NS",
+          "name": "Oil India",
+          "entryPrice": 481.4,
+          "currentPrice": 427.0,
+          "returnFromEntryPct": -11.3,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "COALINDIA",
+          "yfSymbol": "COALINDIA.NS",
+          "name": "Coal India",
+          "entryPrice": 457.22,
+          "currentPrice": 389.55,
+          "returnFromEntryPct": -14.8,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "INIT15",
+          "basketName": "Bharat Infra Titans",
+          "symbol": "ONGC",
+          "yfSymbol": "ONGC.NS",
+          "name": "Oil & Natural Gas",
+          "entryPrice": 269.03,
+          "currentPrice": 219.29,
+          "returnFromEntryPct": -18.49,
+          "addedDate": "2026-03-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        }
+      ]
+    },
+    {
+      "code": "DIVIN15",
+      "name": "Bharat Dividend Leaders",
+      "frequency": "Quarterly",
+      "lastRebalance": "2026-10-01",
+      "stockCount": 15,
+      "below15Count": 1,
+      "added": [
+        {
+          "symbol": "BANKINDIA",
+          "name": "Bank of India",
+          "entryPrice": 129.48
+        },
+        {
+          "symbol": "PNB",
+          "name": "Punjab National Bank",
+          "entryPrice": 109.57
+        },
+        {
+          "symbol": "MAHABANK",
+          "name": "Bank of Maharashtra",
+          "entryPrice": 80.5
+        },
+        {
+          "symbol": "CANBK",
+          "name": "Canara Bank",
+          "entryPrice": 118.36
+        },
+        {
+          "symbol": "BPCL",
+          "name": "Bharat Petroleum",
+          "entryPrice": 300.6
+        },
+        {
+          "symbol": "540565",
+          "name": "IndiGrid Infra Trust Unt",
+          "entryPrice": 165.82
+        },
+        {
+          "symbol": "500870",
+          "name": "Castrol India",
+          "entryPrice": 199.0
+        },
+        {
+          "symbol": "CESC",
+          "name": "CESC",
+          "entryPrice": 131.62
+        },
+        {
+          "symbol": "RCF",
+          "name": "Rashtriya Chemicals",
+          "entryPrice": 106.8
+        },
+        {
+          "symbol": "500110",
+          "name": "Chennai Petroleum",
+          "entryPrice": 1324.0
+        }
+      ],
+      "removed": [
+        {
+          "symbol": "GNFC",
+          "name": "Gujarat Narmada Valley",
+          "exitPrice": 478.51,
+          "returnPct": 23.1
+        },
+        {
+          "symbol": "500470",
+          "name": "Tata Steel",
+          "exitPrice": 185.15,
+          "returnPct": -3.3
+        },
+        {
+          "symbol": "ONGC",
+          "name": "Oil & Natural Gas",
+          "exitPrice": 231.48,
+          "returnPct": -3.9
+        },
+        {
+          "symbol": "NHPC",
+          "name": "NHPC",
+          "exitPrice": 75.18,
+          "returnPct": -4.6
+        },
+        {
+          "symbol": "GICRE",
+          "name": "GICRE",
+          "exitPrice": 345.6,
+          "returnPct": -6.3
+        },
+        {
+          "symbol": "PFC",
+          "name": "PFC",
+          "exitPrice": 349.68,
+          "returnPct": -9.1
+        },
+        {
+          "symbol": "RECLTD",
+          "name": "REC Ltd",
+          "exitPrice": 317.02,
+          "returnPct": -9.2
+        },
+        {
+          "symbol": "LICI",
+          "name": "LIC India",
+          "exitPrice": 434.7,
+          "returnPct": -9.9
+        },
+        {
+          "symbol": "NTPC",
+          "name": "NTPC",
+          "exitPrice": 354.08,
+          "returnPct": -11.0
+        },
+        {
+          "symbol": "POWERGRID",
+          "name": "Power Grid",
+          "exitPrice": 286.22,
+          "returnPct": -11.1
+        }
+      ],
+      "stocks": [
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "BANKINDIA",
+          "yfSymbol": "BANKINDIA.NS",
+          "name": "Bank of India",
+          "entryPrice": 129.48,
+          "currentPrice": 179.1,
+          "returnFromEntryPct": 38.32,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "PNB",
+          "yfSymbol": "PNB.NS",
+          "name": "Punjab National Bank",
+          "entryPrice": 109.57,
+          "currentPrice": 150.95,
+          "returnFromEntryPct": 37.77,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "MAHABANK",
+          "yfSymbol": "MAHABANK.NS",
+          "name": "Bank of Maharashtra",
+          "entryPrice": 80.5,
+          "currentPrice": 107.16,
+          "returnFromEntryPct": 33.12,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "PETRONET",
+          "yfSymbol": "PETRONET.NS",
+          "name": "Petronet LNG",
+          "entryPrice": 272.94,
+          "currentPrice": 345.0,
+          "returnFromEntryPct": 26.4,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "UNIONBANK",
+          "yfSymbol": "UNIONBANK.NS",
+          "name": "Union Bank of India",
+          "entryPrice": 169.86,
+          "currentPrice": 213.34,
+          "returnFromEntryPct": 25.6,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "CANBK",
+          "yfSymbol": "CANBK.NS",
+          "name": "Canara Bank",
+          "entryPrice": 118.36,
+          "currentPrice": 136.0,
+          "returnFromEntryPct": 14.9,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "BPCL",
+          "yfSymbol": "BPCL.NS",
+          "name": "Bharat Petroleum",
+          "entryPrice": 300.6,
+          "currentPrice": 305.0,
+          "returnFromEntryPct": 1.46,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "540565",
+          "yfSymbol": "INDIGRID.NS",
+          "name": "IndiGrid Infra Trust Unt",
+          "entryPrice": 165.82,
+          "currentPrice": 163.47,
+          "returnFromEntryPct": -1.42,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "500870",
+          "yfSymbol": "CASTROLIND.NS",
+          "name": "Castrol India",
+          "entryPrice": 199.0,
+          "currentPrice": 193.49,
+          "returnFromEntryPct": -2.77,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "CESC",
+          "yfSymbol": "CESC.NS",
+          "name": "CESC",
+          "entryPrice": 131.62,
+          "currentPrice": 124.82,
+          "returnFromEntryPct": -5.17,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "COALINDIA",
+          "yfSymbol": "COALINDIA.NS",
+          "name": "Coal India",
+          "entryPrice": 413.1,
+          "currentPrice": 389.55,
+          "returnFromEntryPct": -5.7,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "RCF",
+          "yfSymbol": "RCF.NS",
+          "name": "Rashtriya Chemicals",
+          "entryPrice": 106.8,
+          "currentPrice": 99.37,
+          "returnFromEntryPct": -6.96,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "526371",
+          "yfSymbol": "NMDC.NS",
+          "name": "NMDC",
+          "entryPrice": 72.94,
+          "currentPrice": 66.77,
+          "returnFromEntryPct": -8.46,
+          "addedDate": null,
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "500110",
+          "yfSymbol": "CHENNPETRO.NS",
+          "name": "Chennai Petroleum",
+          "entryPrice": 1324.0,
+          "currentPrice": 1174.8,
+          "returnFromEntryPct": -11.27,
+          "addedDate": "2026-10-01",
+          "isNewAdd": true,
+          "priceSource": "LIVE_YAHOO"
+        },
+        {
+          "basketCode": "DIVIN15",
+          "basketName": "Bharat Dividend Leaders",
+          "symbol": "CHAMBLFERT",
+          "yfSymbol": "CHAMBLFERT.NS",
+          "name": "Chambal Fertilisers",
+          "entryPrice": 460.14,
+          "currentPrice": 348.3,
+          "returnFromEntryPct": -24.31,
+          "addedDate": "2026-07-01",
+          "isNewAdd": false,
+          "priceSource": "LIVE_YAHOO"
+        }
+      ]
+    }
+  ],
+  "rebalanceDiff": null
+}

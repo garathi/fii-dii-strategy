@@ -1,0 +1,49 @@
+"""Unit tests for India ProPicks AI -15% flags and short-term swing scoring."""
+
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+BACKEND_DIR = Path(__file__).resolve().parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from propicks_india_scanner import BASELINE_FILE, scan_india_propicks, score_short_term_stock
+
+
+class TestIndiaProPicksScanner(unittest.TestCase):
+    def test_baseline_flags_below_15_and_near_15(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            state_out = Path(tmp) / "state.json"
+            res = scan_india_propicks(BASELINE_FILE, state_out, use_live_yahoo=False)
+            self.assertEqual(len(res["baskets"]), 6)
+            flagged_syms = {(x["basketCode"], x["symbol"]) for x in res["below15PctFlags"]}
+            self.assertIn(("NIFTY20", "ONGC"), flagged_syms)
+            self.assertIn(("INIT15", "ONGC"), flagged_syms)
+            self.assertIn(("DIVIN15", "CHAMBLFERT"), flagged_syms)
+            near_syms = {x["symbol"] for x in res["near15PctWatch"]}
+            self.assertIn("COALINDIA", near_syms)
+
+    def test_short_term_scorer_prefers_multi_basket_uptrend_over_falling_knife(self) -> None:
+        sc_good, sig_good, sl_good, tgt_good, _ = score_short_term_stock(
+            baskets_count=3,
+            is_new_add=True,
+            return_from_entry_pct=6.5,
+            tech={"cmp": 310.0, "dma20": 298.0, "dma50": 285.0, "rsi14": 60.0, "ret5dPct": 3.5, "volRatio": 1.4, "low10d": 296.0},
+        )
+        sc_bad, sig_bad, _, _, _ = score_short_term_stock(
+            baskets_count=1,
+            is_new_add=False,
+            return_from_entry_pct=-22.0,
+            tech={"cmp": 348.0, "dma20": 370.0, "dma50": 395.0, "rsi14": 31.0, "ret5dPct": -4.0, "volRatio": 0.9, "low10d": 345.0},
+        )
+        self.assertGreater(sc_good, sc_bad)
+        self.assertEqual(sig_good, "STRONG SWING BUY")
+        self.assertEqual(sig_bad, "FALLING KNIFE (WAIT FOR >20 DMA)")
+        self.assertLess(sl_good, 310.0)
+        self.assertGreater(tgt_good, 310.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

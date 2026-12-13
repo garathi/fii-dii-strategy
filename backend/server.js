@@ -43,7 +43,7 @@ console.log(`🐍 Python binary: ${PYTHON_BIN || 'NONE (using cached JSON)'}`);
 
 const { getFiiDiiToday, generateHistoricalData } = require('./services/nseScraper');
 const { analyzeFiiDiiSentiment } = require('./services/strategyEngine');
-const { triggerSignalAlert, getExecutedTrades, sendDualEngineTradeAlert } = require('./services/alertNotifier');
+const { triggerSignalAlert, getExecutedTrades, sendDualEngineTradeAlert, sendProPicksIndiaAlert } = require('./services/alertNotifier');
 const { runRealBacktest, getRealNiftyHistory } = require('./services/backtestEngine');
 const { screenRohanMehtaAthStrategy } = require('./services/rohanMehtaAthEngine');
 const { getActivePositions, updatePositionM2m } = require('./services/tradeTrackerService');
@@ -73,11 +73,22 @@ let userSettings = {
 };
 
 const dualStatePath = path.join(__dirname, 'dual_engine_state.json');
+const propicksBaselinePath = path.join(__dirname, 'india_propicks_baseline.json');
+const propicksStatePath = path.join(__dirname, 'propicks_india_state.json');
 
 function readDualEngineState() {
   if (fs.existsSync(dualStatePath)) {
     try {
       return JSON.parse(fs.readFileSync(dualStatePath, 'utf-8'));
+    } catch (e) {}
+  }
+  return null;
+}
+
+function readProPicksIndiaState() {
+  if (fs.existsSync(propicksStatePath)) {
+    try {
+      return JSON.parse(fs.readFileSync(propicksStatePath, 'utf-8'));
     } catch (e) {}
   }
   return null;
@@ -361,6 +372,92 @@ app.get('/api/dual-engine/pnl', (req, res) => {
   });
 });
 
+// 15. India ProPicks AI Monitor (-15% drop flags, Added/Removed diff, Short-Term Ranker)
+app.get('/api/propicks-india/status', async (req, res) => {
+  try {
+    let data = readProPicksIndiaState();
+    const isStale = !data || !fs.existsSync(propicksStatePath) || (Date.now() - fs.statSync(propicksStatePath).mtimeMs > 15 * 60 * 1000);
+    if (isStale) {
+      await runPythonScript('propicks_india_scanner.py');
+      data = readProPicksIndiaState();
+    }
+    res.json({ success: Boolean(data), data });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/propicks-india/scan-now', async (req, res) => {
+  try {
+    await runPythonScript('propicks_india_scanner.py');
+    const data = readProPicksIndiaState();
+    let alertResult = null;
+    if (req.body?.notify && data) {
+      alertResult = await sendProPicksIndiaAlert(data, userSettings, { forceAsOfNow: Boolean(req.body?.forceAsOfNow) });
+    }
+    res.json({ success: Boolean(data), data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/propicks-india/notify-now', async (req, res) => {
+  try {
+    await runPythonScript('propicks_india_scanner.py');
+    const data = readProPicksIndiaState();
+    if (!data) return res.status(500).json({ success: false, error: 'Failed to scan India ProPicks' });
+    const alertResult = await sendProPicksIndiaAlert(data, userSettings, { forceAsOfNow: true });
+    res.json({ success: true, data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/propicks-india/update-baskets', async (req, res) => {
+  try {
+    const newBaskets = req.body?.baskets;
+    if (!Array.isArray(newBaskets) || newBaskets.length === 0) {
+      return res.status(400).json({ success: false, error: 'Expected non-empty baskets array' });
+    }
+    const oldBaseline = fs.existsSync(propicksBaselinePath)
+      ? JSON.parse(fs.readFileSync(propicksBaselinePath, 'utf-8'))
+      : { baskets: [] };
+
+    const oldMap = {};
+    for (const b of oldBaseline.baskets || []) {
+      oldMap[b.code] = new Set((b.stocks || []).map(s => s.symbol));
+    }
+
+    const added = [];
+    const removed = [];
+    for (const nb of newBaskets) {
+      const prevSyms = oldMap[nb.code] || new Set();
+      const curSyms = new Set((nb.stocks || []).map(s => s.symbol));
+      for (const s of nb.stocks || []) {
+        if (!prevSyms.has(s.symbol)) added.push({ basketCode: nb.code, symbol: s.symbol, name: s.name });
+      }
+      for (const oldSym of prevSyms) {
+        if (!curSyms.has(oldSym)) removed.push({ basketCode: nb.code, symbol: oldSym });
+      }
+    }
+
+    const updatedBaseline = {
+      ...oldBaseline,
+      lastUpdated: new Date().toISOString().slice(0, 10),
+      baskets: newBaskets,
+      latestDiff: { timestamp: new Date().toISOString(), added, removed },
+    };
+    fs.writeFileSync(propicksBaselinePath, JSON.stringify(updatedBaseline, null, 2));
+
+    await runPythonScript('propicks_india_scanner.py');
+    const data = readProPicksIndiaState();
+    const alertResult = await sendProPicksIndiaAlert(data, userSettings, { forceAsOfNow: false });
+    res.json({ success: true, diff: updatedBaseline.latestDiff, data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.get('*', (req, res) => {
@@ -422,6 +519,7 @@ cron.schedule('0 * * * *', async () => {
   await runPythonScript('live_nifty500_screener.py');
   await runPythonScript('scan_inr_currency_triple.py');
   await runPythonScript('scan_hemant_swing.py');
+  await runPythonScript('propicks_india_scanner.py');
   
   try {
     const data = await getFiiDiiToday();
@@ -434,6 +532,11 @@ cron.schedule('0 * * * *', async () => {
     console.log(`⏰ [CRON]: Evaluating new additions for alerts...`);
     const { evaluateHourlyAlerts } = require('./services/alertNotifier');
     await evaluateHourlyAlerts(sentimentAnalysis, rohanData, tripleData, userSettings);
+
+    const proData = readProPicksIndiaState();
+    if (proData) {
+      await sendProPicksIndiaAlert(proData, userSettings, { forceAsOfNow: false });
+    }
   } catch (err) {
     console.error('Cron alert error:', err.message);
   }

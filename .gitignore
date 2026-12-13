@@ -20,6 +20,7 @@ __pycache__/
 backend/__pycache__/
 backend/dual_engine_alert_state.json
 backend/dual_engine_positions.json
+backend/propicks_alert_state.json
 backend/trade_logs.json
 
 # OS

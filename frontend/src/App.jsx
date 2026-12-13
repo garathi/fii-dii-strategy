@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, RefreshCw, BarChart2, Zap, Sliders, PlayCircle, Layers, Award, ShieldCheck, Target, CheckCircle } from 'lucide-react';
+import { Activity, RefreshCw, BarChart2, Zap, Sliders, PlayCircle, Layers, Award, ShieldCheck, Target, CheckCircle, Sparkles } from 'lucide-react';
 import SentimentGauge from './components/SentimentGauge';
 import FiiDiiChart from './components/FiiDiiChart';
 import StrategyCards from './components/StrategyCards';
@@ -11,6 +11,7 @@ import InstitutionalRatioStrategy from './components/InstitutionalRatioStrategy'
 import TripleConfirmationStrategy from './components/TripleConfirmationStrategy';
 import HemantSwingStrategy from './components/HemantSwingStrategy';
 import DualEngineStrategy from './components/DualEngineStrategy';
+import IndiaProPicksTab from './components/IndiaProPicksTab';
 import Loader from './components/Loader';
 
 export default function App() {
@@ -155,6 +156,13 @@ export default function App() {
           <Layers size={16} /> Dual-Engine Nifty (VRP + ORB)
         </button>
         <button
+          className={`btn-secondary ${activeTab === 'propicks' ? 'btn-primary' : ''}`}
+          onClick={() => setActiveTab('propicks')}
+          style={{ background: activeTab === 'propicks' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : '' }}
+        >
+          <Sparkles size={16} /> India AI Baskets (ProPicks)
+        </button>
+        <button
           className={`btn-secondary ${activeTab === 'triple' ? 'btn-primary' : ''}`}
           onClick={() => setActiveTab('triple')}
           style={{ background: activeTab === 'triple' ? 'linear-gradient(135deg, #8b5cf6, #a78bfa)' : '' }}
@@ -234,6 +242,11 @@ export default function App() {
       {/* Dual-Engine Nifty Tab */}
       {activeTab === 'dual' && (
         <DualEngineStrategy key={`dual-${refreshKey}`} />
+      )}
+
+      {/* India ProPicks AI Monitor Tab */}
+      {activeTab === 'propicks' && (
+        <IndiaProPicksTab key={`propicks-${refreshKey}`} />
       )}
 
       {/* Dedicated Triple Confirmation Strategy Tab */}

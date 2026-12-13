@@ -318,9 +318,99 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   return results;
 }
 
+const PROPICKS_STATE_FILE = path.join(__dirname, '..', 'propicks_alert_state.json');
+
+function getProPicksAlertState() {
+  if (fs.existsSync(PROPICKS_STATE_FILE)) {
+    try {
+      return JSON.parse(fs.readFileSync(PROPICKS_STATE_FILE, 'utf-8'));
+    } catch (e) {}
+  }
+  return { below15Keys: [], lastDiffStamp: null };
+}
+
+function saveProPicksAlertState(st) {
+  fs.writeFileSync(PROPICKS_STATE_FILE, JSON.stringify(st, null, 2));
+}
+
+async function sendProPicksIndiaAlert(proData, settings = {}, options = {}) {
+  const { forceAsOfNow = false } = options;
+  if (!proData) return { sent: false, reason: 'No ProPicks India data' };
+
+  const prev = getProPicksAlertState();
+  const below15 = proData.below15PctFlags || [];
+  const near15 = proData.near15PctWatch || [];
+  const topPicks = (proData.shortTermTopPicks || []).slice(0, 5);
+  const diff = proData.rebalanceDiff || null;
+
+  const currentKeys = below15.map(s => `${s.basketCode}:${s.symbol}`);
+  const newBelow15 = below15.filter(s => !prev.below15Keys.includes(`${s.basketCode}:${s.symbol}`));
+  const diffStamp = diff?.timestamp || null;
+  const hasNewDiff = Boolean(diffStamp && diffStamp !== prev.lastDiffStamp);
+
+  if (!forceAsOfNow && newBelow15.length === 0 && !hasNewDiff) {
+    return { sent: false, skipped: true, reason: 'No new <= -15% drop or basket change' };
+  }
+
+  const belowLines = below15.length
+    ? below15.map(s => `  • <b>${escapeHtml(s.symbol)}</b> (${escapeHtml(s.basketCode)}): Entry ₹${s.entryPrice} → ₹${s.currentPrice} (<b>${s.returnFromEntryPct}%</b>)`).join('\n')
+    : '  • None currently below -15%';
+
+  const nearLines = near15.length
+    ? near15.slice(0, 5).map(s => `  • ${escapeHtml(s.symbol)} (${escapeHtml(s.basketCode)}): ${s.returnFromEntryPct}% (₹${s.currentPrice})`).join('\n')
+    : '';
+
+  const topLines = topPicks.map(p =>
+    `  • <b>${escapeHtml(p.symbol)}</b> [Score ${p.shortTermScore}/100 | ${p.basketCount} baskets] — <b>${escapeHtml(p.signal)}</b>\n` +
+    `    CMP ₹${p.currentPrice} | RSI ${p.rsi14} | SL ₹${p.stopLoss} | Target ₹${p.target}`
+  ).join('\n');
+
+  let diffBlock = '';
+  if (diff && ((diff.added || []).length || (diff.removed || []).length)) {
+    const addTxt = (diff.added || []).map(a => `${a.basketCode}:${a.symbol}`).join(', ') || 'None';
+    const remTxt = (diff.removed || []).map(r => `${r.basketCode}:${r.symbol}`).join(', ') || 'None';
+    diffBlock = `\n🔄 <b>REBALANCE CHANGES DETECTED</b>\n  • <b>Added:</b> ${escapeHtml(addTxt)}\n  • <b>Removed:</b> ${escapeHtml(remTxt)}\n`;
+  }
+
+  const msgHtml =
+    `🇮🇳 <b>INVESTINGPRO INDIA AI BASKETS SCAN</b>\n\n` +
+    `🔴 <b>STOCKS FALLEN ≥15% BELOW RECOMMENDATION</b>\n${belowLines}\n` +
+    (nearLines ? `\n🟡 <b>NEAR -15% WATCHLIST (-12% to -15%)</b>\n${nearLines}\n` : '') +
+    diffBlock +
+    `\n🏆 <b>TOP 5 SHORT-TERM SWING PICKS (AI Consensus + DMA + RSI)</b>\n${topLines}\n\n` +
+    `<i>Updated: ${escapeHtml(proData.updatedAt)}</i>`;
+
+  const results = { sent: false, telegramSent: false, discordSent: false, messagePreview: msgHtml.replace(/<[^>]+>/g, '') };
+
+  if (settings.telegramWebhookUrl) {
+    try {
+      await axios.post(settings.telegramWebhookUrl, { text: msgHtml, parse_mode: 'HTML' }, { timeout: 5000 });
+      results.telegramSent = true;
+      results.sent = true;
+    } catch (e) {
+      results.telegramError = e.response?.data?.description || e.message;
+    }
+  }
+  if (settings.discordWebhookUrl) {
+    try {
+      await axios.post(settings.discordWebhookUrl, { embeds: [{ title: 'India ProPicks AI Scan', description: results.messagePreview, color: 3447003 }] }, { timeout: 5000 });
+      results.discordSent = true;
+      results.sent = true;
+    } catch (e) {
+      results.discordError = e.message;
+    }
+  }
+
+  if (results.sent) {
+    saveProPicksAlertState({ below15Keys: currentKeys, lastDiffStamp: diffStamp || prev.lastDiffStamp });
+  }
+  return results;
+}
+
 module.exports = {
   triggerSignalAlert,
   getExecutedTrades,
   evaluateHourlyAlerts,
-  sendDualEngineTradeAlert
+  sendDualEngineTradeAlert,
+  sendProPicksIndiaAlert
 };
