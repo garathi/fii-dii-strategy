@@ -156,10 +156,10 @@ export default function InstitutionalRatioStrategy() {
 
           <div style={{ background: 'rgba(0,0,0,0.3)', padding: '0.85rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
             <div style={{ fontSize: '0.72rem', color: '#34d399', fontWeight: 700 }}>
-              Required Margin ({pos?.lots || 2} Lots)
+              Est. NRML Margin ({pos?.totalLots || ((pos?.lots || 2) * 3)} Lots: {pos?.buyLots || pos?.lots || 2}B + {pos?.sellLots || ((pos?.lots || 2) * 2)}S)
             </div>
             <div className="mono" style={{ fontSize: '0.95rem', fontWeight: 700, color: '#34d399', marginTop: '0.2rem' }}>
-              ₹{(pos?.marginRequired || 90000).toLocaleString('en-IN')} ({pos?.totalQty || 130} Qty)
+              ₹{(pos?.marginRequired || 285000).toLocaleString('en-IN')} ({pos?.totalTradedQty || 390} Total Qty)
             </div>
           </div>
         </div>

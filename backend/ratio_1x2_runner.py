@@ -78,6 +78,16 @@ def _compute_leg_mtm(action: str, entry_px: float, cur_px: float, abs_qty: int) 
     return round((entry_px - cur_px) * abs_qty, 2)
 
 
+def estimate_ratio_margin(sets: int, spot: float, lot_size: int) -> float:
+    """Realistic NSE NRML margin for 1:2 Ratio Spread (per set = 1 BUY + 2 SELL = 3 lots).
+
+    1 hedged spread pair (~Rs 28k/set) + 1 unhedged extra short CE lot (~11% notional/lot).
+    """
+    hedged_spread_margin = 28_000.0 * sets
+    naked_short_margin = max(110_000.0, round(spot * lot_size * 0.068, -3)) * sets
+    return round(hedged_spread_margin + naked_short_margin, 0)
+
+
 def update_ratio_position_for_tick(
     ledger: dict[str, Any],
     now_ist: datetime,
@@ -97,7 +107,11 @@ def update_ratio_position_for_tick(
     trading_today = is_nse_trading_day(today)
     is_live_window = trading_today and time(9, 20) <= t <= time(15, 15)
     is_expiry_today = today == expiry
-    margin_req = float(lots * 45_000)
+    margin_req = estimate_ratio_margin(lots, spot, lot_size)
+    buy_lots = lots
+    sell_lots = lots * 2
+    total_lots = buy_lots + sell_lots
+    total_traded_qty = (buy_lots + sell_lots) * lot_size
 
     active = ledger.get("activePosition")
 
@@ -170,8 +184,13 @@ def update_ratio_position_for_tick(
             "entrySpotPrice": round(spot, 2),
             "entryVix": round(vix, 2),
             "lots": lots,
+            "sets": lots,
+            "buyLots": buy_lots,
+            "sellLots": sell_lots,
+            "totalLots": total_lots,
             "lotSize": lot_size,
             "totalQty": buy_qty,
+            "totalTradedQty": total_traded_qty,
             "marginRequired": margin_req,
             "entryNetCostPerQty": entry_net_per_qty,
             "totalCreditCollected": round(-entry_net_per_qty * buy_qty, 2),
@@ -345,11 +364,16 @@ def evaluate_ratio_1x2(
     save_ratio_ledger(ledger, positions_path)
 
     active = ledger.get("activePosition")
-    margin_req = float(active["marginRequired"]) if active else float(DEFAULT_LOTS * 45_000)
+    est_margin = estimate_ratio_margin(DEFAULT_LOTS, spot, LOT_SIZE)
+    margin_req = float(active["marginRequired"]) if active else est_margin
     pnl_summary = compute_ratio_pnl_summary(ledger, margin_req)
 
     preview_entry_net = round(buy_px - 2.0 * sell_px, 2)
     preview_max_profit = round(max((250 - preview_entry_net) * buy_qty, 5_000.0), 2)
+    buy_lots = DEFAULT_LOTS
+    sell_lots = DEFAULT_LOTS * 2
+    total_lots = buy_lots + sell_lots
+    total_traded_qty = (buy_lots + sell_lots) * LOT_SIZE
 
     if active:
         display_pos = {
@@ -377,8 +401,13 @@ def evaluate_ratio_1x2(
             "entrySpotPrice": None,
             "currentVix": round(vix, 2),
             "lots": DEFAULT_LOTS,
+            "sets": DEFAULT_LOTS,
+            "buyLots": buy_lots,
+            "sellLots": sell_lots,
+            "totalLots": total_lots,
             "lotSize": LOT_SIZE,
             "totalQty": buy_qty,
+            "totalTradedQty": total_traded_qty,
             "marginRequired": margin_req,
             "maxProfitRs": preview_max_profit,
             "maxRiskRs": round(margin_req * 0.20, 2),

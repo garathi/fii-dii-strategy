@@ -551,6 +551,7 @@ async function sendRatio1x2Alert(ratioData, settings = {}, options = {}) {
     `<b>Status:</b> <code>${escapeHtml(pos.status)}</code>\n` +
     `<b>Deploy Schedule:</b> ${escapeHtml(pos.deploymentDate)}\n` +
     (pos.deployedAtIst ? `<b>Deployed At:</b> ${escapeHtml(pos.deployedAtIst)} (Spot ₹${pos.entrySpotPrice})\n` : '') +
+    `<b>Size:</b> ${pos.totalLots || 6} Total Lots (${pos.buyLots || 2} Buy + ${pos.sellLots || 4} Sell = ${pos.totalTradedQty || 390} Qty) | <b>Est. Margin:</b> ₹${Number(pos.marginRequired || 0).toLocaleString('en-IN')}\n` +
     `<b>Live NIFTY Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>Expiry:</b> ${escapeHtml(pos.expiryDate)}\n` +
     `<b>Spot Time:</b> ${escapeHtml(ratioData.spotTimestamp || ratioData.updatedAt)} | <b>Feed:</b> <code>${escapeHtml(ratioData.optionPriceSource)}</code>\n\n` +
     (hasExits ? `🔴 <b>CLOSED TRADE SUMMARY</b>\n${exitLines}\n\n` : '') +

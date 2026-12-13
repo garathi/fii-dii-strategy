@@ -80,6 +80,11 @@ class TestRatio1x2AndCalendar(unittest.TestCase):
         pos = ledger["activePosition"]
         self.assertIsNotNone(pos)
         self.assertEqual(pos["deploymentDate"], "2026-12-14")
+        self.assertEqual(pos["totalLots"], 6)
+        self.assertEqual(pos["buyLots"], 2)
+        self.assertEqual(pos["sellLots"], 4)
+        self.assertEqual(pos["totalTradedQty"], 390)
+        self.assertGreater(pos["marginRequired"], 250000.0)
         self.assertEqual(pos["legs"][0]["entryLtp"], 190.0)
         self.assertEqual(pos["legs"][1]["entryLtp"], 80.0)
 
