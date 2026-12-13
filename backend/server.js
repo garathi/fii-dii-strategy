@@ -349,6 +349,18 @@ app.post('/api/dual-engine/notify-now', async (req, res) => {
   }
 });
 
+app.get('/api/dual-engine/pnl', (req, res) => {
+  const data = readDualEngineState();
+  res.json({
+    success: Boolean(data),
+    pnlSummary: data?.pnlSummary || null,
+    activeWeeklyPosition: data?.activeWeeklyPosition || null,
+    activeOrbPosition: data?.activeOrbPosition || null,
+    closedTradesHistory: data?.closedTradesHistory || [],
+    updatedAt: data?.updatedAt || null,
+  });
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.get('*', (req, res) => {

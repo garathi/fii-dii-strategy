@@ -185,20 +185,33 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   const wk = dualData.engineAWeeklyVrp || {};
   const orb = dualData.engineBOrb || {};
   const mkt = dualData.market || {};
+  const exitEvents = dualData.exitEvents || [];
+  const pnl = dualData.pnlSummary || {};
+  const activeWk = dualData.activeWeeklyPosition;
+  const activeOrb = dualData.activeOrbPosition;
 
   const weeklyKey = `${dualData.sessionDate}|${wk.status}|${(wk.legs || []).map(l => `${l.symbol}@${l.ltp}`).join(',')}`;
   const orbKey = `${dualData.sessionDate}|${orb.direction || 'WAIT'}|${orb.symbol || ''}`;
 
   const weeklyChanged = wk.vrpQualified && prev.lastWeeklyKey !== weeklyKey;
   const orbTriggered = Boolean(orb.direction) && prev.lastOrbKey !== orbKey;
+  const hasExits = exitEvents.length > 0;
 
-  if (!forceAsOfNow && !weeklyChanged && !orbTriggered) {
-    return { sent: false, skipped: true, reason: 'No new Dual-Engine trade signal' };
+  if (!forceAsOfNow && !weeklyChanged && !orbTriggered && !hasExits) {
+    return { sent: false, skipped: true, reason: 'No new Dual-Engine entry or exit signal' };
   }
 
-  const header = forceAsOfNow
-    ? '📊 <b>NIFTY DUAL-ENGINE TRADE STATUS (AS OF NOW)</b>'
-    : '🚀 <b>NIFTY DUAL-ENGINE TRADE SIGNAL TRIGGERED</b>';
+  let header = '📊 <b>NIFTY DUAL-ENGINE TRADE STATUS (AS OF NOW)</b>';
+  if (hasExits && !forceAsOfNow) {
+    header = '🚨 <b>NIFTY DUAL-ENGINE EXIT TRIGGERED</b>';
+  } else if ((weeklyChanged || orbTriggered) && !forceAsOfNow) {
+    header = '🚀 <b>NIFTY DUAL-ENGINE ENTRY SIGNAL TRIGGERED</b>';
+  }
+
+  const exitLines = exitEvents.map(ev =>
+    `  • <b>${escapeHtml(ev.reason)}</b> | <code>${escapeHtml(ev.symbol)}</code> (${ev.qty} qty)\n` +
+    `    Entry ₹${ev.entryPrice} → Exit ₹${ev.exitPrice} | Gross: ₹${ev.grossPnl} | Charges: ₹${ev.charges} | <b>Net: ₹${ev.netPnl}</b>`
+  ).join('\n');
 
   const legLines = (wk.legs || [])
     .map(l => `  ${l.order}. <b>${escapeHtml(l.action)}</b> <code>${escapeHtml(l.symbol)}</code> x${l.qty} @ ₹${l.ltp}${l.slPrice ? ` (SL ₹${l.slPrice})` : ''}`)
@@ -210,19 +223,34 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
     : `👀 <b>Status:</b> ${escapeHtml(orb.status)}\n` +
       (orb.symbol ? `   Candidate Strikes: <code>${escapeHtml(orb.symbol)}</code>` : '');
 
+  const openPnlLines = [];
+  if (activeWk) {
+    openPnlLines.push(`  • Weekly Strangle Open P&amp;L: <b>₹${activeWk.totalPnl}</b> (Exp: ${escapeHtml(activeWk.expiryDate)})`);
+  }
+  if (activeOrb && activeOrb.status === 'OPEN') {
+    openPnlLines.push(`  • 15m ORB Open P&amp;L: <b>₹${activeOrb.unrealizedPnl}</b> (${escapeHtml(activeOrb.symbol)} @ ₹${activeOrb.currentLtp})`);
+  }
+
   const msgHtml =
     `${header}\n\n` +
     `<b>Session:</b> ${escapeHtml(dualData.sessionDate)} | <b>Feed:</b> <code>${escapeHtml(dualData.feedSource)}</code> (${escapeHtml(dualData.optionPriceSource)})\n` +
     `<b>Spot Time:</b> ${escapeHtml(dualData.spotTimestamp || dualData.updatedAt)}\n` +
     `<b>NIFTY Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>RV20:</b> ${mkt.rv20}% | <b>VRP:</b> ${mkt.vrp}%\n` +
     `<b>Next Expiry:</b> ${escapeHtml(mkt.nextExpiry)}${mkt.isExpiryDay ? ' (EXPIRY DAY)' : ''}\n\n` +
+    (hasExits ? `🔴 <b>EXIT ACTIONS EXECUTED</b>\n${exitLines}\n\n` : '') +
     `🛡 <b>ENGINE A — Weekly VRP Strangle</b>\n` +
     `<b>Status:</b> ${escapeHtml(wk.status)}\n` +
-    `<b>Lots:</b> ${wk.lots} (${dualData.corePortfolio?.lotSize || 65}/lot) | <b>Est. Net Credit:</b> ${wk.netCreditPts} pts | <b>Max Weekly Loss:</b> ₹${wk.maxWeeklyLossCap}\n` +
-    `${legLines}\n\n` +
+    `<b>Lots:</b> ${wk.lots} (${dualData.corePortfolio?.lotSize || 65}/lot) | <b>Est. Net Credit:</b> ${wk.netCreditPts} pts\n` +
+    `${legLines}\n` +
+    `📌 <b>When to Exit (Weekly):</b> ${escapeHtml(wk.exitGuidance || '')}\n\n` +
     `⚡ <b>ENGINE B — 15m ORB Option Buying</b>\n` +
     `<b>15m Range:</b> ${orb.orLow ?? 'N/A'} – ${orb.orHigh ?? 'N/A'} (${orb.orRange ?? 0} pts)\n` +
-    `${orbLine}\n\n` +
+    `${orbLine}\n` +
+    `📌 <b>When to Exit (ORB):</b> ${escapeHtml(orb.exitGuidance || '')}\n\n` +
+    `💰 <b>PROFIT &amp; LOSS LEDGER</b>\n` +
+    (openPnlLines.length ? `${openPnlLines.join('\n')}\n` : '  • No live open positions right now\n') +
+    `  • Realized Net P&amp;L: <b>₹${pnl.netRealizedPnl ?? 0}</b> (${pnl.totalClosedTrades ?? 0} trades, Win Rate ${pnl.winRatePct ?? 0}%)\n` +
+    `  • Open MTM P&amp;L: <b>₹${pnl.openUnrealizedPnl ?? 0}</b> | <b>Total Net P&amp;L: ₹${pnl.totalNetPnl ?? 0} (${pnl.roiPct ?? 0}%)</b>\n\n` +
     `<i>Updated: ${escapeHtml(dualData.updatedAt)}</i>`;
 
   const plainMsg = msgHtml.replace(/<[^>]+>/g, '');
@@ -231,12 +259,14 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   const logEntry = {
     id: 'DUAL-' + Date.now().toString().slice(-6),
     timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
-    sentiment: orb.direction ? `ORB_${orb.direction}` : (wk.vrpQualified ? 'VRP_ACTIVE' : 'WATCHING'),
+    sentiment: hasExits ? exitEvents.map(e => e.reason).join('+') : (orb.direction ? `ORB_${orb.direction}` : (wk.vrpQualified ? 'VRP_ACTIVE' : 'WATCHING')),
     score: mkt.vrp,
     strategyName: `Dual-Engine (${dualData.feedSource})`,
-    combinedNet: wk.netCreditPts,
-    status: forceAsOfNow ? 'AS_OF_NOW_ALERT' : 'SIGNAL_ALERT',
-    legs: (wk.legs || []).map(l => `${l.action} ${l.symbol} @ ${l.ltp}`)
+    combinedNet: hasExits ? exitEvents.reduce((acc, e) => acc + (e.netPnl || 0), 0) : (pnl.totalNetPnl ?? 0),
+    status: hasExits ? 'EXIT_EXECUTED' : (forceAsOfNow ? 'AS_OF_NOW_ALERT' : 'SIGNAL_ALERT'),
+    legs: hasExits
+      ? exitEvents.map(e => `${e.reason}: ${e.symbol} Net ₹${e.netPnl}`)
+      : (wk.legs || []).map(l => `${l.action} ${l.symbol} @ ${l.ltp}`)
   };
   trades.unshift(logEntry);
   if (trades.length > 50) trades.pop();

@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Layers, Bell, RefreshCw, ShieldCheck, Zap, Radio, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Layers, Bell, RefreshCw, ShieldCheck, Zap, Radio, CheckCircle, AlertTriangle, TrendingUp, Clock } from 'lucide-react';
 import Loader from './Loader';
+
+function formatInr(val) {
+  const num = Number(val || 0);
+  const sign = num > 0 ? '+' : (num < 0 ? '-' : '');
+  return `${sign}₹${Math.abs(num).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+}
 
 export default function DualEngineStrategy() {
   const [data, setData] = useState(null);
@@ -36,7 +42,7 @@ export default function DualEngineStrategy() {
         setNotifyToast({
           ok: tg || dc,
           text: (tg || dc)
-            ? `Trade notification sent (${[tg && 'Telegram', dc && 'Discord'].filter(Boolean).join(' + ')})!`
+            ? `Trade & P&L notification sent (${[tg && 'Telegram', dc && 'Discord'].filter(Boolean).join(' + ')})!`
             : 'Snapshot logged locally (no webhook responded).'
         });
       } else {
@@ -61,6 +67,10 @@ export default function DualEngineStrategy() {
   const core = data?.corePortfolio || {};
   const wk = data?.engineAWeeklyVrp || {};
   const orb = data?.engineBOrb || {};
+  const pnl = data?.pnlSummary || {};
+  const activeWk = data?.activeWeeklyPosition;
+  const activeOrb = data?.activeOrbPosition;
+  const closedTrades = data?.closedTradesHistory || [];
   const bench = data?.backtestBenchmark || {};
   const isAngel = data?.feedSource === 'ANGELONE_SMARTAPI';
 
@@ -83,9 +93,9 @@ export default function DualEngineStrategy() {
               <span style={{
                 display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
                 padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700,
-                background: isAngel ? 'rgba(52,211,153,0.18)' : 'rgba(251,191,36,0.18)',
-                color: isAngel ? '#34d399' : '#fbbf24',
-                border: `1px solid ${isAngel ? 'rgba(52,211,153,0.4)' : 'rgba(251,191,36,0.4)'}`
+                background: isAngel ? 'rgba(52,211,153,0.18)' : 'rgba(56,189,248,0.18)',
+                color: isAngel ? '#34d399' : '#38bdf8',
+                border: `1px solid ${isAngel ? 'rgba(52,211,153,0.4)' : 'rgba(56,189,248,0.4)'}`
               }}>
                 <Radio size={13} />
                 Feed: {isAngel ? 'Angel One SmartAPI Live' : 'Yahoo 1m Intraday Live'} ({data?.optionPriceSource})
@@ -101,7 +111,7 @@ export default function DualEngineStrategy() {
               <RefreshCw size={15} className={loading ? 'spin' : ''} /> Re-Evaluate Now
             </button>
             <button className="btn-primary" onClick={handleNotifyNow} disabled={notifying} style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
-              <Bell size={15} /> {notifying ? 'Sending...' : 'Send Trade Notification Now'}
+              <Bell size={15} /> {notifying ? 'Sending...' : 'Send Trade & P&L Alert'}
             </button>
           </div>
         </div>
@@ -118,6 +128,46 @@ export default function DualEngineStrategy() {
             <span>{notifyToast.text}</span>
           </div>
         )}
+      </div>
+
+      {/* Profit & Loss Scorecard */}
+      <div className="glass-panel" style={{ padding: '1.25rem', border: '1px solid rgba(56,189,248,0.28)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.9rem' }}>
+          <TrendingUp size={18} style={{ color: '#34d399' }} />
+          <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff' }}>Live Profit & Loss Scorecard</h3>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.9rem' }}>
+          <div style={{ padding: '0.85rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>Total Net P&amp;L (Realized + Open)</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: (pnl.totalNetPnl || 0) >= 0 ? '#34d399' : '#f87171' }}>
+              {formatInr(pnl.totalNetPnl)} ({pnl.roiPct ?? 0}%)
+            </div>
+          </div>
+          <div style={{ padding: '0.85rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>Realized Net P&amp;L</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 700, color: (pnl.netRealizedPnl || 0) >= 0 ? '#34d399' : '#f87171' }}>
+              {formatInr(pnl.netRealizedPnl)}
+            </div>
+          </div>
+          <div style={{ padding: '0.85rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>Live Open MTM P&amp;L</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 700, color: (pnl.openUnrealizedPnl || 0) >= 0 ? '#38bdf8' : '#fbbf24' }}>
+              {formatInr(pnl.openUnrealizedPnl)}
+            </div>
+          </div>
+          <div style={{ padding: '0.85rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>Closed Trades / Win Rate</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 700, color: '#fff' }}>
+              {pnl.totalClosedTrades ?? 0} trades ({pnl.winRatePct ?? 0}%)
+            </div>
+          </div>
+          <div style={{ padding: '0.85rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>Est. 2026 Charges Deducted</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 700, color: '#fbbf24' }}>
+              ₹{Number(pnl.totalEstimatedCharges || 0).toLocaleString('en-IN')}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Market & Core Snapshot Strip */}
@@ -156,17 +206,21 @@ export default function DualEngineStrategy() {
             </h3>
             <span style={{
               fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '6px',
-              background: wk.vrpQualified ? 'rgba(52,211,153,0.18)' : 'rgba(251,191,36,0.18)',
-              color: wk.vrpQualified ? '#34d399' : '#fbbf24'
+              background: activeWk ? 'rgba(52,211,153,0.18)' : (wk.vrpQualified ? 'rgba(52,211,153,0.18)' : 'rgba(251,191,36,0.18)'),
+              color: (activeWk || wk.vrpQualified) ? '#34d399' : '#fbbf24'
             }}>
-              {wk.status}
+              {activeWk ? `LIVE POSITION (${formatInr(activeWk.totalPnl)})` : wk.status}
             </span>
           </div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
             Lots: <strong>{wk.lots}</strong> ({core.lotSize} qty/lot) • Est. Net Credit: <strong>{wk.netCreditPts} pts</strong> • Leg SL: <strong>{wk.legStopLossPct}%</strong> • Weekly Max Loss Cap: <strong>₹{wk.maxWeeklyLossCap?.toLocaleString('en-IN')}</strong>
           </p>
+          <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', color: '#fde68a', fontSize: '0.78rem', marginBottom: '1rem', display: 'flex', gap: '0.45rem', alignItems: 'flex-start' }}>
+            <Clock size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <div><strong>When to Exit:</strong> {wk.exitGuidance}</div>
+          </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            {(wk.legs || []).map(leg => (
+            {(activeWk?.legs || wk.legs || []).map(leg => (
               <div key={leg.order} style={{
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                 padding: '0.6rem 0.85rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)',
@@ -179,7 +233,9 @@ export default function DualEngineStrategy() {
                   <span style={{ color: '#fff', fontFamily: 'monospace' }}>{leg.symbol}</span>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <span style={{ color: '#fff', fontWeight: 700 }}>qty {leg.qty} @ ₹{leg.ltp}</span>
+                  <span style={{ color: '#fff', fontWeight: 700 }}>
+                    qty {leg.qty} @ ₹{leg.currentLtp ?? leg.ltp}
+                  </span>
                   {leg.slPrice && <span style={{ color: '#fbbf24', marginLeft: '0.5rem' }}>(SL ₹{leg.slPrice})</span>}
                 </div>
               </div>
@@ -195,15 +251,19 @@ export default function DualEngineStrategy() {
             </h3>
             <span style={{
               fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '6px',
-              background: orb.direction ? 'rgba(52,211,153,0.18)' : 'rgba(148,163,184,0.18)',
-              color: orb.direction ? '#34d399' : '#cbd5e1'
+              background: activeOrb?.status === 'OPEN' ? 'rgba(52,211,153,0.18)' : (orb.direction ? 'rgba(56,189,248,0.18)' : 'rgba(148,163,184,0.18)'),
+              color: activeOrb?.status === 'OPEN' ? '#34d399' : (orb.direction ? '#38bdf8' : '#cbd5e1')
             }}>
-              {orb.direction ? `ACTIVE ${orb.direction}` : 'WATCHING'}
+              {activeOrb?.status === 'OPEN' ? `OPEN (${formatInr(activeOrb.unrealizedPnl)})` : (orb.direction ? `TRIGGERED ${orb.direction}` : 'WATCHING')}
             </span>
           </div>
-          <p style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 600, marginBottom: '1rem' }}>
+          <p style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 600, marginBottom: '0.75rem' }}>
             {orb.status}
           </p>
+          <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', color: '#bae6fd', fontSize: '0.78rem', marginBottom: '1rem', display: 'flex', gap: '0.45rem', alignItems: 'flex-start' }}>
+            <Clock size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <div><strong>When to Exit:</strong> {orb.exitGuidance}</div>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.82rem' }}>
             <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
               <div style={{ color: 'var(--text-muted)' }}>15m Opening Range (09:15–09:30)</div>
@@ -214,19 +274,21 @@ export default function DualEngineStrategy() {
             <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
               <div style={{ color: 'var(--text-muted)' }}>Option Contract (MIS)</div>
               <div style={{ color: '#38bdf8', fontWeight: 700, marginTop: '0.2rem', fontFamily: 'monospace' }}>
-                {orb.symbol || 'Waiting'}
+                {activeOrb?.symbol || orb.symbol || 'Waiting'}
               </div>
             </div>
             <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
               <div style={{ color: 'var(--text-muted)' }}>Entry / SL / 1R Trail Spot</div>
               <div style={{ color: '#fff', fontWeight: 700, marginTop: '0.2rem' }}>
-                {orb.entrySpot ? `${orb.entrySpot} / ${orb.slSpot} / ${orb.trailTriggerSpot}` : 'Triggered on Breakout'}
+                {(activeOrb?.entrySpot || orb.entrySpot)
+                  ? `${activeOrb?.entrySpot ?? orb.entrySpot} / ${activeOrb?.slSpot ?? orb.slSpot} / ${activeOrb?.trailTriggerSpot ?? orb.trailTriggerSpot}`
+                  : 'Triggered on Breakout'}
               </div>
             </div>
             <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
               <div style={{ color: 'var(--text-muted)' }}>Position Size & Option LTP</div>
               <div style={{ color: '#34d399', fontWeight: 700, marginTop: '0.2rem' }}>
-                {orb.lots ? `${orb.lots} lots (${orb.qty} qty) @ ₹${orb.ltp}` : '1.5% risk cap'}
+                {orb.lots ? `${orb.lots} lots (${orb.qty} qty) @ ₹${activeOrb?.currentLtp ?? orb.ltp}` : '1.5% risk cap'}
               </div>
             </div>
           </div>
@@ -234,6 +296,51 @@ export default function DualEngineStrategy() {
             Backtest Benchmark ({bench.period}): {bench.cagrPct}% CAGR | OOS 2024–26: {bench.oos2024_2026CagrPct}% | Cost Model: {bench.costModel}
           </div>
         </div>
+      </div>
+
+      {/* Closed Trades & P&L Ledger */}
+      <div className="glass-panel" style={{ padding: '1.5rem' }}>
+        <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', marginBottom: '1rem' }}>
+          Closed Trades &amp; P&amp;L History ({closedTrades.length})
+        </h3>
+        {closedTrades.length === 0 ? (
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            No closed Dual-Engine trades recorded yet. As Weekly Strangle legs or 15m ORB trades hit SL, trailing targets, or 15:15 IST exits, every trade&apos;s entry, exit, charges, and net P&amp;L will appear here automatically.
+          </p>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', textAlign: 'left' }}>
+                  <th style={{ padding: '0.6rem' }}>Exit Time</th>
+                  <th style={{ padding: '0.6rem' }}>Engine</th>
+                  <th style={{ padding: '0.6rem' }}>Contract</th>
+                  <th style={{ padding: '0.6rem' }}>Qty</th>
+                  <th style={{ padding: '0.6rem' }}>Entry → Exit</th>
+                  <th style={{ padding: '0.6rem' }}>Exit Reason</th>
+                  <th style={{ padding: '0.6rem' }}>Gross</th>
+                  <th style={{ padding: '0.6rem' }}>Charges</th>
+                  <th style={{ padding: '0.6rem' }}>Net P&amp;L</th>
+                </tr>
+              </thead>
+              <tbody>
+                {closedTrades.map((tr) => (
+                  <tr key={tr.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                    <td style={{ padding: '0.6rem', color: 'var(--text-secondary)' }}>{tr.exitDate}</td>
+                    <td style={{ padding: '0.6rem', color: '#fff', fontWeight: 600 }}>{tr.engine}</td>
+                    <td style={{ padding: '0.6rem', fontFamily: 'monospace', color: '#38bdf8' }}>{tr.symbol}</td>
+                    <td style={{ padding: '0.6rem', color: '#fff' }}>{tr.qty}</td>
+                    <td style={{ padding: '0.6rem', color: '#fff' }}>₹{tr.entryPrice} → ₹{tr.exitPrice}</td>
+                    <td style={{ padding: '0.6rem', color: '#fbbf24' }}>{tr.exitReason}</td>
+                    <td style={{ padding: '0.6rem', color: tr.grossPnl >= 0 ? '#34d399' : '#f87171' }}>{formatInr(tr.grossPnl)}</td>
+                    <td style={{ padding: '0.6rem', color: 'var(--text-muted)' }}>₹{tr.charges}</td>
+                    <td style={{ padding: '0.6rem', fontWeight: 800, color: tr.netPnl >= 0 ? '#34d399' : '#f87171' }}>{formatInr(tr.netPnl)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

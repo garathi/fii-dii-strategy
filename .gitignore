@@ -19,6 +19,7 @@ __pycache__/
 *.pyc
 backend/__pycache__/
 backend/dual_engine_alert_state.json
+backend/dual_engine_positions.json
 backend/trade_logs.json
 
 # OS

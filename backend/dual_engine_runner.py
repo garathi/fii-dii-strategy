@@ -1,4 +1,4 @@
-"""Dual-Engine Nifty Strategy evaluator for Render + Angel One SmartAPI."""
+"""Dual-Engine Nifty Strategy evaluator with persistent position tracking, exit rules, and P&L ledger."""
 
 from datetime import date, datetime, time, timedelta
 import json
@@ -18,6 +18,7 @@ if str(BACKEND_DIR) not in sys.path:
 from angelone_feed import fetch_market_snapshot_with_fallback
 
 STATE_FILE = BACKEND_DIR / "dual_engine_state.json"
+POSITIONS_FILE = BACKEND_DIR / "dual_engine_positions.json"
 
 LOT_SIZE = int(os.getenv("DUAL_ENGINE_LOT_SIZE", "65"))
 CAPITAL = float(os.getenv("DUAL_ENGINE_CAPITAL", "1500000"))
@@ -88,16 +89,371 @@ def _angel_option_symbol(expiry: date, strike: int, opt_type: str) -> str:
     return f"NIFTY{expiry.strftime('%d%b%y').upper()}{int(strike)}{opt_type}"
 
 
-def _load_prev_state() -> dict[str, Any]:
-    if STATE_FILE.exists():
+def estimate_2026_order_charges(price: float, qty: int, side: str) -> float:
+    """2026 NSE charges: Rs 20/order + 0.15% sell STT + 0.03553% NSE + 0.0001% SEBI + 0.003% buy stamp + 18% GST + slippage."""
+    turnover = max(price, 0.0) * max(qty, 0)
+    brokerage = 20.0
+    stt = turnover * 0.0015 if side.upper() == "SELL" else 0.0
+    nse = turnover * 0.0003553
+    sebi = turnover * 0.000001
+    stamp = turnover * 0.00003 if side.upper() == "BUY" else 0.0
+    gst = 0.18 * (brokerage + nse + sebi)
+    slippage = max(price * 0.005, 0.15) * qty
+    return round(brokerage + stt + nse + sebi + stamp + gst + slippage, 2)
+
+
+def load_positions_ledger(path: Path = POSITIONS_FILE) -> dict[str, Any]:
+    if path.exists():
         try:
-            return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+            return json.loads(path.read_text(encoding="utf-8"))
         except Exception:
             pass
-    return {}
+    return {
+        "activeWeekly": None,
+        "activeOrb": None,
+        "closedTrades": [],
+    }
 
 
-def evaluate_dual_engine() -> dict[str, Any]:
+def save_positions_ledger(ledger: dict[str, Any], path: Path = POSITIONS_FILE) -> None:
+    ledger["closedTrades"] = ledger.get("closedTrades", [])[-100:]
+    path.write_text(json.dumps(ledger, indent=2), encoding="utf-8")
+
+
+def compute_pnl_summary(ledger: dict[str, Any], initial_capital: float = CAPITAL) -> dict[str, Any]:
+    closed = ledger.get("closedTrades", [])
+    wins = [t for t in closed if t.get("netPnl", 0.0) > 0]
+    losses = [t for t in closed if t.get("netPnl", 0.0) < 0]
+    gross_realized = round(sum(float(t.get("grossPnl", 0.0)) for t in closed), 2)
+    total_charges = round(sum(float(t.get("charges", 0.0)) for t in closed), 2)
+    net_realized = round(sum(float(t.get("netPnl", 0.0)) for t in closed), 2)
+
+    open_unrealized = 0.0
+    if ledger.get("activeWeekly"):
+        open_unrealized += float(ledger["activeWeekly"].get("totalPnl", 0.0))
+    if ledger.get("activeOrb") and ledger["activeOrb"].get("status") == "OPEN":
+        open_unrealized += float(ledger["activeOrb"].get("unrealizedPnl", 0.0))
+    open_unrealized = round(open_unrealized, 2)
+
+    total_net = round(net_realized + open_unrealized, 2)
+    return {
+        "totalClosedTrades": len(closed),
+        "winningTrades": len(wins),
+        "losingTrades": len(losses),
+        "winRatePct": round((len(wins) / len(closed) * 100.0), 1) if closed else 0.0,
+        "grossRealizedPnl": gross_realized,
+        "totalEstimatedCharges": total_charges,
+        "netRealizedPnl": net_realized,
+        "openUnrealizedPnl": open_unrealized,
+        "totalNetPnl": total_net,
+        "roiPct": round((total_net / initial_capital * 100.0), 2) if initial_capital > 0 else 0.0,
+    }
+
+
+def update_positions_for_tick(
+    ledger: dict[str, Any],
+    now_ist: datetime,
+    session_date: date,
+    spot: float,
+    vix: float,
+    vrp_qualified: bool,
+    weekly_expiry: date,
+    is_expiry_today: bool,
+    weekly_lots: int,
+    candidate_weekly_legs: list[dict[str, Any]],
+    orb_state: dict[str, Any],
+    quote_fn: Any,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Advance active Weekly & ORB positions, handle exits, and return exitEvents."""
+    exit_events: list[dict[str, Any]] = []
+    t = now_ist.time()
+    td_str = session_date.isoformat()
+
+    # ------------------------------------------------------------------
+    # 1. ENGINE A: WEEKLY POSITIONAL VRP STRANGLE LIFECYCLE
+    # ------------------------------------------------------------------
+    wk = ledger.get("activeWeekly")
+    if wk is None and vrp_qualified and not is_expiry_today and t >= time(9, 25):
+        # Open new weekly position
+        legs_state = []
+        entry_charges = 0.0
+        for cl in candidate_weekly_legs:
+            c_ent = estimate_2026_order_charges(cl["ltp"], cl["qty"], cl["action"])
+            entry_charges += c_ent
+            legs_state.append({
+                "order": cl["order"],
+                "action": cl["action"],
+                "product": "NRML",
+                "symbol": cl["symbol"],
+                "strike": cl["strike"],
+                "type": cl["type"],
+                "qty": cl["qty"],
+                "entryPrice": cl["ltp"],
+                "currentLtp": cl["ltp"],
+                "slPrice": cl["slPrice"],
+                "status": "OPEN",
+                "exitPrice": None,
+                "exitTime": None,
+                "realizedPnl": 0.0,
+                "unrealizedPnl": 0.0,
+                "entryCharges": c_ent,
+                "exitCharges": 0.0,
+            })
+        wk = {
+            "entryDate": td_str,
+            "entryTime": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
+            "expiryDate": weekly_expiry.isoformat(),
+            "lots": weekly_lots,
+            "qty": weekly_lots * LOT_SIZE,
+            "maxWeeklyLossCap": round(CAPITAL * 0.02, 0),
+            "legs": legs_state,
+            "totalRealizedPnl": 0.0,
+            "totalUnrealizedPnl": 0.0,
+            "totalCharges": round(entry_charges, 2),
+            "totalPnl": round(-entry_charges, 2),
+        }
+        ledger["activeWeekly"] = wk
+    elif wk is not None:
+        # Update live LTPs and check leg stop-losses, kill-switch, and expiry exit
+        stored_exp = date.fromisoformat(wk["expiryDate"])
+        force_expiry_exit = (now_ist.date() > stored_exp) or (now_ist.date() == stored_exp and t >= time(15, 15))
+        realized_sum = 0.0
+        unrealized_sum = 0.0
+        charges_sum = 0.0
+
+        for leg in wk["legs"]:
+            if leg["status"] == "OPEN":
+                cur_px, _ = quote_fn(leg["strike"], leg["type"])
+                leg["currentLtp"] = cur_px
+                # Leg SL on short legs
+                if leg["action"] == "SELL" and leg.get("slPrice") and cur_px >= leg["slPrice"]:
+                    c_ex = estimate_2026_order_charges(cur_px, leg["qty"], "BUY")
+                    gross = round((leg["entryPrice"] - cur_px) * leg["qty"], 2)
+                    leg["status"] = "SL_HIT"
+                    leg["exitPrice"] = cur_px
+                    leg["exitTime"] = now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
+                    leg["exitCharges"] = c_ex
+                    leg["realizedPnl"] = gross
+                    leg["unrealizedPnl"] = 0.0
+                    exit_events.append({
+                        "engine": "ENGINE_A_WEEKLY",
+                        "reason": "WEEKLY_LEG_SL",
+                        "symbol": leg["symbol"],
+                        "action": "BUY_TO_CLOSE",
+                        "qty": leg["qty"],
+                        "entryPrice": leg["entryPrice"],
+                        "exitPrice": cur_px,
+                        "grossPnl": gross,
+                        "charges": round(leg["entryCharges"] + c_ex, 2),
+                        "netPnl": round(gross - leg["entryCharges"] - c_ex, 2),
+                    })
+                else:
+                    u_pnl = ((leg["entryPrice"] - cur_px) if leg["action"] == "SELL" else (cur_px - leg["entryPrice"])) * leg["qty"]
+                    leg["unrealizedPnl"] = round(u_pnl, 2)
+            realized_sum += float(leg.get("realizedPnl", 0.0))
+            unrealized_sum += float(leg.get("unrealizedPnl", 0.0))
+            charges_sum += float(leg.get("entryCharges", 0.0)) + float(leg.get("exitCharges", 0.0))
+
+        net_running = realized_sum + unrealized_sum - charges_sum
+        kill_switch = net_running <= -float(wk.get("maxWeeklyLossCap", CAPITAL * 0.02))
+
+        if kill_switch or force_expiry_exit:
+            close_reason = "WEEKLY_KILL_SWITCH" if kill_switch else "WEEKLY_EXPIRY_EXIT"
+            # Square off SELL legs first, then BUY wings
+            ordered = [l for l in wk["legs"] if l["action"] == "SELL"] + [l for l in wk["legs"] if l["action"] == "BUY"]
+            for leg in ordered:
+                if leg["status"] == "OPEN":
+                    cur_px, _ = quote_fn(leg["strike"], leg["type"])
+                    ex_side = "BUY" if leg["action"] == "SELL" else "SELL"
+                    c_ex = estimate_2026_order_charges(cur_px, leg["qty"], ex_side)
+                    gross = ((leg["entryPrice"] - cur_px) if leg["action"] == "SELL" else (cur_px - leg["entryPrice"])) * leg["qty"]
+                    leg["status"] = "CLOSED"
+                    leg["exitPrice"] = cur_px
+                    leg["exitTime"] = now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
+                    leg["exitCharges"] = c_ex
+                    leg["realizedPnl"] = round(gross, 2)
+                    leg["unrealizedPnl"] = 0.0
+
+            total_gross = round(sum(float(l.get("realizedPnl", 0.0)) for l in wk["legs"]), 2)
+            total_chg = round(sum(float(l.get("entryCharges", 0.0)) + float(l.get("exitCharges", 0.0)) for l in wk["legs"]), 2)
+            total_net = round(total_gross - total_chg, 2)
+            closed_entry = {
+                "id": f"WK-{now_ist.strftime('%Y%m%d-%H%M')}",
+                "engine": "Engine A (Weekly VRP)",
+                "entryDate": wk["entryDate"],
+                "exitDate": now_ist.strftime("%Y-%m-%d %H:%M IST"),
+                "symbol": f"STRANGLE {wk['expiryDate']}",
+                "qty": wk["qty"],
+                "entryPrice": round(sum(l["entryPrice"] for l in wk["legs"] if l["action"] == "SELL") - sum(l["entryPrice"] for l in wk["legs"] if l["action"] == "BUY"), 2),
+                "exitPrice": round(sum(l["exitPrice"] for l in wk["legs"] if l["action"] == "SELL") - sum(l["exitPrice"] for l in wk["legs"] if l["action"] == "BUY"), 2),
+                "exitReason": close_reason,
+                "grossPnl": total_gross,
+                "charges": total_chg,
+                "netPnl": total_net,
+            }
+            ledger.setdefault("closedTrades", []).append(closed_entry)
+            exit_events.append({
+                "engine": "ENGINE_A_WEEKLY",
+                "reason": close_reason,
+                "symbol": closed_entry["symbol"],
+                "action": "CLOSE_ALL_LEGS",
+                "qty": wk["qty"],
+                "entryPrice": closed_entry["entryPrice"],
+                "exitPrice": closed_entry["exitPrice"],
+                "grossPnl": total_gross,
+                "charges": total_chg,
+                "netPnl": total_net,
+            })
+            ledger["activeWeekly"] = None
+        else:
+            wk["totalRealizedPnl"] = round(realized_sum, 2)
+            wk["totalUnrealizedPnl"] = round(unrealized_sum, 2)
+            wk["totalCharges"] = round(charges_sum, 2)
+            wk["totalPnl"] = round(net_running, 2)
+
+    # ------------------------------------------------------------------
+    # 2. ENGINE B: INTRADAY 15m ORB OPTION BUYING LIFECYCLE
+    # ------------------------------------------------------------------
+    orb_pos = ledger.get("activeOrb")
+    if orb_pos and orb_pos.get("tradeDate") != td_str:
+        # Cleanly close stale previous-day ORB at session boundary if still marked OPEN
+        if orb_pos.get("status") == "OPEN":
+            cur_px = float(orb_pos.get("currentLtp", orb_pos["entryPrice"]))
+            c_ex = estimate_2026_order_charges(cur_px, orb_pos["qty"], "SELL")
+            gross = round((cur_px - orb_pos["entryPrice"]) * orb_pos["qty"], 2)
+            total_chg = round(orb_pos["entryCharges"] + c_ex, 2)
+            net = round(gross - total_chg, 2)
+            ledger.setdefault("closedTrades", []).append({
+                "id": f"ORB-{orb_pos['tradeDate']}",
+                "engine": "Engine B (15m ORB)",
+                "entryDate": orb_pos["entryTime"],
+                "exitDate": now_ist.strftime("%Y-%m-%d %H:%M IST"),
+                "symbol": orb_pos["symbol"],
+                "qty": orb_pos["qty"],
+                "entryPrice": orb_pos["entryPrice"],
+                "exitPrice": cur_px,
+                "exitReason": "ORB_EOD_CARRY_CLEANUP",
+                "grossPnl": gross,
+                "charges": total_chg,
+                "netPnl": net,
+            })
+            exit_events.append({
+                "engine": "ENGINE_B_ORB",
+                "reason": "ORB_EOD_CARRY_CLEANUP",
+                "symbol": orb_pos["symbol"],
+                "action": "SELL_TO_CLOSE",
+                "qty": orb_pos["qty"],
+                "entryPrice": orb_pos["entryPrice"],
+                "exitPrice": cur_px,
+                "grossPnl": gross,
+                "charges": total_chg,
+                "netPnl": net,
+            })
+        orb_pos = None
+        ledger["activeOrb"] = None
+
+    # Open ORB if triggered today and not yet opened/closed today
+    if orb_pos is None and orb_state.get("direction") and orb_state.get("qty", 0) > 0:
+        ent_px = float(orb_state["ltp"])
+        qty = int(orb_state["qty"])
+        c_ent = estimate_2026_order_charges(ent_px, qty, "BUY")
+        orb_pos = {
+            "tradeDate": td_str,
+            "status": "OPEN",
+            "direction": orb_state["direction"],
+            "symbol": orb_state["symbol"],
+            "strike": int(orb_state["strike"]),
+            "qty": qty,
+            "lots": int(orb_state["lots"]),
+            "entryTime": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
+            "entrySpot": float(orb_state["entrySpot"]),
+            "entryPrice": ent_px,
+            "currentSpot": float(spot),
+            "currentLtp": ent_px,
+            "slSpot": float(orb_state["slSpot"]),
+            "slDist": abs(float(orb_state["entrySpot"]) - float(orb_state["slSpot"])),
+            "trailTriggerSpot": float(orb_state["trailTriggerSpot"]),
+            "bestSpot": float(orb_state["entrySpot"]),
+            "trailingActive": False,
+            "entryCharges": c_ent,
+            "unrealizedPnl": round(-c_ent, 2),
+        }
+        ledger["activeOrb"] = orb_pos
+
+    if orb_pos is not None and orb_pos.get("status") == "OPEN":
+        cur_px, _ = quote_fn(orb_pos["strike"], orb_pos["direction"])
+        orb_pos["currentLtp"] = cur_px
+        orb_pos["currentSpot"] = round(spot, 2)
+
+        exit_reason: Optional[str] = None
+        if t >= time(15, 15):
+            exit_reason = "ORB_EOD_EXIT"
+        elif orb_pos["direction"] == "CE":
+            if spot > orb_pos["bestSpot"]:
+                orb_pos["bestSpot"] = round(spot, 2)
+                if (orb_pos["bestSpot"] - orb_pos["entrySpot"]) >= orb_pos["slDist"]:
+                    orb_pos["slSpot"] = round(max(orb_pos["slSpot"], orb_pos["bestSpot"] - orb_pos["slDist"]), 2)
+                    orb_pos["trailingActive"] = True
+            if spot <= orb_pos["slSpot"]:
+                exit_reason = "ORB_TRAIL_SL" if orb_pos["slSpot"] > orb_pos["entrySpot"] else "ORB_STOP_LOSS"
+        else:
+            if spot < orb_pos["bestSpot"]:
+                orb_pos["bestSpot"] = round(spot, 2)
+                if (orb_pos["entrySpot"] - orb_pos["bestSpot"]) >= orb_pos["slDist"]:
+                    orb_pos["slSpot"] = round(min(orb_pos["slSpot"], orb_pos["bestSpot"] + orb_pos["slDist"]), 2)
+                    orb_pos["trailingActive"] = True
+            if spot >= orb_pos["slSpot"]:
+                exit_reason = "ORB_TRAIL_SL" if orb_pos["slSpot"] < orb_pos["entrySpot"] else "ORB_STOP_LOSS"
+
+        if exit_reason is not None:
+            c_ex = estimate_2026_order_charges(cur_px, orb_pos["qty"], "SELL")
+            gross = round((cur_px - orb_pos["entryPrice"]) * orb_pos["qty"], 2)
+            total_chg = round(orb_pos["entryCharges"] + c_ex, 2)
+            net = round(gross - total_chg, 2)
+            orb_pos["status"] = "CLOSED"
+            orb_pos["exitTime"] = now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
+            orb_pos["exitPrice"] = cur_px
+            orb_pos["exitReason"] = exit_reason
+            orb_pos["grossPnl"] = gross
+            orb_pos["totalCharges"] = total_chg
+            orb_pos["netPnl"] = net
+            orb_pos["unrealizedPnl"] = 0.0
+
+            ledger.setdefault("closedTrades", []).append({
+                "id": f"ORB-{now_ist.strftime('%Y%m%d-%H%M')}",
+                "engine": "Engine B (15m ORB)",
+                "entryDate": orb_pos["entryTime"],
+                "exitDate": orb_pos["exitTime"],
+                "symbol": orb_pos["symbol"],
+                "qty": orb_pos["qty"],
+                "entryPrice": orb_pos["entryPrice"],
+                "exitPrice": cur_px,
+                "exitReason": exit_reason,
+                "grossPnl": gross,
+                "charges": total_chg,
+                "netPnl": net,
+            })
+            exit_events.append({
+                "engine": "ENGINE_B_ORB",
+                "reason": exit_reason,
+                "symbol": orb_pos["symbol"],
+                "action": "SELL_TO_CLOSE",
+                "qty": orb_pos["qty"],
+                "entryPrice": orb_pos["entryPrice"],
+                "exitPrice": cur_px,
+                "grossPnl": gross,
+                "charges": total_chg,
+                "netPnl": net,
+            })
+        else:
+            est_ex = estimate_2026_order_charges(cur_px, orb_pos["qty"], "SELL")
+            gross_u = (cur_px - orb_pos["entryPrice"]) * orb_pos["qty"]
+            orb_pos["unrealizedPnl"] = round(gross_u - orb_pos["entryCharges"] - est_ex, 2)
+
+    return ledger, exit_events
+
+
+def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path = STATE_FILE) -> dict[str, Any]:
     snap = fetch_market_snapshot_with_fallback()
     spot = float(snap["spot"])
     vix = float(snap["vix"])
@@ -108,7 +464,6 @@ def evaluate_dual_engine() -> dict[str, Any]:
     angel = snap.get("angelClient")
     nse_option_ltps: dict[tuple[int, str], float] = snap.get("nseOptionLtps") or {}
 
-    # Compute 20-day realized volatility & VRP = VIX - RV_20
     if not daily_df.empty and len(daily_df) >= 21:
         closes = daily_df["Close"].astype(float)
         rets = np.log(closes / closes.shift(1)).dropna()
@@ -124,14 +479,12 @@ def evaluate_dual_engine() -> dict[str, Any]:
 
     vrp = round(vix - rv_20, 2)
 
-    # Latest session 5m bars for 15-min Opening Range (first 3 bars: 09:15-09:30)
     is_live_market_day = now_ist.weekday() < 5 and time(9, 15) <= now_ist.time() <= time(15, 35)
     if not intraday_df.empty:
         intraday_df = intraday_df.copy()
         intraday_df["td"] = pd.to_datetime(intraday_df["Datetime"]).dt.date
         latest_td = max(intraday_df["td"])
         if is_live_market_day and latest_td != now_ist.date():
-            # Market is open today, but Yahoo 5m bar for today has not arrived yet
             day_bars = pd.DataFrame()
             session_date = now_ist.date()
         else:
@@ -141,13 +494,11 @@ def evaluate_dual_engine() -> dict[str, Any]:
         day_bars = pd.DataFrame()
         session_date = now_ist.date() if is_live_market_day else last_session_date
 
-    # Next expiry: roll to next week's Tuesday if today is Tuesday expiry after 15:15 IST
     expiry = _next_tuesday_expiry(now_ist.date())
     if now_ist.date() == expiry and now_ist.time() >= time(15, 15):
         expiry = _next_tuesday_expiry(now_ist.date() + timedelta(days=1))
     is_expiry_today = now_ist.date() == expiry
 
-    # Compute exact intraday elapsed variance (61% intraday / 39% overnight split)
     session_start = datetime.combine(now_ist.date(), time(9, 15))
     session_end = datetime.combine(now_ist.date(), time(15, 30))
     if now_ist.time() < time(9, 15):
@@ -222,7 +573,6 @@ def evaluate_dual_engine() -> dict[str, Any]:
             orb_signal = f"FILTERED_OUT (OR Range {or_rng:.1f} pts)"
         else:
             sl_dist = round(0.50 * or_rng, 2)
-            # Scan post-09:30 bars up to 13:30 for first breakout
             after_or = day_bars.iloc[3:]
             for _, row in after_or.iterrows():
                 ts = pd.to_datetime(row["Datetime"]).to_pydatetime()
@@ -246,7 +596,6 @@ def evaluate_dual_engine() -> dict[str, Any]:
 
             if orb_direction is None:
                 orb_signal = f"WATCHING_BREAKOUT (Long > {or_high:,.2f} | Short < {or_low:,.2f})"
-                # Pre-compute candidate CE/PE strikes for display
                 cand_ce = _find_strike_by_delta(or_high, dte_years, atm_iv, 0.55, "CE", dte_days)
                 cand_pe = _find_strike_by_delta(or_low, dte_years, atm_iv, 0.55, "PE", dte_days)
                 orb_symbol = f"{_angel_option_symbol(expiry, cand_ce, 'CE')} / {_angel_option_symbol(expiry, cand_pe, 'PE')}"
@@ -259,6 +608,78 @@ def evaluate_dual_engine() -> dict[str, Any]:
                 lots_cash = int(min(CAPITAL * 0.20 * 0.75, CAPITAL * 0.15) // (orb_ltp * LOT_SIZE))
                 lots_risk = int((CAPITAL * 0.015) // (max(orb_ltp * 0.35, 15.0) * LOT_SIZE))
                 orb_lots = max(1, min(lots_cash, lots_risk, 15))
+
+    orb_state = {
+        "status": orb_signal,
+        "direction": orb_direction,
+        "orHigh": or_high,
+        "orLow": or_low,
+        "orRange": round(or_high - or_low, 2) if (or_high is not None and or_low is not None) else None,
+        "entrySpot": orb_entry_spot,
+        "slSpot": orb_sl_spot,
+        "trailTriggerSpot": orb_trail_trigger_spot,
+        "symbol": orb_symbol,
+        "strike": orb_strike,
+        "ltp": orb_ltp,
+        "lots": orb_lots,
+        "qty": orb_lots * LOT_SIZE,
+    }
+
+    # --- Update Persistent Position Ledger & Exit Guidance ---
+    ledger = load_positions_ledger(positions_path)
+    ledger, exit_events = update_positions_for_tick(
+        ledger=ledger,
+        now_ist=now_ist,
+        session_date=session_date,
+        spot=spot,
+        vix=vix,
+        vrp_qualified=vrp_qualified,
+        weekly_expiry=expiry,
+        is_expiry_today=is_expiry_today,
+        weekly_lots=weekly_lots,
+        candidate_weekly_legs=weekly_legs,
+        orb_state=orb_state,
+        quote_fn=_quote,
+    )
+    save_positions_ledger(ledger, positions_path)
+    pnl_summary = compute_pnl_summary(ledger, CAPITAL)
+
+    # Human-readable "When to Exit" rules for notifications and UI
+    active_wk = ledger.get("activeWeekly")
+    if active_wk:
+        short_sls = ", ".join(
+            f"{l['symbol']} >= ₹{l['slPrice']}" for l in active_wk["legs"] if l["action"] == "SELL" and l["status"] == "OPEN"
+        ) or "Both short legs already closed"
+        weekly_exit_rule = (
+            f"1) Leg SL: {short_sls} | "
+            f"2) Kill-Switch: Net Loss <= -₹{active_wk['maxWeeklyLossCap']:,.0f} | "
+            f"3) Hard Exit: {active_wk['expiryDate']} at 15:15 IST (close SELLs first, then BUYs)"
+        )
+    else:
+        weekly_exit_rule = (
+            f"No open weekly position. When VRP >= 1.0%, exit on +80% leg SL, "
+            f"-₹{CAPITAL * 0.02:,.0f} weekly cap, or {expiry.isoformat()} 15:15 IST."
+        )
+
+    active_orb = ledger.get("activeOrb")
+    if active_orb and active_orb.get("status") == "OPEN":
+        trail_txt = "TRAILING ACTIVE" if active_orb.get("trailingActive") else f"Trail activates @ {active_orb['trailTriggerSpot']:,.2f} (+1R)"
+        orb_exit_rule = (
+            f"Exit {active_orb['symbol']} if NIFTY Spot {'<=' if active_orb['direction'] == 'CE' else '>='} "
+            f"{active_orb['slSpot']:,.2f} ({trail_txt}) OR hard EOD exit at 15:15 IST."
+        )
+    elif active_orb and active_orb.get("status") == "CLOSED":
+        orb_exit_rule = (
+            f"Closed today ({active_orb['exitReason']}) @ ₹{active_orb['exitPrice']} | "
+            f"Net P&L: ₹{active_orb['netPnl']:,.0f}"
+        )
+    elif orb_sl_spot and orb_trail_trigger_spot:
+        orb_exit_rule = (
+            f"If triggered: Stop-Loss @ {orb_sl_spot:,.2f} | "
+            f"+1R Trailing starts @ {orb_trail_trigger_spot:,.2f} | Hard EOD exit 15:15 IST."
+        )
+    else:
+        orb_exit_rule = "Exit on 0.5x OR Stop-Loss, +1R trailing stop, or hard EOD square-off at 15:15 IST."
 
     result = {
         "updatedAt": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
@@ -290,23 +711,18 @@ def evaluate_dual_engine() -> dict[str, Any]:
             "netCreditPts": net_credit_pts,
             "maxWeeklyLossCap": round(CAPITAL * 0.02, 0),
             "legStopLossPct": 80,
+            "exitGuidance": weekly_exit_rule,
             "legs": weekly_legs,
         },
         "engineBOrb": {
-            "status": orb_signal,
-            "direction": orb_direction,
-            "orHigh": or_high,
-            "orLow": or_low,
-            "orRange": round(or_high - or_low, 2) if (or_high is not None and or_low is not None) else None,
-            "entrySpot": orb_entry_spot,
-            "slSpot": orb_sl_spot,
-            "trailTriggerSpot": orb_trail_trigger_spot,
-            "symbol": orb_symbol,
-            "strike": orb_strike,
-            "ltp": orb_ltp,
-            "lots": orb_lots,
-            "qty": orb_lots * LOT_SIZE,
+            **orb_state,
+            "exitGuidance": orb_exit_rule,
         },
+        "activeWeeklyPosition": ledger.get("activeWeekly"),
+        "activeOrbPosition": ledger.get("activeOrb"),
+        "exitEvents": exit_events,
+        "pnlSummary": pnl_summary,
+        "closedTradesHistory": list(reversed(ledger.get("closedTrades", [])[-25:])),
         "backtestBenchmark": {
             "period": "2021-01-01 to 2026-12-04",
             "cagrPct": 30.99,
@@ -317,7 +733,7 @@ def evaluate_dual_engine() -> dict[str, Any]:
         },
     }
 
-    STATE_FILE.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    state_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
 
 
