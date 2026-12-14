@@ -72,7 +72,16 @@ export default function DualEngineStrategy() {
   const activeOrb = data?.activeOrbPosition;
   const closedTrades = data?.closedTradesHistory || [];
   const bench = data?.backtestBenchmark || {};
+  const isUpstox = data?.feedSource === 'UPSTOX_API_V2_LIVE';
+  const isNse = data?.feedSource === 'NSE_LIVE_OPTION_CHAIN';
   const isAngel = data?.feedSource === 'ANGELONE_SMARTAPI';
+  const feedLabel = isUpstox
+    ? 'Upstox Analytics Live (Read-Only Rates)'
+    : isAngel
+      ? 'Angel One SmartAPI Live'
+      : isNse
+        ? 'NSE Live Option Chain'
+        : 'Yahoo 1m Intraday Live';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '2rem' }}>
@@ -93,12 +102,12 @@ export default function DualEngineStrategy() {
               <span style={{
                 display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
                 padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700,
-                background: isAngel ? 'rgba(52,211,153,0.18)' : 'rgba(56,189,248,0.18)',
-                color: isAngel ? '#34d399' : '#38bdf8',
-                border: `1px solid ${isAngel ? 'rgba(52,211,153,0.4)' : 'rgba(56,189,248,0.4)'}`
+                background: (isUpstox || isAngel || isNse) ? 'rgba(52,211,153,0.18)' : 'rgba(56,189,248,0.18)',
+                color: (isUpstox || isAngel || isNse) ? '#34d399' : '#38bdf8',
+                border: `1px solid ${(isUpstox || isAngel || isNse) ? 'rgba(52,211,153,0.4)' : 'rgba(56,189,248,0.4)'}`
               }}>
                 <Radio size={13} />
-                Feed: {isAngel ? 'Angel One SmartAPI Live' : 'Yahoo 1m Intraday Live'} ({data?.optionPriceSource})
+                Feed: {feedLabel} ({data?.optionPriceSource})
               </span>
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 Session: {data?.sessionDate} • Spot Time: {data?.spotTimestamp || data?.updatedAt}

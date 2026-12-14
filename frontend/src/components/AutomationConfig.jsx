@@ -12,11 +12,16 @@ export default function AutomationConfig({ settings, onSaveSettings }) {
   });
   const [isSaved, setIsSaved] = useState(false);
   const [angelStatus, setAngelStatus] = useState(null);
+  const [upstoxStatus, setUpstoxStatus] = useState(null);
 
   useEffect(() => {
     fetch('/api/angelone/status')
       .then(r => r.json())
       .then(d => { if (d.success) setAngelStatus(d); })
+      .catch(() => {});
+    fetch('/api/upstox/status')
+      .then(r => r.json())
+      .then(d => { if (d.success) setUpstoxStatus(d); })
       .catch(() => {});
   }, []);
 
@@ -118,6 +123,27 @@ export default function AutomationConfig({ settings, onSaveSettings }) {
           </div>
         </div>
       </form>
+
+      {/* Upstox Read-Only Analytics Feed Status */}
+      <div style={{ marginTop: '1.5rem', background: 'rgba(16,185,129,0.06)', padding: '1.25rem', borderRadius: '12px', border: '1px solid rgba(52,211,153,0.3)' }}>
+        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <Radio size={16} style={{ color: upstoxStatus?.configured ? '#34d399' : '#fbbf24' }} />
+          Upstox Read-Only Rates Feed: {upstoxStatus?.configured ? `Configured (${upstoxStatus.tokenSource})` : 'Not Set (Using NSE v3 / Yahoo Fallback)'}
+        </h3>
+        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.7rem' }}>
+          Used <strong>only</strong> to fetch live Spot, VIX &amp; Option Chain rates (zero order placement). Set your 1-year read-only <strong>Analytics Token</strong> in Render Dashboard → Environment (never enter an algo trading token):
+        </p>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', fontSize: '0.78rem', fontFamily: 'monospace' }}>
+          <span style={{
+            padding: '0.3rem 0.65rem', borderRadius: '6px',
+            background: upstoxStatus?.configured ? 'rgba(52,211,153,0.15)' : 'rgba(248,113,113,0.12)',
+            color: upstoxStatus?.configured ? '#34d399' : '#fca5a5',
+            border: `1px solid ${upstoxStatus?.configured ? 'rgba(52,211,153,0.35)' : 'rgba(248,113,113,0.3)'}`
+          }}>
+            {upstoxStatus?.configured ? '✓' : '✗'} UPSTOX_ANALYTICS_TOKEN (Read-Only)
+          </span>
+        </div>
+      </div>
 
       {/* Angel One SmartAPI Environment Status */}
       <div style={{ marginTop: '1.5rem', background: 'rgba(255,255,255,0.02)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--border-color)' }}>

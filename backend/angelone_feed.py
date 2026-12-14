@@ -25,9 +25,11 @@ UPSTOX_TOKEN_FILE = os.path.join(os.path.dirname(__file__), "upstox_token.json")
 
 
 def get_upstox_access_token() -> str:
-    env_tok = os.getenv("UPSTOX_ACCESS_TOKEN", "").strip()
-    if env_tok:
-        return env_tok
+    # Prefer read-only Analytics token; never used for order placement or portfolio actions.
+    for key in ("UPSTOX_ANALYTICS_TOKEN", "UPSTOX_ACCESS_TOKEN"):
+        env_tok = os.getenv(key, "").strip()
+        if env_tok:
+            return env_tok
     if os.path.exists(UPSTOX_TOKEN_FILE):
         try:
             with open(UPSTOX_TOKEN_FILE, "r", encoding="utf-8") as f:
@@ -39,9 +41,17 @@ def get_upstox_access_token() -> str:
 
 def get_upstox_status() -> dict[str, Any]:
     tok = get_upstox_access_token()
+    src = "NONE"
+    if os.getenv("UPSTOX_ANALYTICS_TOKEN", "").strip():
+        src = "ENV_ANALYTICS"
+    elif os.getenv("UPSTOX_ACCESS_TOKEN", "").strip():
+        src = "ENV"
+    elif tok:
+        src = "FILE"
     return {
         "configured": bool(tok),
-        "tokenSource": "ENV" if os.getenv("UPSTOX_ACCESS_TOKEN", "").strip() else ("FILE" if tok else "NONE"),
+        "readOnlyRatesOnly": True,
+        "tokenSource": src,
     }
 
 

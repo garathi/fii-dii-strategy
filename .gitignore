@@ -23,6 +23,8 @@ backend/dual_engine_positions.json
 backend/propicks_alert_state.json
 backend/propicks_swing_positions.json
 backend/trade_logs.json
+backend/upstox_token.json
+backend/five_strategy_alert_state.json
 
 # OS
 .DS_Store

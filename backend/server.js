@@ -375,12 +375,14 @@ const upstoxTokenPath = path.join(__dirname, 'upstox_token.json');
 
 app.get('/api/upstox/status', (req, res) => {
   const dual = readDualEngineState();
+  const hasAnalytics = Boolean((process.env.UPSTOX_ANALYTICS_TOKEN || '').trim());
   const hasEnv = Boolean((process.env.UPSTOX_ACCESS_TOKEN || '').trim());
   const hasFile = fs.existsSync(upstoxTokenPath);
   res.json({
     success: true,
-    configured: hasEnv || hasFile,
-    tokenSource: hasEnv ? 'ENV' : (hasFile ? 'FILE' : 'NONE'),
+    configured: hasAnalytics || hasEnv || hasFile,
+    readOnlyRatesOnly: true,
+    tokenSource: hasAnalytics ? 'ENV_ANALYTICS' : (hasEnv ? 'ENV' : (hasFile ? 'FILE' : 'NONE')),
     feedSource: dual?.feedSource || null,
     updatedAt: dual?.updatedAt || null,
   });
