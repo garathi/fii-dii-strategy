@@ -327,6 +327,15 @@ export default function FiveStrategyPortfolioTab() {
                         <td style={{ padding: '0.5rem' }}>
                           <div style={{ fontWeight: 700, color: '#fff' }}>{t.instrument}</div>
                           <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{t.entryTime}</div>
+                          {Array.isArray(t.legDetails) && t.legDetails.length > 0 && (
+                            <div style={{ marginTop: '0.25rem', display: 'flex', flexDirection: 'column', gap: '0.15rem', fontSize: '0.7rem', color: '#cbd5e1' }}>
+                              {t.legDetails.map((ld, idx) => (
+                                <div key={idx}>
+                                  <strong style={{ color: ld.action === 'SELL' ? '#f472b6' : '#38bdf8' }}>{ld.action}</strong> {ld.instrument} × {ld.qty} @ ₹{ld.entryPrice} (Live ₹{ld.currentPrice})
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </td>
                         <td className="mono" style={{ padding: '0.5rem' }}>{t.side} {t.qty}</td>
                         <td className="mono" style={{ padding: '0.5rem' }}>

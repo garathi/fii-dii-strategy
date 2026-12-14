@@ -176,6 +176,32 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+function formatContractHtml(raw) {
+  let s = String(raw ?? '').trim();
+  if (!s) return '';
+  // Convert squished NIFTY15DEC2626200CE -> Nifty <b>26200</b> CE (15 Dec)
+  s = s.replace(
+    /\bNIFTY(\d{2})([A-Z]{3})\d{2}(\d{4,5})(CE|PE)\b/gi,
+    (_, dd, mmm, strike, opt) => {
+      const mCap = mmm.charAt(0).toUpperCase() + mmm.slice(1).toLowerCase();
+      return `Nifty <b>${strike}</b> ${opt.toUpperCase()} (${dd} ${mCap})`;
+    }
+  );
+  // Convert compact 26200CE / 26200PE -> <b>26200</b> CE
+  s = s.replace(/\b(\d{4,5})(CE|PE)\b/gi, (_, strike, opt) => `<b>${strike}</b> ${opt.toUpperCase()}`);
+  // Bold any remaining spaced Nifty 26200 CE strike number
+  s = s.replace(/\bNifty\s+(?!<b>)(\d{4,5})\s+(CE|PE)\b/gi, (_, strike, opt) => `Nifty <b>${strike}</b> ${opt.toUpperCase()}`);
+  // Escape non-tag text while keeping our <b>...</b> bold strike tags intact
+  return s
+    .replace(/<b>/g, '@@B@@')
+    .replace(/<\/b>/g, '@@EB@@')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/@@B@@/g, '<b>')
+    .replace(/@@EB@@/g, '</b>');
+}
+
 async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   const { forceAsOfNow = false, nowOverride = null } = options;
   if (!dualData || !dualData.market) {
@@ -213,26 +239,26 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   }
 
   const exitLines = exitEvents.map(ev =>
-    `  • <b>${escapeHtml(ev.reason)}</b> | <code>${escapeHtml(ev.symbol)}</code> (${ev.qty} qty)\n` +
+    `  • <b>${escapeHtml(ev.reason)}</b> | ${formatContractHtml(ev.symbol)} (${ev.qty} qty)\n` +
     `    Entry ₹${ev.entryPrice} → Exit ₹${ev.exitPrice} | Gross: ₹${ev.grossPnl} | Charges: ₹${ev.charges} | <b>Net: ₹${ev.netPnl}</b>`
   ).join('\n');
 
   const legLines = (wk.legs || [])
-    .map(l => `  ${l.order}. <b>${escapeHtml(l.action)}</b> <code>${escapeHtml(l.symbol)}</code> x${l.qty} @ ₹${l.ltp}${l.slPrice ? ` (SL ₹${l.slPrice})` : ''}`)
+    .map(l => `  ${l.order}. <b>${escapeHtml(l.action)}</b> ${formatContractHtml(l.symbol)} x${l.qty} @ ₹${l.ltp}${l.slPrice ? ` (SL ₹${l.slPrice})` : ''}`)
     .join('\n');
 
   const orbLine = orb.direction
-    ? `🎯 <b>SIGNAL:</b> BUY <code>${escapeHtml(orb.symbol)}</code> x${orb.qty} @ ₹${orb.ltp}\n` +
+    ? `🎯 <b>SIGNAL:</b> BUY ${formatContractHtml(orb.symbol)} x${orb.qty} @ ₹${orb.ltp}\n` +
       `   Entry Spot: ${orb.entrySpot} | SL Spot: ${orb.slSpot} | 1R Trail: ${orb.trailTriggerSpot}`
     : `👀 <b>Status:</b> ${escapeHtml(orb.status)}\n` +
-      (orb.symbol ? `   Candidate Strikes: <code>${escapeHtml(orb.symbol)}</code>` : '');
+      (orb.symbol ? `   Candidate Strikes: ${formatContractHtml(orb.symbol)}` : '');
 
   const openPnlLines = [];
   if (activeWk) {
     openPnlLines.push(`  • Weekly Strangle Open P&amp;L: <b>₹${activeWk.totalPnl}</b> (Exp: ${escapeHtml(activeWk.expiryDate)})`);
   }
   if (activeOrb && activeOrb.status === 'OPEN') {
-    openPnlLines.push(`  • 15m ORB Open P&amp;L: <b>₹${activeOrb.unrealizedPnl}</b> (${escapeHtml(activeOrb.symbol)} @ ₹${activeOrb.currentLtp})`);
+    openPnlLines.push(`  • 15m ORB Open P&amp;L: <b>₹${activeOrb.unrealizedPnl}</b> (${formatContractHtml(activeOrb.symbol)} @ ₹${activeOrb.currentLtp})`);
   }
 
   const msgHtml =
@@ -563,7 +589,7 @@ async function sendRatio1x2Alert(ratioData, settings = {}, options = {}) {
     const deltaTxt = l.entryLtp != null
       ? ` (Δ ${l.variancePerUnit >= 0 ? '+' : ''}₹${l.variancePerUnit} | MTM <b>₹${l.legM2m}</b>)`
       : ' (Preview LTP — rate locks at deploy)';
-    return `  • <b>${escapeHtml(l.action)}</b> <code>${escapeHtml(l.symbol)}</code> x${absQty} | ${entryTxt} → Live ₹${l.currentLtp}${deltaTxt}`;
+    return `  • <b>${escapeHtml(l.action)}</b> ${formatContractHtml(l.symbol)} × ${absQty} Qty | ${entryTxt} → Live ₹${l.currentLtp}${deltaTxt}`;
   }).join('\n');
 
   const msgHtml =
@@ -612,6 +638,15 @@ function buildSingleTradeHtml(trade, isExit = false) {
   const badge = isExit ? '🏁 <b>TRADE CLOSED</b>' : '📣 <b>NEW TRADE SIGNAL</b>';
   const mode = escapeHtml(trade.executionMode || 'PAPER');
   const stratLabel = `Strategy #${trade.strategyId} — ${escapeHtml(trade.strategyName)}`;
+  const legRows = Array.isArray(trade.legDetails) && trade.legDetails.length > 0
+    ? `\n\n📋 <b>EXACT LEGS TO EXECUTE (${trade.legDetails.length} LEGS):</b>\n` +
+      trade.legDetails.map(ld => {
+        const pxTxt = isExit
+          ? `Entry ₹${ld.entryPrice} → Exit ₹${ld.currentPrice}`
+          : `@ ₹${ld.entryPrice}` + (ld.currentPrice != null && ld.currentPrice !== ld.entryPrice ? ` (Live ₹${ld.currentPrice})` : '');
+        return `  ${ld.order}. <b>${escapeHtml(ld.action)}</b> ${formatContractHtml(ld.instrument)} × ${ld.qty} Qty ${pxTxt} <i>[${escapeHtml(ld.role)}]</i>`;
+      }).join('\n')
+    : '';
   const pnlBlock = isExit
     ? `\n<b>Exit Price:</b> ₹${trade.exitPrice} | <b>Exit Time:</b> ${escapeHtml(trade.exitTime)}` +
       `\n<b>Exit Reason:</b> ${escapeHtml(trade.exitReason)}` +
@@ -621,15 +656,16 @@ function buildSingleTradeHtml(trade, isExit = false) {
   return (
     `${badge} [<code>${mode}</code>]\n\n` +
     `<b>Strategy:</b> ${stratLabel}\n` +
-    `<b>Instrument:</b> <code>${escapeHtml(trade.instrument)}</code>\n` +
+    `<b>Instrument:</b> ${formatContractHtml(trade.instrument)}\n` +
     `<b>Signal:</b> <b>${escapeHtml(trade.side)}</b>\n` +
-    `<b>Entry Price:</b> ₹${trade.entryPrice}\n` +
+    `<b>Entry Price (Net):</b> ₹${trade.entryPrice}\n` +
     `<b>Stop-Loss:</b> ${escapeHtml(trade.stopLoss)}\n` +
     `<b>Target Price:</b> ${escapeHtml(trade.target)}\n` +
     `<b>Risk : Reward:</b> ${escapeHtml(trade.riskRewardRatio)}\n` +
-    `<b>Quantity:</b> ${trade.qty}\n` +
+    `<b>Quantity:</b> ${trade.qty} Qty/leg\n` +
     `<b>Date &amp; Time:</b> ${escapeHtml(trade.entryTime)}\n` +
-    `<b>Reason:</b> ${escapeHtml(trade.reason)}` +
+    `<b>Reason:</b> ${formatContractHtml(trade.reason)}` +
+    `${legRows}\n` +
     `${pnlBlock}`
   );
 }
@@ -717,4 +753,6 @@ module.exports = {
   sendRatio1x2Alert,
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
+  formatContractHtml,
+  buildSingleTradeHtml,
 };

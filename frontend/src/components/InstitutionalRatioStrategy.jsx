@@ -8,6 +8,20 @@ function formatInr(val) {
   return `${sign}₹${Math.abs(num).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
+function formatSpacedContract(raw) {
+  const s = String(raw || '');
+  const m = s.match(/^NIFTY(\d{2})([A-Z]{3})\d{2}(\d{4,5})(CE|PE)$/i);
+  if (m) {
+    const mCap = m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
+    return (
+      <span>
+        Nifty <strong style={{ color: '#fff', fontSize: '0.95em' }}>{m[3]}</strong> {m[4].toUpperCase()} ({m[1]} {mCap})
+      </span>
+    );
+  }
+  return <span>{s}</span>;
+}
+
 export default function InstitutionalRatioStrategy() {
   const [ratioState, setRatioState] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -202,8 +216,10 @@ export default function InstitutionalRatioStrategy() {
                         {action}
                       </span>
                     </td>
-                    <td className="mono" style={{ padding: '0.85rem 1rem', fontWeight: 700, color: '#fff' }}>
-                      {leg.symbol || `NIFTY ${leg.strike} ${leg.optionType}`}
+                    <td className="mono" style={{ padding: '0.85rem 1rem', fontWeight: 600, color: '#cbd5e1' }}>
+                      {leg.symbol ? formatSpacedContract(leg.symbol) : (
+                        <span>Nifty <strong style={{ color: '#fff' }}>{leg.strike}</strong> {leg.optionType}</span>
+                      )}
                     </td>
                     <td className="mono" style={{ padding: '0.85rem 1rem', color: 'var(--text-secondary)' }}>
                       {Math.abs(leg.qty)} Qty

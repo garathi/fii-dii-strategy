@@ -523,6 +523,8 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
     wing_ce = short_ce + 600
     wing_pe = max(short_pe - 600, 50)
 
+    live_src = "LIVE_UPSTOX" if snap.get("feedSource") == "UPSTOX_API_V2_LIVE" else "LIVE_NSE_OPTION_CHAIN"
+
     def _quote(strike: int, opt_type: str) -> tuple[float, str]:
         sym = _angel_option_symbol(expiry, strike, opt_type)
         if angel is not None:
@@ -531,9 +533,9 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
                 return live_px, "LIVE_ANGELONE"
         exp_key = (expiry.isoformat(), int(strike), opt_type)
         if exp_key in nse_option_by_exp:
-            return nse_option_by_exp[exp_key], "LIVE_NSE_OPTION_CHAIN"
+            return nse_option_by_exp[exp_key], live_src
         if (int(strike), opt_type) in nse_option_ltps:
-            return nse_option_ltps[(int(strike), opt_type)], "LIVE_NSE_OPTION_CHAIN"
+            return nse_option_ltps[(int(strike), opt_type)], live_src
         iv = _iv_with_skew(atm_iv, spot, strike, dte_days)
         px, _ = _bsm_price_and_delta(spot, strike, dte_years, iv, opt_type)
         return px, "BSM_FROM_LIVE_1M_SPOT_VIX"

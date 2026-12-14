@@ -370,7 +370,33 @@ app.post('/api/settings', (req, res) => {
   res.json({ success: true, settings: userSettings });
 });
 
-// 13. Angel One SmartAPI Configuration Status (no secrets exposed)
+// 13. Broker Feed Configuration Status (Angel One & Upstox API v2 — no secrets exposed)
+const upstoxTokenPath = path.join(__dirname, 'upstox_token.json');
+
+app.get('/api/upstox/status', (req, res) => {
+  const dual = readDualEngineState();
+  const hasEnv = Boolean((process.env.UPSTOX_ACCESS_TOKEN || '').trim());
+  const hasFile = fs.existsSync(upstoxTokenPath);
+  res.json({
+    success: true,
+    configured: hasEnv || hasFile,
+    tokenSource: hasEnv ? 'ENV' : (hasFile ? 'FILE' : 'NONE'),
+    feedSource: dual?.feedSource || null,
+    updatedAt: dual?.updatedAt || null,
+  });
+});
+
+app.post('/api/upstox/token', (req, res) => {
+  try {
+    const token = String(req.body?.accessToken || '').trim();
+    if (!token) return res.status(400).json({ success: false, error: 'accessToken is required' });
+    fs.writeFileSync(upstoxTokenPath, JSON.stringify({ accessToken: token, updatedAt: new Date().toISOString() }, null, 2));
+    res.json({ success: true, message: 'Upstox access token saved for live option-chain feed.' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/angelone/status', (req, res) => {
   const dual = readDualEngineState();
   const envPresent = {

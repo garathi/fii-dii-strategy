@@ -52,6 +52,9 @@ class TestJsbFiveStrategySystem(unittest.TestCase):
         # JSB #3 Non-Directional 5-Strike Buffer
         l3, _ = update_jsb3_for_tick({"activePosition": None, "closedTrades": []}, datetime(2026, 12, 14, 10, 0), 25900.0, date(2026, 12, 15), lambda k, t: (25.0 if abs(k - 25900) == 300 else 3.0, "LIVE"))
         self.assertIsNotNone(l3["activePosition"])
+        self.assertEqual(len(l3["activePosition"]["legDetails"]), 4)
+        self.assertEqual(l3["activePosition"]["legDetails"][0]["instrument"], "Nifty 26200 CE (15 Dec)")
+        self.assertEqual(l3["activePosition"]["legDetails"][1]["instrument"], "Nifty 25600 PE (15 Dec)")
         l3, e3 = update_jsb3_for_tick(l3, datetime(2026, 12, 14, 15, 15), 25900.0, date(2026, 12, 15), lambda k, t: (1.0, "LIVE"))
         self.assertEqual(e3[0]["exitReason"], "JSB3_TARGET_1_5PCT")
 

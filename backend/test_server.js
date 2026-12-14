@@ -7,6 +7,8 @@ const {
   sendDualEngineTradeAlert,
   sendRatio1x2Alert,
   dispatchIndividualTradeNotifications,
+  formatContractHtml,
+  buildSingleTradeHtml,
 } = require('./services/alertNotifier');
 
 async function testBackendEngine() {
@@ -50,6 +52,31 @@ async function testBackendEngine() {
   const rIndAfter = await dispatchIndividualTradeNotifications({ allTrades: [] }, {}, { nowOverride: mondayAfterClose });
   assert.strictEqual(rIndAfter.skipped, true);
   console.log('✓ Weekend, Holiday, Off-Hours & Live-Activation-Only Notification Gates verified!');
+
+  // 5. Test Spaced Bold Contract Formatting & Strategy #3 Multi-Leg Output
+  assert.strictEqual(formatContractHtml('NIFTY15DEC2626200CE'), 'Nifty <b>26200</b> CE (15 Dec)');
+  const jsb3Html = buildSingleTradeHtml({
+    strategyId: 3,
+    strategyName: 'JSB #3 Non-Directional 5-Strike Buffer',
+    executionMode: 'PAPER',
+    instrument: 'Nifty 26250 CE & Nifty 25650 PE',
+    side: 'SELL (4-Leg Non-Directional Iron Condor)',
+    entryPrice: 42.5,
+    stopLoss: '-Rs 6,000',
+    target: '+Rs 4,500',
+    riskRewardRatio: '1 : 0.75',
+    qty: 130,
+    entryTime: '2026-12-14 10:00:00 IST',
+    reason: 'Skip 5 ATM strikes',
+    legDetails: [
+      { order: 1, action: 'SELL', role: 'Short OTM Call', instrument: 'Nifty 26250 CE (15 Dec)', qty: 130, entryPrice: 25.4, currentPrice: 25.4 },
+      { order: 2, action: 'SELL', role: 'Short OTM Put', instrument: 'Nifty 25650 PE (15 Dec)', qty: 130, entryPrice: 23.1, currentPrice: 23.1 },
+    ],
+  }, false);
+  assert.ok(jsb3Html.includes('Nifty <b>26250</b> CE (15 Dec)'));
+  assert.ok(jsb3Html.includes('Nifty <b>25650</b> PE (15 Dec)'));
+  assert.ok(jsb3Html.includes('EXACT LEGS TO EXECUTE (2 LEGS)'));
+  console.log('✓ Spaced Bold Contract Formatting & Strategy #3 Leg Breakdown verified!');
 
   console.log('\n✅ ALL BACKEND TEST PASSING SUCCESSFULLY!');
 }

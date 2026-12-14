@@ -73,10 +73,16 @@ def _find_strike_by_prem(spot: float, dte_yr: float, atm_iv: float, dte_days: fl
     return best_k, best_px
 
 
+def fmt_nifty_contract(strike: int, opt_type: str, expiry: Optional[date] = None) -> str:
+    exp_txt = f" ({expiry.strftime('%d %b')})" if expiry else ""
+    return f"Nifty {int(strike)} {opt_type.upper()}{exp_txt}"
+
+
 def _make_quote_fn(snap: dict[str, Any], expiry: date, spot: float, vix: float, dte_days: float):
     angel = snap.get("angelClient")
     nse_ltps = snap.get("nseOptionLtps") or {}
     nse_by_exp = snap.get("nseOptionLtpsByExpiry") or {}
+    live_src = "LIVE_UPSTOX" if snap.get("feedSource") == "UPSTOX_API_V2_LIVE" else "LIVE_NSE_OPTION_CHAIN"
     dte_years = max(dte_days, 0.05) / 252.0
     atm_iv = max(vix / 100.0, 0.08)
 
@@ -88,9 +94,9 @@ def _make_quote_fn(snap: dict[str, Any], expiry: date, spot: float, vix: float, 
                 return float(px), "LIVE_ANGELONE"
         exp_key = (expiry.isoformat(), int(strike), opt_type)
         if exp_key in nse_by_exp:
-            return float(nse_by_exp[exp_key]), "LIVE_NSE_OPTION_CHAIN"
+            return float(nse_by_exp[exp_key]), live_src
         if (int(strike), opt_type) in nse_ltps:
-            return float(nse_ltps[(int(strike), opt_type)]), "LIVE_NSE_OPTION_CHAIN"
+            return float(nse_ltps[(int(strike), opt_type)]), live_src
         iv = _iv_with_skew(atm_iv, spot, strike, dte_days)
         px, _ = _bsm_price_and_delta(spot, strike, dte_years, iv, opt_type)
         return float(px), "BSM_FROM_LIVE_1M_SPOT_VIX"
@@ -138,12 +144,18 @@ def update_jsb1_for_tick(
             "strategyId": 1,
             "strategyName": "JSB #1 Monthly Option Hedging",
             "executionMode": "PAPER",
-            "instrument": f"NIFTY {sc_k}CE/{sp_k}PE IRON CONDOR ({monthly_exp})",
-            "side": "SELL",
+            "instrument": f"Nifty {sc_k} CE / Nifty {sp_k} PE Condor ({monthly_exp.strftime('%d %b')})",
+            "side": "SELL (4-Leg Iron Condor)",
             "qty": QTY,
             "entryTime": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
             "expiryDate": monthly_exp.isoformat(),
             "legs": {"scK": sc_k, "spK": sp_k, "wcK": wc_k, "wpK": wp_k, "sc0": sc0, "sp0": sp0, "wc0": wc0, "wp0": wp0},
+            "legDetails": [
+                {"order": 1, "action": "SELL", "role": "Short Call", "instrument": fmt_nifty_contract(sc_k, "CE", monthly_exp), "strike": sc_k, "optionType": "CE", "qty": QTY, "entryPrice": sc0, "currentPrice": sc0},
+                {"order": 2, "action": "SELL", "role": "Short Put", "instrument": fmt_nifty_contract(sp_k, "PE", monthly_exp), "strike": sp_k, "optionType": "PE", "qty": QTY, "entryPrice": sp0, "currentPrice": sp0},
+                {"order": 3, "action": "BUY", "role": "Call Hedge Wing", "instrument": fmt_nifty_contract(wc_k, "CE", monthly_exp), "strike": wc_k, "optionType": "CE", "qty": QTY, "entryPrice": wc0, "currentPrice": wc0},
+                {"order": 4, "action": "BUY", "role": "Put Hedge Wing", "instrument": fmt_nifty_contract(wp_k, "PE", monthly_exp), "strike": wp_k, "optionType": "PE", "qty": QTY, "entryPrice": wp0, "currentPrice": wp0},
+            ],
             "entryPrice": net_cr,
             "currentPrice": net_cr,
             "stopLoss": f"-Rs {sl_rs:,.0f} (-5% cap)",
@@ -151,7 +163,7 @@ def update_jsb1_for_tick(
             "targetRs": tp_rs,
             "stopLossRs": sl_rs,
             "riskRewardRatio": "1 : 2.40",
-            "reason": f"JSB Monthly Hedging: 12th-window @ 12PM, Sell ~Rs175 CE/PE ({sc_k}/{sp_k}) + ~Rs20 wings ({wc_k}/{wp_k})",
+            "reason": f"Monthly Hedged Condor: Sell {fmt_nifty_contract(sc_k, 'CE')} & {fmt_nifty_contract(sp_k, 'PE')}, hedge with {fmt_nifty_contract(wc_k, 'CE')} & {fmt_nifty_contract(wp_k, 'PE')}",
             "entryCharges": ent_chg,
             "charges": round(ent_chg * 2, 2),
             "unrealizedGrossPnl": 0.0,
@@ -167,6 +179,8 @@ def update_jsb1_for_tick(
         wc1, _ = quote_fn(int(lg["wcK"]), "CE")
         wp1, _ = quote_fn(int(lg["wpK"]), "PE")
         active["currentPrice"] = round((sc1 + sp1) - (wc1 + wp1), 2)
+        for ld, px in zip(active.get("legDetails", []), (sc1, sp1, wc1, wp1)):
+            ld["currentPrice"] = px
         gross = round(((lg["sc0"] - sc1) + (lg["sp0"] - sp1) + (wc1 - lg["wc0"]) + (wp1 - lg["wp0"])) * QTY, 2)
         ex_chg = round(
             estimate_2026_order_charges(sc1, QTY, "BUY")
@@ -236,12 +250,18 @@ def update_jsb2_for_tick(
                 "strategyId": 2,
                 "strategyName": "JSB #2 Weekly Expiry Hedging",
                 "executionMode": "PAPER",
-                "instrument": f"NIFTY {sc_k}CE/{sp_k}PE WK CONDOR ({weekly_exp})",
-                "side": "SELL",
+                "instrument": f"Nifty {sc_k} CE / Nifty {sp_k} PE Weekly Condor ({weekly_exp.strftime('%d %b')})",
+                "side": "SELL (4-Leg Weekly Condor)",
                 "qty": QTY,
                 "entryTime": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
                 "expiryDate": weekly_exp.isoformat(),
                 "legs": {"scK": sc_k, "spK": sp_k, "wcK": wc_k, "wpK": wp_k, "sc0": sc0, "sp0": sp0, "wc0": wc0, "wp0": wp0},
+                "legDetails": [
+                    {"order": 1, "action": "SELL", "role": "Short Call", "instrument": fmt_nifty_contract(sc_k, "CE", weekly_exp), "strike": sc_k, "optionType": "CE", "qty": QTY, "entryPrice": sc0, "currentPrice": sc0},
+                    {"order": 2, "action": "SELL", "role": "Short Put", "instrument": fmt_nifty_contract(sp_k, "PE", weekly_exp), "strike": sp_k, "optionType": "PE", "qty": QTY, "entryPrice": sp0, "currentPrice": sp0},
+                    {"order": 3, "action": "BUY", "role": "Call Hedge Wing", "instrument": fmt_nifty_contract(wc_k, "CE", weekly_exp), "strike": wc_k, "optionType": "CE", "qty": QTY, "entryPrice": wc0, "currentPrice": wc0},
+                    {"order": 4, "action": "BUY", "role": "Put Hedge Wing", "instrument": fmt_nifty_contract(wp_k, "PE", weekly_exp), "strike": wp_k, "optionType": "PE", "qty": QTY, "entryPrice": wp0, "currentPrice": wp0},
+                ],
                 "entryPrice": credit,
                 "currentPrice": credit,
                 "stopLoss": f"-Rs {sl_rs:,.0f} (-2.5% SL)",
@@ -249,7 +269,7 @@ def update_jsb2_for_tick(
                 "targetRs": tp_rs,
                 "stopLossRs": sl_rs,
                 "riskRewardRatio": "1 : 0.75 (70% WR)",
-                "reason": f"JSB Weekly Hedging: VRP {vrp:+.2f}% >= 0%, VIX {vix:.2f}% <= 25%, Wings +/-500pts",
+                "reason": f"Weekly Condor (VRP {vrp:+.2f}%, VIX {vix:.2f}%): Sell {fmt_nifty_contract(sc_k, 'CE')} & {fmt_nifty_contract(sp_k, 'PE')}, hedge +/-500pt wings",
                 "entryCharges": ent_chg,
                 "charges": round(ent_chg * 2, 2),
                 "unrealizedGrossPnl": 0.0,
@@ -265,6 +285,8 @@ def update_jsb2_for_tick(
         wc1, _ = quote_fn(int(lg["wcK"]), "CE")
         wp1, _ = quote_fn(int(lg["wpK"]), "PE")
         active["currentPrice"] = round((sc1 + sp1) - (wc1 + wp1), 2)
+        for ld, px in zip(active.get("legDetails", []), (sc1, sp1, wc1, wp1)):
+            ld["currentPrice"] = px
         gross = round(((lg["sc0"] - sc1) + (lg["sp0"] - sp1) + (wc1 - lg["wc0"]) + (wp1 - lg["wp0"])) * QTY, 2)
         ex_chg = round(
             estimate_2026_order_charges(sc1, QTY, "BUY")
@@ -343,11 +365,17 @@ def update_jsb3_for_tick(
                 "strategyId": 3,
                 "strategyName": "JSB #3 Non-Directional 5-Strike Buffer",
                 "executionMode": "PAPER",
-                "instrument": f"NIFTY INTRADAY {sc_k}CE/{sp_k}PE (+/-650W)",
-                "side": "SELL",
+                "instrument": f"Nifty {sc_k} CE & Nifty {sp_k} PE (Intraday Iron Condor {weekly_exp.strftime('%d %b')})",
+                "side": "SELL (4-Leg Non-Directional Iron Condor)",
                 "qty": QTY,
                 "entryTime": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
                 "legs": {"scK": sc_k, "spK": sp_k, "wcK": wc_k, "wpK": wp_k, "sc0": sc0, "sp0": sp0, "wc0": wc0, "wp0": wp0},
+                "legDetails": [
+                    {"order": 1, "action": "SELL", "role": "Short OTM Call (+300)", "instrument": fmt_nifty_contract(sc_k, "CE", weekly_exp), "strike": sc_k, "optionType": "CE", "qty": QTY, "entryPrice": sc0, "currentPrice": sc0},
+                    {"order": 2, "action": "SELL", "role": "Short OTM Put (-300)", "instrument": fmt_nifty_contract(sp_k, "PE", weekly_exp), "strike": sp_k, "optionType": "PE", "qty": QTY, "entryPrice": sp0, "currentPrice": sp0},
+                    {"order": 3, "action": "BUY", "role": "Call Hedge Wing (+650)", "instrument": fmt_nifty_contract(wc_k, "CE", weekly_exp), "strike": wc_k, "optionType": "CE", "qty": QTY, "entryPrice": wc0, "currentPrice": wc0},
+                    {"order": 4, "action": "BUY", "role": "Put Hedge Wing (-650)", "instrument": fmt_nifty_contract(wp_k, "PE", weekly_exp), "strike": wp_k, "optionType": "PE", "qty": QTY, "entryPrice": wp0, "currentPrice": wp0},
+                ],
                 "entryPrice": credit,
                 "currentPrice": credit,
                 "stopLoss": f"-Rs {sl_rs:,.0f} (-2% SL)",
@@ -355,7 +383,7 @@ def update_jsb3_for_tick(
                 "targetRs": tp_rs,
                 "stopLossRs": sl_rs,
                 "riskRewardRatio": "1 : 0.75 (74% WR)",
-                "reason": f"JSB Intraday Non-Dir: Post-10AM, skipped 5 ATM strikes -> Sold {sc_k}CE/{sp_k}PE + {wc_k}/{wp_k} wings",
+                "reason": f"Range-bound Intraday Theta (skip 5 ATM strikes): Profit if Nifty stays between {sp_k} and {sc_k} until 3:15 PM; {wc_k}/{wp_k} wings cap max loss.",
                 "entryCharges": ent_chg,
                 "charges": round(ent_chg * 2, 2),
                 "unrealizedGrossPnl": 0.0,
@@ -371,6 +399,8 @@ def update_jsb3_for_tick(
         wc1, _ = quote_fn(int(lg["wcK"]), "CE")
         wp1, _ = quote_fn(int(lg["wpK"]), "PE")
         active["currentPrice"] = round((sc1 + sp1) - (wc1 + wp1), 2)
+        for ld, px in zip(active.get("legDetails", []), (sc1, sp1, wc1, wp1)):
+            ld["currentPrice"] = px
         gross = round(((lg["sc0"] - sc1) + (lg["sp0"] - sp1) + (wc1 - lg["wc0"]) + (wp1 - lg["wp0"])) * QTY, 2)
         ex_chg = round(estimate_2026_order_charges(sc1, QTY, "BUY") + estimate_2026_order_charges(sp1, QTY, "BUY") + estimate_2026_order_charges(wc1, QTY, "SELL") + estimate_2026_order_charges(wp1, QTY, "SELL"), 2)
         tot_chg = round(float(active["entryCharges"]) + ex_chg, 2)
@@ -446,11 +476,15 @@ def update_jsb4_for_tick(
                 "strategyId": 4,
                 "strategyName": "JSB #4 Big Momentum P1/P2 Spread",
                 "executionMode": "PAPER",
-                "instrument": f"NIFTY {kb}/{ks} {direction} DEBIT SPREAD",
-                "side": "BUY",
+                "instrument": f"{fmt_nifty_contract(kb, direction, weekly_exp)} / {fmt_nifty_contract(ks, direction, weekly_exp)} Debit Spread",
+                "side": f"BUY ({'Bull Call' if direction == 'CE' else 'Bear Put'} Debit Spread)",
                 "qty": QTY,
                 "entryTime": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
                 "legs": {"dir": direction, "kb": kb, "ks": ks, "b0": b0, "s0": s0},
+                "legDetails": [
+                    {"order": 1, "action": "BUY", "role": "Main Directional Leg", "instrument": fmt_nifty_contract(kb, direction, weekly_exp), "strike": kb, "optionType": direction, "qty": QTY, "entryPrice": b0, "currentPrice": b0},
+                    {"order": 2, "action": "SELL", "role": "Hedge / Cost Reducer", "instrument": fmt_nifty_contract(ks, direction, weekly_exp), "strike": ks, "optionType": direction, "qty": QTY, "entryPrice": s0, "currentPrice": s0},
+                ],
                 "entryPrice": debit,
                 "currentPrice": debit,
                 "stopLoss": sl_spot,
@@ -470,6 +504,8 @@ def update_jsb4_for_tick(
         b1, _ = quote_fn(int(lg["kb"]), lg["dir"])
         s1, _ = quote_fn(int(lg["ks"]), lg["dir"])
         active["currentPrice"] = round(b1 - s1, 2)
+        for ld, px in zip(active.get("legDetails", []), (b1, s1)):
+            ld["currentPrice"] = px
         gross = round(((b1 - lg["b0"]) + (lg["s0"] - s1)) * QTY, 2)
         ex_chg = round(estimate_2026_order_charges(b1, QTY, "SELL") + estimate_2026_order_charges(s1, QTY, "BUY"), 2)
         tot_chg = round(float(active["entryCharges"]) + ex_chg, 2)
@@ -529,12 +565,16 @@ def update_jsb5_for_tick(
                 "strategyId": 5,
                 "strategyName": "JSB #5 Directional Trend Spread",
                 "executionMode": "PAPER",
-                "instrument": f"NIFTY {k_sell}/{k_buy} {opt} CREDIT SPREAD",
-                "side": "SELL",
+                "instrument": f"{fmt_nifty_contract(k_sell, opt, weekly_exp)} / {fmt_nifty_contract(k_buy, opt, weekly_exp)} Credit Spread",
+                "side": f"SELL ({'Bull Put' if opt == 'PE' else 'Bear Call'} Credit Spread)",
                 "qty": QTY,
                 "entryTime": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
                 "expiryDate": weekly_exp.isoformat(),
                 "legs": {"opt": opt, "ks": k_sell, "kb": k_buy, "s0": s0, "b0": b0},
+                "legDetails": [
+                    {"order": 1, "action": "SELL", "role": "Short Income Leg", "instrument": fmt_nifty_contract(k_sell, opt, weekly_exp), "strike": k_sell, "optionType": opt, "qty": QTY, "entryPrice": s0, "currentPrice": s0},
+                    {"order": 2, "action": "BUY", "role": "Hedge Protection Leg", "instrument": fmt_nifty_contract(k_buy, opt, weekly_exp), "strike": k_buy, "optionType": opt, "qty": QTY, "entryPrice": b0, "currentPrice": b0},
+                ],
                 "entryPrice": credit,
                 "currentPrice": credit,
                 "stopLoss": f"-Rs {sl_rs:,.0f} (1.5x credit)",
@@ -556,6 +596,8 @@ def update_jsb5_for_tick(
         s1, _ = quote_fn(int(lg["ks"]), lg["opt"])
         b1, _ = quote_fn(int(lg["kb"]), lg["opt"])
         active["currentPrice"] = round(s1 - b1, 2)
+        for ld, px in zip(active.get("legDetails", []), (s1, b1)):
+            ld["currentPrice"] = px
         gross = round(((lg["s0"] - s1) + (b1 - lg["b0"])) * QTY, 2)
         ex_chg = round(estimate_2026_order_charges(s1, QTY, "BUY") + estimate_2026_order_charges(b1, QTY, "SELL"), 2)
         tot_chg = round(float(active["entryCharges"]) + ex_chg, 2)

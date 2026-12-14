@@ -1,6 +1,7 @@
 """Angel One SmartAPI live market feed with graceful Yahoo Finance fallback."""
 
 from datetime import datetime, timedelta
+import json
 import os
 from typing import Any, Optional
 import zoneinfo
@@ -20,6 +21,97 @@ VIX_INDEX_SYMBOL = "INDIA VIX"
 VIX_INDEX_TOKEN = "99926017"
 
 _SCRIP_MASTER_CACHE: Optional[list[dict[str, Any]]] = None
+UPSTOX_TOKEN_FILE = os.path.join(os.path.dirname(__file__), "upstox_token.json")
+
+
+def get_upstox_access_token() -> str:
+    env_tok = os.getenv("UPSTOX_ACCESS_TOKEN", "").strip()
+    if env_tok:
+        return env_tok
+    if os.path.exists(UPSTOX_TOKEN_FILE):
+        try:
+            with open(UPSTOX_TOKEN_FILE, "r", encoding="utf-8") as f:
+                return str((json.load(f) or {}).get("accessToken", "")).strip()
+        except Exception:
+            pass
+    return ""
+
+
+def get_upstox_status() -> dict[str, Any]:
+    tok = get_upstox_access_token()
+    return {
+        "configured": bool(tok),
+        "tokenSource": "ENV" if os.getenv("UPSTOX_ACCESS_TOKEN", "").strip() else ("FILE" if tok else "NONE"),
+    }
+
+
+def fetch_upstox_live_data(access_token: str, target_expiries_iso: list[str]) -> dict[str, Any]:
+    """Fetch live NIFTY Spot, India VIX, and multi-expiry Option Chain LTPs via official Upstox API v2."""
+    out: dict[str, Any] = {"connected": False, "error": None, "spot": None, "vix": None, "nearest": {}, "byExpiry": {}, "expiries": []}
+    if not access_token:
+        return out
+    try:
+        import requests
+
+        headers = {"Accept": "application/json", "Authorization": f"Bearer {access_token}"}
+        # 1. Spot & India VIX LTP
+        r_ltp = requests.get(
+            "https://api.upstox.com/v2/market-quote/ltp",
+            params={"instrument_key": "NSE_INDEX|Nifty 50,NSE_INDEX|India VIX"},
+            headers=headers,
+            timeout=6,
+        )
+        if r_ltp.status_code == 401:
+            out["error"] = "Upstox token expired or invalid (401)"
+            return out
+        if r_ltp.ok:
+            data = (r_ltp.json() or {}).get("data") or {}
+            for k, v in data.items():
+                if "Nifty 50" in k and v.get("last_price"):
+                    out["spot"] = float(v["last_price"])
+                elif "India VIX" in k and v.get("last_price"):
+                    out["vix"] = float(v["last_price"])
+
+        # 2. Live Option Chain per expiry (YYYY-MM-DD)
+        nearest_map: dict[tuple[int, str], float] = {}
+        by_exp: dict[tuple[str, int, str], float] = {}
+        ok_exps: list[str] = []
+        for idx, exp_iso in enumerate(target_expiries_iso[:4]):
+            r_oc = requests.get(
+                "https://api.upstox.com/v2/option/chain",
+                params={"instrument_key": "NSE_INDEX|Nifty 50", "expiry_date": exp_iso},
+                headers=headers,
+                timeout=6,
+            )
+            if not r_oc.ok:
+                continue
+            rows = (r_oc.json() or {}).get("data") or []
+            if rows:
+                ok_exps.append(exp_iso)
+            for row in rows:
+                strike = int(row.get("strike_price") or 0)
+                if strike <= 0:
+                    continue
+                if out["spot"] is None and row.get("underlying_spot_price"):
+                    out["spot"] = float(row["underlying_spot_price"])
+                for key, opt_t in (("call_options", "CE"), ("put_options", "PE")):
+                    opt = row.get(key) or {}
+                    mdata = opt.get("market_data") or {}
+                    ltp = mdata.get("ltp")
+                    if ltp and float(ltp) > 0:
+                        px = float(ltp)
+                        by_exp[(exp_iso, strike, opt_t)] = px
+                        if idx == 0:
+                            nearest_map[(strike, opt_t)] = px
+
+        out["connected"] = bool(by_exp or out["spot"])
+        out["nearest"] = nearest_map
+        out["byExpiry"] = by_exp
+        out["expiries"] = ok_exps
+        return out
+    except Exception as exc:
+        out["error"] = str(exc)
+        return out
 
 
 def get_angelone_env_status() -> dict[str, Any]:
@@ -287,6 +379,19 @@ def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
     yf_spot, yf_spot_ts = _fetch_yf_live_price("^NSEI")
     yf_vix, yf_vix_ts = _fetch_yf_live_price("^INDIAVIX")
 
+    # Build candidate Tuesday/monthly expiries in YYYY-MM-DD for Upstox query
+    cand_exps: list[str] = []
+    cur_d = now_ist.date()
+    for w in range(5):
+        d_probe = cur_d + timedelta(days=w * 7)
+        days_ahead = (1 - d_probe.weekday()) % 7
+        tue = d_probe + timedelta(days=days_ahead)
+        if tue.isoformat() not in cand_exps:
+            cand_exps.append(tue.isoformat())
+
+    upstox_token = get_upstox_access_token()
+    upstox_res = fetch_upstox_live_data(upstox_token, cand_exps) if upstox_token else {"connected": False, "error": None}
+
     angel = AngelOneFeedClient()
     feed_source = "YAHOO_LIVE_INTRADAY"
     angel_error = None
@@ -294,7 +399,19 @@ def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
     live_vix: Optional[float] = None
     spot_ts: Optional[datetime] = yf_spot_ts
 
-    if get_angelone_env_status()["configured"]:
+    nse_option_ltps: dict[tuple[int, str], float] = {}
+    nse_option_by_exp: dict[tuple[str, int, str], float] = {}
+    nse_oc: dict[str, Any] = {"nearest": {}, "byExpiry": {}, "expiries": [], "spot": None, "timestamp": None}
+
+    if upstox_res.get("connected"):
+        live_spot = upstox_res.get("spot")
+        if upstox_res.get("vix"):
+            live_vix = upstox_res["vix"]
+        nse_option_ltps = upstox_res.get("nearest") or {}
+        nse_option_by_exp = upstox_res.get("byExpiry") or {}
+        feed_source = "UPSTOX_API_V2_LIVE"
+        spot_ts = now_ist
+    elif get_angelone_env_status()["configured"]:
         if angel.connect():
             ltp_pair = angel.fetch_live_spot_and_vix()
             if ltp_pair is not None:
@@ -325,16 +442,17 @@ def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
         elif not vix_d.empty:
             live_vix = float(vix_d["Close"].iloc[-1])
 
-    nse_oc = fetch_nse_option_chain_ltps() if not angel.connected else {"nearest": {}, "byExpiry": {}, "expiries": [], "spot": None, "timestamp": None}
-    nse_option_ltps = nse_oc.get("nearest") or {}
-    nse_option_by_exp = nse_oc.get("byExpiry") or {}
-    if not angel.connected and nse_oc.get("spot"):
-        live_spot = float(nse_oc["spot"])
-        if feed_source != "ANGELONE_SMARTAPI":
+    if not upstox_res.get("connected") and not angel.connected:
+        nse_oc = fetch_nse_option_chain_ltps()
+        nse_option_ltps = nse_oc.get("nearest") or {}
+        nse_option_by_exp = nse_oc.get("byExpiry") or {}
+        if nse_oc.get("spot"):
+            live_spot = float(nse_oc["spot"])
             feed_source = "NSE_LIVE_OPTION_CHAIN" if nse_option_ltps else feed_source
 
     return {
         "feedSource": feed_source,
+        "upstoxStatus": {**get_upstox_status(), "connected": bool(upstox_res.get("connected")), "error": upstox_res.get("error")},
         "angelOneStatus": {
             **get_angelone_env_status(),
             "connected": angel.connected,
@@ -343,7 +461,7 @@ def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
         "angelClient": angel if angel.connected else None,
         "nseOptionLtps": nse_option_ltps,
         "nseOptionLtpsByExpiry": nse_option_by_exp,
-        "nseExpiries": nse_oc.get("expiries") or [],
+        "nseExpiries": upstox_res.get("expiries") or nse_oc.get("expiries") or [],
         "nowIst": now_ist,
         "spotTimestamp": nse_oc.get("timestamp") or (spot_ts.strftime("%Y-%m-%d %H:%M:%S IST") if spot_ts else now_ist.strftime("%Y-%m-%d %H:%M:%S IST")),
         "spot": live_spot or 24500.0,
