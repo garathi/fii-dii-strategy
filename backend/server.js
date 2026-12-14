@@ -643,6 +643,9 @@ app.get('/api/portfolio-5/status', async (req, res) => {
     let data = readPortfolio5State();
     const isStale = !data || !fs.existsSync(portfolio5StatePath) || (Date.now() - fs.statSync(portfolio5StatePath).mtimeMs > 2 * 60 * 1000);
     if (isStale) {
+      if (isLiveNseMarketHours(new Date())) {
+        await runPythonScript('jsb_five_runners.py');
+      }
       await runPythonScript('five_strategy_portfolio.py');
       data = readPortfolio5State();
     }

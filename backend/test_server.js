@@ -75,7 +75,8 @@ async function testBackendEngine() {
   }, false);
   assert.ok(jsb3Html.includes('Nifty <b>26250</b> CE (15 Dec)'));
   assert.ok(jsb3Html.includes('Nifty <b>25650</b> PE (15 Dec)'));
-  assert.ok(jsb3Html.includes('EXACT LEGS TO EXECUTE (2 LEGS)'));
+  assert.ok(jsb3Html.includes('(2 LEGS'));
+  assert.ok(jsb3Html.includes('Strategy #3 — NEW TRADE'));
   console.log('✓ Spaced Bold Contract Formatting & Strategy #3 Leg Breakdown verified!');
 
   console.log('\n✅ ALL BACKEND TEST PASSING SUCCESSFULLY!');

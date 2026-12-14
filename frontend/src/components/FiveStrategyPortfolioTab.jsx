@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Award, Bell, RefreshCw, Shield, Layers, TrendingUp, AlertTriangle, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Award, Bell, RefreshCw, Shield, Layers, TrendingUp, AlertTriangle, CheckCircle, Activity } from 'lucide-react';
 import Loader from './Loader';
 
 function formatInr(val) {
@@ -11,29 +11,43 @@ function formatInr(val) {
 export default function FiveStrategyPortfolioTab() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
   const [selectedSid, setSelectedSid] = useState(1);
+  const userSelectedRef = useRef(false);
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState(null);
 
   const loadPortfolio = async (runFresh = false) => {
     setLoading(true);
+    setFetchError(null);
     try {
       const url = runFresh ? '/api/portfolio-5/run-now' : '/api/portfolio-5/status';
       const opts = runFresh
         ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notify: true }) }
         : {};
-      const res = await fetch(url, opts).then(r => r.json());
-      if (res.success && res.data) {
-        setData(res.data);
-        if (runFresh && res.tradeAlerts) {
-          setToast({
-            ok: true,
-            text: `Synced all 5 independent strategies. Individual trade alerts sent: ${res.tradeAlerts.count || 0}.`,
-          });
-        }
+      const httpRes = await fetch(url, opts);
+      if (!httpRes.ok) {
+        throw new Error(`Server returned HTTP ${httpRes.status} (Render may still be waking up)`);
+      }
+      const res = await httpRes.json();
+      if (!res.success || !res.data) {
+        throw new Error(res.error || 'No 5-strategy portfolio data returned yet.');
+      }
+      setData(res.data);
+      if (!userSelectedRef.current) {
+        const reps = res.data.strategyReports || [];
+        const activeRep = reps.find(r => (r.paperMetrics?.openPositionsCount || 0) > 0)
+          || reps.find(r => (r.tradeRegister || []).length > 0);
+        if (activeRep) setSelectedSid(activeRep.strategyId);
+      }
+      if (runFresh && res.tradeAlerts) {
+        setToast({
+          ok: true,
+          text: `Synced all 5 independent strategies. Individual trade alerts sent: ${res.tradeAlerts.count || 0}.`,
+        });
       }
     } catch (e) {
-      console.error(e);
+      setFetchError(e.message || 'Unable to load 5-strategy portfolio right now.');
     } finally {
       setLoading(false);
     }
@@ -62,16 +76,36 @@ export default function FiveStrategyPortfolioTab() {
 
   useEffect(() => {
     loadPortfolio(false);
+    const id = setInterval(() => loadPortfolio(false), 60000);
+    return () => clearInterval(id);
   }, []);
 
   if (loading && !data) {
     return <Loader message="Building 5-Strategy Trade Register & Monthly P&L Dashboard..." minHeight="420px" />;
   }
 
+  if (!data) {
+    return (
+      <div className="glass-panel" style={{ padding: '2rem', border: '1px solid rgba(248, 113, 113, 0.35)', textAlign: 'center', marginBottom: '2rem' }}>
+        <AlertTriangle size={28} style={{ color: '#f87171', margin: '0 auto 0.75rem' }} />
+        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff', marginBottom: '0.5rem' }}>
+          5-Strategy Portfolio Unavailable
+        </h3>
+        <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
+          {fetchError || 'Render backend may still be restarting. Please retry in a few seconds.'}
+        </p>
+        <button className="btn-primary" onClick={() => loadPortfolio(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+          <RefreshCw size={15} /> Retry Loading 5 Strategies
+        </button>
+      </div>
+    );
+  }
+
   const p = data?.periodPnl || {};
   const matrix = data?.monthlyMatrix || [];
   const tot = data?.monthlyTotals || {};
   const reports = data?.strategyReports || [];
+  const openTradesNow = (data?.allTrades || []).filter(t => t.status === 'OPEN');
   const ranking = data?.rankingAndDiagnostics || [];
   const rejected = data?.rejectedCandidates || {};
   const disc = data?.disclosures || {};
@@ -147,6 +181,52 @@ export default function FiveStrategyPortfolioTab() {
           </div>
         </div>
       </div>
+
+      {/* Live Active Open Trades Across All 5 Strategies */}
+      {openTradesNow.length > 0 && (
+        <div className="glass-panel" style={{ padding: '1.35rem', border: '1px solid rgba(56,189,248,0.45)', background: 'rgba(14,116,144,0.12)' }}>
+          <h3 style={{ fontSize: '1.02rem', fontWeight: 800, color: '#38bdf8', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <Activity size={18} /> Active Live Positions Right Now ({openTradesNow.length})
+          </h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+            {openTradesNow.map(t => (
+              <div key={t.tradeId} style={{ padding: '1rem', borderRadius: '10px', background: 'rgba(0,0,0,0.28)', border: '1px solid rgba(56,189,248,0.25)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem' }}>
+                  <div>
+                    <span className="badge badge-bullish" style={{ marginRight: '0.5rem' }}>S{t.strategyId} OPEN</span>
+                    <strong style={{ color: '#fff', fontSize: '0.95rem' }}>{t.strategyName}</strong>
+                    <span style={{ marginLeft: '0.6rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>Entered {t.entryTime}</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <span className="mono" style={{ fontWeight: 800, color: Number(t.unrealizedNetPnl) >= 0 ? '#34d399' : '#fbbf24' }}>
+                      Net MTM: {formatInr(t.unrealizedNetPnl)}
+                    </span>
+                    <button
+                      className="btn-secondary"
+                      onClick={() => { userSelectedRef.current = true; setSelectedSid(t.strategyId); }}
+                      style={{ padding: '0.28rem 0.65rem', fontSize: '0.74rem' }}
+                    >
+                      View S{t.strategyId} Register
+                    </button>
+                  </div>
+                </div>
+                {Array.isArray(t.legDetails) && t.legDetails.length > 0 && (
+                  <div style={{ marginTop: '0.55rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.35rem', fontSize: '0.78rem', color: '#e2e8f0' }}>
+                    {t.legDetails.map((ld, i) => (
+                      <div key={i}>
+                        <strong style={{ color: ld.action === 'SELL' ? '#f472b6' : '#38bdf8' }}>{ld.action}</strong> {ld.instrument} × {ld.qty} @ ₹{ld.entryPrice} → Live ₹{ld.currentPrice}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div style={{ marginTop: '0.45rem', fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
+                  Net Entry ₹{t.entryPrice} → Current ₹{t.currentPrice} • SL: {String(t.stopLoss)} • Target: {String(t.target)} • Charges: ₹{t.charges}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Consolidated Monthly Comparison Matrix */}
       <div className="glass-panel" style={{ padding: '1.5rem' }}>
@@ -244,16 +324,30 @@ export default function FiveStrategyPortfolioTab() {
             <TrendingUp size={18} style={{ color: '#34d399' }} /> Individual Strategy Report &amp; Live Trade Register
           </h3>
           <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-            {reports.map(r => (
-              <button
-                key={r.strategyId}
-                className={`btn-secondary ${selectedSid === r.strategyId ? 'btn-primary' : ''}`}
-                onClick={() => setSelectedSid(r.strategyId)}
-                style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem' }}
-              >
-                S{r.strategyId}: {r.name.split(' ')[0]} {r.name.split(' ')[1]}
-              </button>
-            ))}
+            {reports.map(r => {
+              const openCnt = r.paperMetrics?.openPositionsCount || 0;
+              const totCnt = (r.tradeRegister || []).length;
+              return (
+                <button
+                  key={r.strategyId}
+                  className={`btn-secondary ${selectedSid === r.strategyId ? 'btn-primary' : ''}`}
+                  onClick={() => { userSelectedRef.current = true; setSelectedSid(r.strategyId); }}
+                  style={{ padding: '0.35rem 0.7rem', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                >
+                  <span>S{r.strategyId}: {r.name.split(' ')[0]} {r.name.split(' ')[1]}</span>
+                  {openCnt > 0 && (
+                    <span style={{ padding: '0.08rem 0.4rem', borderRadius: '999px', fontSize: '0.68rem', fontWeight: 800, background: 'rgba(16,185,129,0.28)', color: '#6ee7b7' }}>
+                      {openCnt} OPEN
+                    </span>
+                  )}
+                  {openCnt === 0 && totCnt > 0 && (
+                    <span style={{ padding: '0.08rem 0.38rem', borderRadius: '999px', fontSize: '0.68rem', background: 'rgba(148,163,184,0.22)', color: '#cbd5e1' }}>
+                      {totCnt}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 

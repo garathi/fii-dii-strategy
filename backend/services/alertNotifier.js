@@ -231,57 +231,42 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
     return { sent: false, skipped: true, reason: 'No live Dual-Engine activation or exit signal' };
   }
 
-  let header = '📊 <b>NIFTY DUAL-ENGINE TRADE STATUS (AS OF NOW)</b>';
+  let header = '📊 <b>NIFTY DUAL-ENGINE</b>';
   if (hasExits && !forceAsOfNow) {
-    header = '🚨 <b>NIFTY DUAL-ENGINE EXIT TRIGGERED</b>';
+    header = '🚨 <b>NIFTY DUAL-ENGINE — EXIT</b>';
   } else if ((weeklyActivated || orbActivated) && !forceAsOfNow) {
-    header = '🚀 <b>NIFTY DUAL-ENGINE ENTRY SIGNAL TRIGGERED</b>';
+    header = '🚀 <b>NIFTY DUAL-ENGINE — ENTRY</b>';
   }
 
   const exitLines = exitEvents.map(ev =>
-    `  • <b>${escapeHtml(ev.reason)}</b> | ${formatContractHtml(ev.symbol)} (${ev.qty} qty)\n` +
-    `    Entry ₹${ev.entryPrice} → Exit ₹${ev.exitPrice} | Gross: ₹${ev.grossPnl} | Charges: ₹${ev.charges} | <b>Net: ₹${ev.netPnl}</b>`
+    `• <b>${escapeHtml(ev.reason)}</b>: ${formatContractHtml(ev.symbol)} × ${ev.qty}\n` +
+    `  ₹${ev.entryPrice} → ₹${ev.exitPrice} | Chg ₹${ev.charges} | <b>Net: ₹${ev.netPnl}</b>`
   ).join('\n');
 
   const legLines = (wk.legs || [])
-    .map(l => `  ${l.order}. <b>${escapeHtml(l.action)}</b> ${formatContractHtml(l.symbol)} x${l.qty} @ ₹${l.ltp}${l.slPrice ? ` (SL ₹${l.slPrice})` : ''}`)
+    .map(l => `• <b>${escapeHtml(l.action)}</b> ${formatContractHtml(l.symbol)} × ${l.qty} @ ₹${l.ltp}${l.slPrice ? ` (SL ₹${l.slPrice})` : ''}`)
     .join('\n');
 
+  const wkSection = activeWk || wk.vrpQualified
+    ? `🛡 <b>Weekly VRP (${escapeHtml(wk.status)}):</b> Net Credit ${wk.netCreditPts} pts\n${legLines}\n<i>Exit: ${escapeHtml(wk.exitGuidance || '')}</i>`
+    : `🛡 <b>Weekly VRP:</b> ${escapeHtml(wk.status)} (VRP ${mkt.vrp}%)`;
+
   const orbLine = orb.direction
-    ? `🎯 <b>SIGNAL:</b> BUY ${formatContractHtml(orb.symbol)} x${orb.qty} @ ₹${orb.ltp}\n` +
-      `   Entry Spot: ${orb.entrySpot} | SL Spot: ${orb.slSpot} | 1R Trail: ${orb.trailTriggerSpot}`
-    : `👀 <b>Status:</b> ${escapeHtml(orb.status)}\n` +
-      (orb.symbol ? `   Candidate Strikes: ${formatContractHtml(orb.symbol)}` : '');
+    ? `⚡ <b>15m ORB SIGNAL:</b> BUY ${formatContractHtml(orb.symbol)} × ${orb.qty} @ ₹${orb.ltp}\n` +
+      `  Spot ${orb.entrySpot} | SL ${orb.slSpot} | Trail ${orb.trailTriggerSpot}`
+    : `⚡ <b>15m ORB:</b> ${escapeHtml(orb.status)} (Range ${orb.orLow ?? 'N/A'}–${orb.orHigh ?? 'N/A'})`;
 
   const openPnlLines = [];
-  if (activeWk) {
-    openPnlLines.push(`  • Weekly Strangle Open P&amp;L: <b>₹${activeWk.totalPnl}</b> (Exp: ${escapeHtml(activeWk.expiryDate)})`);
-  }
-  if (activeOrb && activeOrb.status === 'OPEN') {
-    openPnlLines.push(`  • 15m ORB Open P&amp;L: <b>₹${activeOrb.unrealizedPnl}</b> (${formatContractHtml(activeOrb.symbol)} @ ₹${activeOrb.currentLtp})`);
-  }
+  if (activeWk) openPnlLines.push(`Weekly Open: <b>₹${activeWk.totalPnl}</b>`);
+  if (activeOrb && activeOrb.status === 'OPEN') openPnlLines.push(`ORB Open: <b>₹${activeOrb.unrealizedPnl}</b>`);
 
   const msgHtml =
-    `${header}\n\n` +
-    `<b>Session:</b> ${escapeHtml(dualData.sessionDate)} | <b>Feed:</b> <code>${escapeHtml(dualData.feedSource)}</code> (${escapeHtml(dualData.optionPriceSource)})\n` +
-    `<b>Spot Time:</b> ${escapeHtml(dualData.spotTimestamp || dualData.updatedAt)}\n` +
-    `<b>NIFTY Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>RV20:</b> ${mkt.rv20}% | <b>VRP:</b> ${mkt.vrp}%\n` +
-    `<b>Next Expiry:</b> ${escapeHtml(mkt.nextExpiry)}${mkt.isExpiryDay ? ' (EXPIRY DAY)' : ''}\n\n` +
-    (hasExits ? `🔴 <b>EXIT ACTIONS EXECUTED</b>\n${exitLines}\n\n` : '') +
-    `🛡 <b>ENGINE A — Weekly VRP Strangle</b>\n` +
-    `<b>Status:</b> ${escapeHtml(wk.status)}\n` +
-    `<b>Lots:</b> ${wk.lots} (${dualData.corePortfolio?.lotSize || 65}/lot) | <b>Est. Net Credit:</b> ${wk.netCreditPts} pts\n` +
-    `${legLines}\n` +
-    `📌 <b>When to Exit (Weekly):</b> ${escapeHtml(wk.exitGuidance || '')}\n\n` +
-    `⚡ <b>ENGINE B — 15m ORB Option Buying</b>\n` +
-    `<b>15m Range:</b> ${orb.orLow ?? 'N/A'} – ${orb.orHigh ?? 'N/A'} (${orb.orRange ?? 0} pts)\n` +
-    `${orbLine}\n` +
-    `📌 <b>When to Exit (ORB):</b> ${escapeHtml(orb.exitGuidance || '')}\n\n` +
-    `💰 <b>PROFIT &amp; LOSS LEDGER</b>\n` +
-    (openPnlLines.length ? `${openPnlLines.join('\n')}\n` : '  • No live open positions right now\n') +
-    `  • Realized Net P&amp;L: <b>₹${pnl.netRealizedPnl ?? 0}</b> (${pnl.totalClosedTrades ?? 0} trades, Win Rate ${pnl.winRatePct ?? 0}%)\n` +
-    `  • Open MTM P&amp;L: <b>₹${pnl.openUnrealizedPnl ?? 0}</b> | <b>Total Net P&amp;L: ₹${pnl.totalNetPnl ?? 0} (${pnl.roiPct ?? 0}%)</b>\n\n` +
-    `<i>Updated: ${escapeHtml(dualData.updatedAt)}</i>`;
+    `${header}\n` +
+    `<b>Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>VRP:</b> ${mkt.vrp}% | <code>${escapeHtml(dualData.optionPriceSource)}</code>\n` +
+    (hasExits ? `\n🔴 <b>Exits:</b>\n${exitLines}\n` : '') +
+    `\n${wkSection}\n\n${orbLine}\n\n` +
+    `💰 <b>P&amp;L:</b> ${openPnlLines.length ? openPnlLines.join(' | ') + ' | ' : ''}Realized: <b>₹${pnl.netRealizedPnl ?? 0}</b> | Net: <b>₹${pnl.totalNetPnl ?? 0}</b>\n` +
+    `<i>${escapeHtml(dualData.spotTimestamp || dualData.updatedAt)}</i>`;
 
   const plainMsg = msgHtml.replace(/<[^>]+>/g, '');
 
@@ -571,44 +556,34 @@ async function sendRatio1x2Alert(ratioData, settings = {}, options = {}) {
     return { sent: false, skipped: true, reason: '1:2 Ratio not activated or status unchanged' };
   }
 
-  let header = '🛡 <b>[1:2 RATIO SPREAD] DAILY DEPLOYMENT &amp; P&amp;L</b>';
+  let header = '🛡 <b>1:2 NIFTY RATIO</b>';
   if (hasExits) {
-    header = '🚨 <b>[1:2 RATIO SPREAD] EXIT TRIGGERED + EXACT P&amp;L</b>';
+    header = '🚨 <b>1:2 NIFTY RATIO — CLOSED</b>';
   } else if (pos.status === 'ACTIVE_DEPLOYED' && statusChanged && !forceAsOfNow) {
-    header = '🚀 <b>[1:2 RATIO SPREAD] DEPLOYED AT LIVE RATE</b>';
+    header = '🚀 <b>1:2 NIFTY RATIO — DEPLOYED</b>';
   }
 
   const exitLines = exitEvents.map(ev =>
-    `  • <b>${escapeHtml(ev.exitReason)}</b> | Spot ₹${ev.entrySpotPrice} → ₹${ev.exitSpotPrice}\n` +
-    `    Gross: ₹${ev.grossPnl} | Charges: ₹${ev.charges} | <b>Net P&amp;L: ₹${ev.netPnl}</b>`
+    `• <b>${escapeHtml(ev.exitReason)}</b> | Spot ₹${ev.entrySpotPrice} → ₹${ev.exitSpotPrice}\n` +
+    `  Charges: ₹${ev.charges} | <b>Net P&amp;L: ₹${ev.netPnl}</b>`
   ).join('\n');
 
   const legLines = (pos.legs || []).map(l => {
     const absQty = Math.abs(Number(l.qty || 0));
-    const entryTxt = l.entryLtp != null ? `Deploy ₹${l.entryLtp}` : 'Deploy Pending';
-    const deltaTxt = l.entryLtp != null
-      ? ` (Δ ${l.variancePerUnit >= 0 ? '+' : ''}₹${l.variancePerUnit} | MTM <b>₹${l.legM2m}</b>)`
-      : ' (Preview LTP — rate locks at deploy)';
-    return `  • <b>${escapeHtml(l.action)}</b> ${formatContractHtml(l.symbol)} × ${absQty} Qty | ${entryTxt} → Live ₹${l.currentLtp}${deltaTxt}`;
+    const px = l.entryLtp != null ? `₹${l.entryLtp} → ₹${l.currentLtp}` : `Live ₹${l.currentLtp}`;
+    const mtm = l.entryLtp != null ? ` (MTM <b>₹${l.legM2m}</b>)` : '';
+    return `• <b>${escapeHtml(l.action)}</b> ${formatContractHtml(l.symbol)} × ${absQty} | ${px}${mtm}`;
   }).join('\n');
 
   const msgHtml =
-    `${header}\n\n` +
-    `<b>Status:</b> <code>${escapeHtml(pos.status)}</code>\n` +
-    `<b>Deploy Schedule:</b> ${escapeHtml(pos.deploymentDate)}\n` +
-    (pos.deployedAtIst ? `<b>Deployed At:</b> ${escapeHtml(pos.deployedAtIst)} (Spot ₹${pos.entrySpotPrice})\n` : '') +
-    `<b>Size:</b> ${pos.totalLots || 6} Total Lots (${pos.buyLots || 2} Buy + ${pos.sellLots || 4} Sell = ${pos.totalTradedQty || 390} Qty) | <b>Est. Margin:</b> ₹${Number(pos.marginRequired || 0).toLocaleString('en-IN')}\n` +
-    `<b>Live NIFTY Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>Expiry:</b> ${escapeHtml(pos.expiryDate)}\n` +
-    `<b>Spot Time:</b> ${escapeHtml(ratioData.spotTimestamp || ratioData.updatedAt)} | <b>Feed:</b> <code>${escapeHtml(ratioData.optionPriceSource)}</code>\n\n` +
-    (hasExits ? `🔴 <b>CLOSED TRADE SUMMARY</b>\n${exitLines}\n\n` : '') +
-    `📊 <b>OPTION LEGS (DEPLOY RATE vs CURRENT LIVE RATE)</b>\n` +
+    `${header} [<code>${escapeHtml(pos.status)}</code>]\n` +
+    `<b>NIFTY:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>Exp:</b> ${escapeHtml(pos.expiryDate)} | <code>${escapeHtml(ratioData.optionPriceSource)}</code>\n` +
+    (hasExits ? `\n🔴 <b>Exit:</b>\n${exitLines}\n` : '') +
+    `\n<b>Legs (${pos.buyLots || 2}B + ${pos.sellLots || 4}S • Margin ₹${Number(pos.marginRequired || 0).toLocaleString('en-IN')}):</b>\n` +
     `${legLines}\n\n` +
-    `💰 <b>EXACT PROFIT &amp; LOSS (AFTER 2026 CHARGES)</b>\n` +
-    `  • Open Gross MTM: <b>₹${pnl.openGrossPnl ?? 0}</b> | Est. Charges: <b>₹${pnl.openEstimatedCharges ?? 0}</b> | <b>Open Net: ₹${pnl.openNetPnl ?? 0}</b>\n` +
-    `  • Realized Net: <b>₹${pnl.realizedNetPnl ?? 0}</b> (${pnl.totalClosedTrades ?? 0} closed, Win Rate ${pnl.winRatePct ?? 0}%)\n` +
-    `  • <b>Total Net P&amp;L: ₹${pnl.totalNetPnl ?? 0}</b> (ROI on Margin: ${pnl.roiOnMarginPct ?? 0}%)\n\n` +
-    `📌 <i>${escapeHtml(pos.squareOffNotes || '')}</i>\n` +
-    `<i>Updated: ${escapeHtml(ratioData.updatedAt)}</i>`;
+    `💰 <b>Open Net: ₹${pnl.openNetPnl ?? 0}</b> (MTM ₹${pnl.openGrossPnl ?? 0} - Chg ₹${pnl.openEstimatedCharges ?? 0})\n` +
+    `🎯 Target: +₹${Number(pos.targetPnl || 0).toLocaleString('en-IN')} | SL: -₹${Number(pos.maxRiskRs || 0).toLocaleString('en-IN')}\n` +
+    `<i>${escapeHtml(ratioData.spotTimestamp || ratioData.updatedAt)}</i>`;
 
   const res = await _dispatchNotification(settings, '1:2 Ratio Daily Report', msgHtml, hasExits ? 15158332 : 3447003);
   const sent = Boolean(res.telegramSent || res.discordSent);
@@ -634,39 +609,42 @@ function saveFiveAlertState(st) {
   fs.writeFileSync(FIVE_ALERT_STATE_FILE, JSON.stringify(st, null, 2));
 }
 
+function _formatCompactLeg(ld, isExit) {
+  const pxTxt = isExit
+    ? `₹${ld.entryPrice} → ₹${ld.currentPrice}`
+    : `@ ₹${ld.entryPrice}` + (ld.currentPrice != null && ld.currentPrice !== ld.entryPrice ? ` (Live ₹${ld.currentPrice})` : '');
+  return `• <b>${escapeHtml(ld.action)}</b> ${formatContractHtml(ld.instrument)} × ${ld.qty} ${pxTxt}`;
+}
+
 function buildSingleTradeHtml(trade, isExit = false) {
-  const badge = isExit ? '🏁 <b>TRADE CLOSED</b>' : '📣 <b>NEW TRADE SIGNAL</b>';
   const mode = escapeHtml(trade.executionMode || 'PAPER');
-  const stratLabel = `Strategy #${trade.strategyId} — ${escapeHtml(trade.strategyName)}`;
-  const legRows = Array.isArray(trade.legDetails) && trade.legDetails.length > 0
-    ? `\n\n📋 <b>EXACT LEGS TO EXECUTE (${trade.legDetails.length} LEGS):</b>\n` +
-      trade.legDetails.map(ld => {
-        const pxTxt = isExit
-          ? `Entry ₹${ld.entryPrice} → Exit ₹${ld.currentPrice}`
-          : `@ ₹${ld.entryPrice}` + (ld.currentPrice != null && ld.currentPrice !== ld.entryPrice ? ` (Live ₹${ld.currentPrice})` : '');
-        return `  ${ld.order}. <b>${escapeHtml(ld.action)}</b> ${formatContractHtml(ld.instrument)} × ${ld.qty} Qty ${pxTxt} <i>[${escapeHtml(ld.role)}]</i>`;
-      }).join('\n')
-    : '';
-  const pnlBlock = isExit
-    ? `\n<b>Exit Price:</b> ₹${trade.exitPrice} | <b>Exit Time:</b> ${escapeHtml(trade.exitTime)}` +
-      `\n<b>Exit Reason:</b> ${escapeHtml(trade.exitReason)}` +
-      `\n<b>Gross P&amp;L:</b> ₹${trade.grossPnl} | <b>Charges:</b> ₹${trade.charges} | <b>Net P&amp;L: ₹${trade.netPnl}</b>`
-    : `\n<b>Status:</b> OPEN (Unrealized MTM only — not counted in realized P&amp;L)`;
+  const title = isExit
+    ? `🏁 <b>Strategy #${trade.strategyId} — CLOSED</b> [${mode}]`
+    : `📣 <b>Strategy #${trade.strategyId} — NEW TRADE</b> [${mode}]`;
+  const hasLegs = Array.isArray(trade.legDetails) && trade.legDetails.length > 0;
+  const legRows = hasLegs
+    ? `\n\n<b>Legs (${trade.legDetails.length} LEGS • ${trade.qty} Qty):</b>\n` +
+      trade.legDetails.map(ld => _formatCompactLeg(ld, isExit)).join('\n')
+    : `\n• <b>${escapeHtml(trade.side)}</b> ${formatContractHtml(trade.instrument)} × ${trade.qty} @ ₹${trade.entryPrice}`;
+
+  if (isExit) {
+    return (
+      `${title}\n` +
+      `<b>${escapeHtml(trade.strategyName)}</b>` +
+      `${legRows}\n\n` +
+      `• Net Price: ₹${trade.entryPrice} → ₹${trade.exitPrice} (${escapeHtml(trade.exitReason)})\n` +
+      `• Charges: ₹${trade.charges} | <b>Net P&amp;L: ₹${trade.netPnl}</b>\n` +
+      `<i>Closed: ${escapeHtml(trade.exitTime)}</i>`
+    );
+  }
 
   return (
-    `${badge} [<code>${mode}</code>]\n\n` +
-    `<b>Strategy:</b> ${stratLabel}\n` +
-    `<b>Instrument:</b> ${formatContractHtml(trade.instrument)}\n` +
-    `<b>Signal:</b> <b>${escapeHtml(trade.side)}</b>\n` +
-    `<b>Entry Price (Net):</b> ₹${trade.entryPrice}\n` +
-    `<b>Stop-Loss:</b> ${escapeHtml(trade.stopLoss)}\n` +
-    `<b>Target Price:</b> ${escapeHtml(trade.target)}\n` +
-    `<b>Risk : Reward:</b> ${escapeHtml(trade.riskRewardRatio)}\n` +
-    `<b>Quantity:</b> ${trade.qty} Qty/leg\n` +
-    `<b>Date &amp; Time:</b> ${escapeHtml(trade.entryTime)}\n` +
-    `<b>Reason:</b> ${formatContractHtml(trade.reason)}` +
-    `${legRows}\n` +
-    `${pnlBlock}`
+    `${title}\n` +
+    `<b>${escapeHtml(trade.strategyName)}</b>` +
+    `${legRows}\n\n` +
+    `• <b>Net Price:</b> ₹${trade.entryPrice} | <b>SL:</b> ${escapeHtml(trade.stopLoss)} | <b>Target:</b> ${escapeHtml(trade.target)}\n` +
+    `• <b>Time:</b> ${escapeHtml(trade.entryTime)}\n` +
+    `• <b>Why:</b> ${formatContractHtml(trade.reason)}`
   );
 }
 
@@ -720,25 +698,17 @@ async function sendMonthlyPortfolioReportAlert(portfolioReport, settings = {}) {
   const monthLabel = portfolioReport.disclosures?.monthLabel || 'Current Month';
 
   const rows = matrix.map(m =>
-    `  • <b>S${m.strategyId} ${escapeHtml(m.name)}</b>: ${m.totalTrades}T (${m.winningTrades}W/${m.losingTrades}L, WR ${m.winRatePct}%) | Chg ₹${m.charges} | <b>Net ₹${m.netPnl}</b>`
+    `• <b>S${m.strategyId}</b>: ${m.totalTrades}T (${m.winRatePct}% WR) | <b>Net ₹${m.netPnl}</b>`
   ).join('\n');
 
-  const ranks = (portfolioReport.rankingAndDiagnostics || []).map((r, i) =>
-    `  ${i + 1}. <b>S${r.strategyId} ${escapeHtml(r.name)}</b> — Score ${r.riskAdjustedScore} (${escapeHtml(r.rankingBasis)})`
-  ).join('\n');
-
+  const topRank = (portfolioReport.rankingAndDiagnostics || [])[0];
   const html =
-    `📊 <b>[CONSOLIDATED 5-STRATEGY P&amp;L REPORT — ${escapeHtml(monthLabel)}]</b> [<code>PAPER</code>]\n\n` +
-    `📅 <b>Realized P&amp;L (Closed Trades Only, Net of 2026 Charges):</b>\n` +
-    `  • Daily: <b>₹${p.daily?.netPnl ?? 0}</b> (${p.daily?.trades ?? 0} trades)\n` +
-    `  • Weekly: <b>₹${p.weekly?.netPnl ?? 0}</b> (${p.weekly?.trades ?? 0} trades)\n` +
-    `  • Monthly: <b>₹${p.monthly?.netPnl ?? 0}</b> (${p.monthly?.trades ?? 0} trades)\n` +
-    `  • YTD: <b>₹${p.ytd?.netPnl ?? 0}</b> (${p.ytd?.trades ?? 0} trades)\n` +
-    `  • Open Unrealized MTM (Separate): <b>₹${p.openUnrealizedMtm ?? 0}</b> (${p.openPositionsCount ?? 0} open)\n\n` +
-    `📈 <b>Strategy Breakdown (${escapeHtml(monthLabel)}):</b>\n${rows}\n` +
-    `  • <b>TOTAL:</b> ${tot.totalTrades ?? 0}T (${tot.winningTrades ?? 0}W/${tot.losingTrades ?? 0}L, WR ${tot.winRatePct ?? 0}%) | Chg ₹${tot.charges ?? 0} | <b>Net ₹${tot.netPnl ?? 0}</b>\n\n` +
-    `🏆 <b>Risk-Adjusted Ranking:</b>\n${ranks}\n\n` +
-    `<i>Updated: ${escapeHtml(portfolioReport.updatedAt)}</i>`;
+    `📊 <b>5-STRATEGY P&amp;L (${escapeHtml(monthLabel)})</b> [PAPER]\n\n` +
+    `<b>Realized:</b> Daily <b>₹${p.daily?.netPnl ?? 0}</b> | Weekly <b>₹${p.weekly?.netPnl ?? 0}</b> | Monthly <b>₹${p.monthly?.netPnl ?? 0}</b>\n` +
+    `<b>Open MTM:</b> <b>₹${p.openUnrealizedMtm ?? 0}</b> (${p.openPositionsCount ?? 0} open)\n\n` +
+    `<b>Strategies (${tot.totalTrades ?? 0} closed • Net ₹${tot.netPnl ?? 0}):</b>\n${rows}\n` +
+    (topRank ? `\n🏆 <b>Top Ranked:</b> S${topRank.strategyId} ${escapeHtml(topRank.name)}\n` : '\n') +
+    `<i>${escapeHtml(portfolioReport.updatedAt)}</i>`;
 
   const r = await _dispatchNotification(settings, '5-Strategy Monthly P&L Report', html, 3447003);
   return { sent: Boolean(r.telegramSent || r.discordSent), ...r };
