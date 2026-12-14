@@ -76,6 +76,7 @@ def _find_strike_by_prem(spot: float, dte_yr: float, atm_iv: float, dte_days: fl
 def _make_quote_fn(snap: dict[str, Any], expiry: date, spot: float, vix: float, dte_days: float):
     angel = snap.get("angelClient")
     nse_ltps = snap.get("nseOptionLtps") or {}
+    nse_by_exp = snap.get("nseOptionLtpsByExpiry") or {}
     dte_years = max(dte_days, 0.05) / 252.0
     atm_iv = max(vix / 100.0, 0.08)
 
@@ -85,8 +86,11 @@ def _make_quote_fn(snap: dict[str, Any], expiry: date, spot: float, vix: float, 
             px = angel.fetch_option_ltp(sym)
             if px is not None:
                 return float(px), "LIVE_ANGELONE"
-        if (strike, opt_type) in nse_ltps:
-            return float(nse_ltps[(strike, opt_type)]), "LIVE_NSE_OPTION_CHAIN"
+        exp_key = (expiry.isoformat(), int(strike), opt_type)
+        if exp_key in nse_by_exp:
+            return float(nse_by_exp[exp_key]), "LIVE_NSE_OPTION_CHAIN"
+        if (int(strike), opt_type) in nse_ltps:
+            return float(nse_ltps[(int(strike), opt_type)]), "LIVE_NSE_OPTION_CHAIN"
         iv = _iv_with_skew(atm_iv, spot, strike, dte_days)
         px, _ = _bsm_price_and_delta(spot, strike, dte_years, iv, opt_type)
         return float(px), "BSM_FROM_LIVE_1M_SPOT_VIX"

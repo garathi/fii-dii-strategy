@@ -289,6 +289,7 @@ def evaluate_ratio_1x2(
     spot_timestamp: str = snap.get("spotTimestamp") or now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
     angel = snap.get("angelClient")
     nse_option_ltps: dict[tuple[int, str], float] = snap.get("nseOptionLtps") or {}
+    nse_option_by_exp: dict[tuple[str, int, str], float] = snap.get("nseOptionLtpsByExpiry") or {}
 
     schedule = get_deployment_schedule(now_ist)
     deploy_date = date.fromisoformat(schedule["deploymentDate"])
@@ -310,8 +311,11 @@ def evaluate_ratio_1x2(
             live_px = angel.fetch_option_ltp(sym)
             if live_px is not None:
                 return live_px, "LIVE_ANGELONE"
-        if (strike, opt_type) in nse_option_ltps:
-            return nse_option_ltps[(strike, opt_type)], "LIVE_NSE_OPTION_CHAIN"
+        exp_key = (expiry.isoformat(), int(strike), opt_type)
+        if exp_key in nse_option_by_exp:
+            return nse_option_by_exp[exp_key], "LIVE_NSE_OPTION_CHAIN"
+        if (int(strike), opt_type) in nse_option_ltps:
+            return nse_option_ltps[(int(strike), opt_type)], "LIVE_NSE_OPTION_CHAIN"
         iv = _iv_with_skew(atm_iv, spot, strike, dte_days)
         px, _ = _bsm_price_and_delta(spot, strike, dte_years, iv, opt_type)
         return px, "BSM_FROM_LIVE_1M_SPOT_VIX"

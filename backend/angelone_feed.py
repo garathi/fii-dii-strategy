@@ -189,42 +189,89 @@ def _fetch_yf_live_price(symbol: str) -> tuple[Optional[float], Optional[datetim
     return px_1m, ts_1m
 
 
-def fetch_nse_option_chain_ltps() -> dict[tuple[int, str], float]:
-    """Best-effort fetch of live NSE NIFTY option chain LTPs (returns empty dict if blocked)."""
+def fetch_nse_option_chain_ltps() -> dict[str, Any]:
+    """Fetch live NSE NIFTY option chain LTPs via NSE option-chain-v3 (with contract-info expiries)."""
+    empty = {"nearest": {}, "byExpiry": {}, "expiries": [], "spot": None, "timestamp": None}
     try:
         import requests
+
         s = requests.Session()
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             "Accept": "application/json, text/plain, */*",
             "Accept-Language": "en-US,en;q=0.9",
+            "Referer": "https://www.nseindia.com/option-chain",
         }
-        s.get("https://www.nseindia.com", headers=headers, timeout=3)
-        r = s.get(
-            "https://www.nseindia.com/api/option-chain-indices?symbol=NIFTY",
-            headers={**headers, "Referer": "https://www.nseindia.com/option-chain"},
-            timeout=3,
+        s.get("https://www.nseindia.com/option-chain", headers=headers, timeout=6)
+        ci = s.get(
+            "https://www.nseindia.com/api/option-chain-contract-info?symbol=NIFTY",
+            headers=headers,
+            timeout=6,
         )
-        if not r.ok:
-            return {}
-        data = r.json()
-        records = (data or {}).get("records") or {}
-        expiries = records.get("expiryDates") or []
+        if not ci.ok:
+            return empty
+        ci_data = ci.json() or {}
+        expiries = ci_data.get("expiryDates") or []
         if not expiries:
-            return {}
-        nearest_exp = expiries[0]
-        out: dict[tuple[int, str], float] = {}
-        for row in records.get("data") or []:
-            if row.get("expiryDate") != nearest_exp:
+            return empty
+
+        # Fetch nearest 2 weekly expiries + current/next monthly expiry (typically within first 4 expiries)
+        targets = expiries[:4]
+        nearest_map: dict[tuple[int, str], float] = {}
+        by_exp: dict[tuple[str, int, str], float] = {}
+        nse_spot: Optional[float] = None
+        nse_ts: Optional[str] = None
+
+        for idx, exp_str in enumerate(targets):
+            try:
+                exp_iso = datetime.strptime(exp_str, "%d-%b-%Y").date().isoformat()
+            except Exception:
                 continue
-            strike = int(row["strikePrice"])
-            if "CE" in row and row["CE"].get("lastPrice"):
-                out[(strike, "CE")] = float(row["CE"]["lastPrice"])
-            if "PE" in row and row["PE"].get("lastPrice"):
-                out[(strike, "PE")] = float(row["PE"]["lastPrice"])
-        return out
+            r = s.get(
+                "https://www.nseindia.com/api/option-chain-v3",
+                params={"type": "Indices", "symbol": "NIFTY", "expiry": exp_str},
+                headers=headers,
+                timeout=6,
+            )
+            if not r.ok:
+                continue
+            recs = (r.json() or {}).get("records") or {}
+            if nse_spot is None and recs.get("underlyingValue"):
+                nse_spot = float(recs["underlyingValue"])
+                nse_ts = recs.get("timestamp")
+            for row in recs.get("data") or []:
+                strike = int(row.get("strikePrice") or 0)
+                if strike <= 0:
+                    continue
+                for opt_t in ("CE", "PE"):
+                    leg = row.get(opt_t)
+                    if not isinstance(leg, dict):
+                        continue
+                    ltp = leg.get("lastPrice")
+                    if ltp and float(ltp) > 0:
+                        px = float(ltp)
+                        by_exp[(exp_iso, strike, opt_t)] = px
+                        if idx == 0:
+                            nearest_map[(strike, opt_t)] = px
+                    else:
+                        # Fallback to mid of live bid/ask only if lastPrice is 0 on illiquid far strikes
+                        bp = float(leg.get("buyPrice1") or 0.0)
+                        sp = float(leg.get("sellPrice1") or 0.0)
+                        if bp > 0 and sp > 0 and sp > bp and (sp - bp) <= max(bp * 0.25, 5.0):
+                            px = round((bp + sp) / 2.0, 2)
+                            by_exp[(exp_iso, strike, opt_t)] = px
+                            if idx == 0:
+                                nearest_map[(strike, opt_t)] = px
+
+        return {
+            "nearest": nearest_map,
+            "byExpiry": by_exp,
+            "expiries": expiries,
+            "spot": nse_spot,
+            "timestamp": nse_ts,
+        }
     except Exception:
-        return {}
+        return empty
 
 
 def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
@@ -278,7 +325,13 @@ def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
         elif not vix_d.empty:
             live_vix = float(vix_d["Close"].iloc[-1])
 
-    nse_option_ltps = fetch_nse_option_chain_ltps() if not angel.connected else {}
+    nse_oc = fetch_nse_option_chain_ltps() if not angel.connected else {"nearest": {}, "byExpiry": {}, "expiries": [], "spot": None, "timestamp": None}
+    nse_option_ltps = nse_oc.get("nearest") or {}
+    nse_option_by_exp = nse_oc.get("byExpiry") or {}
+    if not angel.connected and nse_oc.get("spot"):
+        live_spot = float(nse_oc["spot"])
+        if feed_source != "ANGELONE_SMARTAPI":
+            feed_source = "NSE_LIVE_OPTION_CHAIN" if nse_option_ltps else feed_source
 
     return {
         "feedSource": feed_source,
@@ -289,8 +342,10 @@ def fetch_market_snapshot_with_fallback() -> dict[str, Any]:
         },
         "angelClient": angel if angel.connected else None,
         "nseOptionLtps": nse_option_ltps,
+        "nseOptionLtpsByExpiry": nse_option_by_exp,
+        "nseExpiries": nse_oc.get("expiries") or [],
         "nowIst": now_ist,
-        "spotTimestamp": spot_ts.strftime("%Y-%m-%d %H:%M:%S IST") if spot_ts else now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
+        "spotTimestamp": nse_oc.get("timestamp") or (spot_ts.strftime("%Y-%m-%d %H:%M:%S IST") if spot_ts else now_ist.strftime("%Y-%m-%d %H:%M:%S IST")),
         "spot": live_spot or 24500.0,
         "vix": live_vix or 14.0,
         "dailyNifty": nifty_d,

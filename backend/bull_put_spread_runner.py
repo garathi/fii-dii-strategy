@@ -174,6 +174,7 @@ def evaluate_bull_put_spread(
     daily_df = snap["dailyNifty"]
     angel = snap.get("angelClient")
     nse_ltps = snap.get("nseOptionLtps") or {}
+    nse_by_exp = snap.get("nseOptionLtpsByExpiry") or {}
 
     if not daily_df.empty and len(daily_df) >= 21:
         closes = daily_df["Close"].astype(float)
@@ -204,8 +205,11 @@ def evaluate_bull_put_spread(
             px = angel.fetch_option_ltp(sym)
             if px is not None:
                 return px, "LIVE_ANGELONE"
-        if (strike, opt_type) in nse_ltps:
-            return nse_ltps[(strike, opt_type)], "LIVE_NSE_OPTION_CHAIN"
+        exp_key = (expiry.isoformat(), int(strike), opt_type)
+        if exp_key in nse_by_exp:
+            return nse_by_exp[exp_key], "LIVE_NSE_OPTION_CHAIN"
+        if (int(strike), opt_type) in nse_ltps:
+            return nse_ltps[(int(strike), opt_type)], "LIVE_NSE_OPTION_CHAIN"
         iv = _iv_with_skew(atm_iv, spot, strike, dte_days)
         px, _ = _bsm_price_and_delta(spot, strike, dte_years, iv, opt_type)
         return px, "BSM_FROM_LIVE_1M_SPOT_VIX"
