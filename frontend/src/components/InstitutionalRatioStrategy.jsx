@@ -25,21 +25,30 @@ function formatSpacedContract(raw) {
 export default function InstitutionalRatioStrategy() {
   const [ratioState, setRatioState] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
   const [notifying, setNotifying] = useState(false);
   const [notifyToast, setNotifyToast] = useState(null);
 
   const fetchStrategyData = (runFresh = false) => {
     setLoading(true);
+    setFetchError(null);
     const url = runFresh ? '/api/ratio-1x2/run-now' : '/api/ratio-1x2/status';
     const opts = runFresh
       ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notify: false }) }
       : {};
     fetch(url, opts)
-      .then(res => res.json())
+      .then(async res => {
+        if (!res.ok) throw new Error(`Server returned HTTP ${res.status} (Render may be waking up or redeploying)`);
+        return res.json();
+      })
       .then(res => {
         if (res.success && res.data) setRatioState(res.data);
+        else setFetchError(res.error || '1:2 Ratio state unavailable');
       })
-      .catch(console.error)
+      .catch(err => {
+        console.error(err);
+        setFetchError(err.message || 'Unable to reach 1:2 Ratio API');
+      })
       .finally(() => setLoading(false));
   };
 
@@ -74,6 +83,21 @@ export default function InstitutionalRatioStrategy() {
 
   if (loading && !ratioState) {
     return <Loader message="Evaluating 1:2 Institutional Ratio Spread & Live Option Chain..." />;
+  }
+
+  if (!ratioState) {
+    return (
+      <div className="glass-panel" style={{ padding: '2rem', textAlign: 'center', border: '1px solid rgba(248,113,113,0.4)' }}>
+        <AlertTriangle size={28} style={{ color: '#f87171', marginBottom: '0.75rem' }} />
+        <h3 style={{ color: '#fff', fontWeight: 700, marginBottom: '0.4rem' }}>1:2 Institutional Ratio Data Temporarily Unavailable</h3>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1rem' }}>
+          {fetchError || 'Backend did not return 1:2 Ratio data yet.'}
+        </p>
+        <button className="btn-primary" onClick={() => fetchStrategyData(true)}>
+          <RefreshCw size={15} /> Retry &amp; Refresh Live Rates
+        </button>
+      </div>
+    );
   }
 
   const pos = ratioState?.position;

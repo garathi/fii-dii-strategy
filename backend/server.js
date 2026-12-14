@@ -704,19 +704,19 @@ wss.on('connection', (ws) => {
 });
 
 async function runStartupAutoFetch() {
-  console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies...');
-  runPythonScript('fetch_real_live_quotes.py');
-  runPythonScript('dual_engine_runner.py');
-  runPythonScript('jsb_five_runners.py');
-  runPythonScript('ratio_1x2_runner.py');
-  runPythonScript('propicks_india_scanner.py');
-  runPythonScript('five_strategy_portfolio.py');
+  console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies (sequential to respect 512MB RAM)...');
   try {
     const data = await getFiiDiiToday();
     console.log(`✓ Nifty 50 Spot: ₹${data.today.niftyClose}`);
   } catch (err) {
     console.error('Startup error:', err.message);
   }
+  await runPythonScript('ratio_1x2_runner.py');
+  await runPythonScript('dual_engine_runner.py');
+  await runPythonScript('jsb_five_runners.py');
+  await runPythonScript('five_strategy_portfolio.py');
+  await runPythonScript('fetch_real_live_quotes.py');
+  await runPythonScript('propicks_india_scanner.py');
 }
 
 // 5-minute 5-Strategy & 1:2 Ratio intraday check strictly during live NSE market hours on valid trading days (09:15-15:25 IST)
