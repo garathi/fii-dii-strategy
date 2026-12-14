@@ -222,6 +222,18 @@ export default function FiveStrategyPortfolioTab() {
                     <strong style={{ fontSize: '1.05rem', color: '#fff' }}>
                       Strategy #{r.strategyId}: {r.name}
                     </strong>
+                    <span
+                      style={{
+                        padding: '0.14rem 0.5rem',
+                        borderRadius: '6px',
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        background: r.backtestPerformance?.oos ? 'rgba(56,189,248,0.16)' : 'rgba(148,163,184,0.16)',
+                        color: r.backtestPerformance?.oos ? '#7dd3fc' : '#cbd5e1',
+                      }}
+                    >
+                      {r.backtestPerformance?.oos ? '✓ 6-Yr Verified (2021–26)' : '3-Mo Paper Watch'}
+                    </span>
                     {r.sourceVideo && (
                       <a href={r.sourceVideo} target="_blank" rel="noreferrer" style={{ fontSize: '0.75rem', color: '#38bdf8', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
                         Video <ExternalLink size={11} />
