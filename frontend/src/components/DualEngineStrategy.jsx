@@ -192,12 +192,6 @@ export default function DualEngineStrategy() {
             {mkt.nextExpiry} {mkt.isExpiryDay ? '(TODAY)' : ''}
           </div>
         </div>
-        <div className="glass-panel" style={{ padding: '1rem' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Core (80% Liq / 20% Cash)</div>
-          <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff' }}>
-            ₹{(core.liquidCollateral / 100000).toFixed(1)}L / ₹{(core.freeCashBuffer / 100000).toFixed(1)}L
-          </div>
-        </div>
       </div>
 
       {/* Engine A & Engine B Cards */}
@@ -285,9 +279,6 @@ export default function DualEngineStrategy() {
                   : 'Triggered on Breakout'}
               </div>
             </div>
-          </div>
-          <div style={{ marginTop: '1rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            Backtest Benchmark ({bench.period}): {bench.cagrPct}% CAGR | OOS 2024–26: {bench.oos2024_2026CagrPct}% | Cost Model: {bench.costModel}
           </div>
         </div>
       </div>

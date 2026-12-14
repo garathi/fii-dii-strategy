@@ -59,6 +59,12 @@ const { screenRohanMehtaAthStrategy } = require('./services/rohanMehtaAthEngine'
 const { getActivePositions, updatePositionM2m } = require('./services/tradeTrackerService');
 const { getTripleConfirmationSignals } = require('./services/tripleConfirmationEngine');
 const { getUniversalRecommendations } = require('./services/recommendationLifecycleService');
+const {
+  buildCurrentSnapshot,
+  saveLiveSnapshotToDisk,
+  restoreSnapshotOnBoot,
+  restoreFromPayload,
+} = require('./services/ledgerSnapshotService');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -682,6 +688,27 @@ app.post('/api/portfolio-5/notify-monthly', async (req, res) => {
   }
 });
 
+app.get('/api/ledger/snapshot', (req, res) => {
+  try {
+    const snap = buildCurrentSnapshot();
+    if (req.query?.download === '1') {
+      res.setHeader('Content-Disposition', 'attachment; filename="live_ledger_snapshot.json"');
+    }
+    res.json({ success: true, ...snap });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/ledger/restore', (req, res) => {
+  try {
+    const result = restoreFromPayload(req.body);
+    res.json({ success: true, restoredCount: result.restoredFiles.length, restoredFiles: result.restoredFiles });
+  } catch (err) {
+    res.status(400).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.get('*', (req, res) => {
@@ -707,19 +734,17 @@ wss.on('connection', (ws) => {
 });
 
 async function runStartupAutoFetch() {
-  console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies (sequential to respect 512MB RAM)...');
-  try {
-    const data = await getFiiDiiToday();
-    console.log(`✓ Nifty 50 Spot: ₹${data.today.niftyClose}`);
-  } catch (err) {
-    console.error('Startup error:', err.message);
+  const boot = restoreSnapshotOnBoot();
+  if (boot.restoredFiles.length > 0) {
+    console.log(`💾 [PERSISTENCE]: Restored locked trade rates from live_ledger_snapshot.json -> ${boot.restoredFiles.join(', ')}`);
   }
+  console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies (sequential to respect 512MB RAM)...');
   await runPythonScript('ratio_1x2_runner.py');
   await runPythonScript('dual_engine_runner.py');
   await runPythonScript('jsb_five_runners.py');
   await runPythonScript('five_strategy_portfolio.py');
-  await runPythonScript('fetch_real_live_quotes.py');
   await runPythonScript('propicks_india_scanner.py');
+  saveLiveSnapshotToDisk();
 }
 
 // 5-minute 5-Strategy & 1:2 Ratio intraday check strictly during live NSE market hours on valid trading days (09:15-15:25 IST)
@@ -745,6 +770,7 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     if (ratioData) {
       await sendRatio1x2Alert(ratioData, userSettings, { forceAsOfNow: false, requireActivated: true });
     }
+    saveLiveSnapshotToDisk();
   } catch (err) {
     console.error('Intraday 5m cron error:', err.message);
   }

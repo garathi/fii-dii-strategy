@@ -1,4 +1,7 @@
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { getFiiDiiToday, generateHistoricalData } = require('./services/nseScraper');
 const { analyzeFiiDiiSentiment } = require('./services/strategyEngine');
 const { runBacktest } = require('./services/backtestEngine');
@@ -10,6 +13,7 @@ const {
   formatContractHtml,
   buildSingleTradeHtml,
 } = require('./services/alertNotifier');
+const { restoreSnapshotOnBoot, buildCurrentSnapshot } = require('./services/ledgerSnapshotService');
 
 async function testBackendEngine() {
   console.log('--- TESTING FII/DII STRATEGY AUTOMATION ENGINE ---');
@@ -78,6 +82,25 @@ async function testBackendEngine() {
   assert.ok(jsb3Html.includes('(2 LEGS'));
   assert.ok(jsb3Html.includes('Strategy #3 — NEW TRADE'));
   console.log('✓ Spaced Bold Contract Formatting & Strategy #3 Leg Breakdown verified!');
+
+  // 6. Test Snapshot File Persistence Restore (No-DB Recovery)
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-snap-'));
+  try {
+    fs.writeFileSync(path.join(tmpDir, 'live_ledger_snapshot.json'), JSON.stringify({
+      updatedAt: '2026-12-14 11:45:00 IST',
+      files: {
+        'ratio_1x2_positions.json': { activePosition: { tradeId: 'T1', legs: [{ entryLtp: 102.25 }] }, closedTrades: [] },
+      },
+    }));
+    fs.writeFileSync(path.join(tmpDir, 'ratio_1x2_positions.json'), JSON.stringify({ activePosition: null, closedTrades: [] }));
+    const resBoot = restoreSnapshotOnBoot(tmpDir);
+    assert.deepStrictEqual(resBoot.restoredFiles, ['ratio_1x2_positions.json']);
+    const restored = buildCurrentSnapshot(tmpDir);
+    assert.strictEqual(restored.files['ratio_1x2_positions.json'].activePosition.legs[0].entryLtp, 102.25);
+    console.log('✓ Snapshot file restore & entry-rate preservation verified!');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 
   console.log('\n✅ ALL BACKEND TEST PASSING SUCCESSFULLY!');
 }

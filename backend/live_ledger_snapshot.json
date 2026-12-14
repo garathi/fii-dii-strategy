@@ -1,0 +1,200 @@
+{
+  "updatedAt": "2026-12-14 11:45:25 IST",
+  "files": {
+    "ratio_1x2_positions.json": {
+      "activePosition": {
+        "tradeId": "RATIO-20261214-1141",
+        "strategyName": "1:2 Institutional Ratio Spread + VIX Circuit Breaker",
+        "signalDate": "2026-12-14",
+        "deploymentDate": "2026-12-14",
+        "deployedAtIst": "2026-12-14 11:41:29 IST",
+        "expiryDate": "2026-12-15",
+        "status": "ACTIVE_DEPLOYED",
+        "sets": 2,
+        "lotSize": 65,
+        "lots": 2,
+        "buyLots": 2,
+        "sellLots": 4,
+        "totalLots": 6,
+        "totalQty": 130,
+        "totalTradedQty": 390,
+        "marginRequired": 284000,
+        "entrySpotPrice": 25895.45,
+        "currentSpotPrice": 25906.7,
+        "entryVix": 14.92,
+        "currentVix": 14.94,
+        "entryNetCostPerQty": 50.65,
+        "totalCreditCollected": -6584.5,
+        "maxProfitRs": 25915.5,
+        "targetPnl": 12957.75,
+        "maxRiskRs": 56800,
+        "entryCharges": 171.53,
+        "estimatedCharges": 359.91,
+        "grossM2mPnl": 357.5,
+        "currentM2mPnl": -2.41,
+        "netM2mPnl": -2.41,
+        "netM2mRs": -2.41,
+        "squareOffNotes": "Deployed on 2026-12-14 11:41:29 IST at Spot ₹25,895.45. Target 50% (+₹12,958) | Stop -₹56,800 | VIX Circuit >= 18.5% | Hard Exit 2026-12-15 15:15 IST.",
+        "legs": [
+          {
+            "order": 1,
+            "type": "BUY_CALL",
+            "action": "BUY",
+            "symbol": "NIFTY15DEC2625900CE",
+            "strike": 25900,
+            "optionType": "CE",
+            "lots": 2,
+            "qty": 130,
+            "entryLtp": 102.25,
+            "entrySource": "LIVE_UPSTOX",
+            "currentLtp": 109.9,
+            "currentSource": "LIVE_UPSTOX",
+            "variancePerUnit": 7.65,
+            "legM2m": 994.5
+          },
+          {
+            "order": 2,
+            "type": "SELL_CALL",
+            "action": "SELL",
+            "symbol": "NIFTY15DEC2626150CE",
+            "strike": 26150,
+            "optionType": "CE",
+            "lots": 4,
+            "qty": -260,
+            "entryLtp": 25.8,
+            "entrySource": "LIVE_UPSTOX",
+            "currentLtp": 28.25,
+            "currentSource": "LIVE_UPSTOX",
+            "variancePerUnit": 2.45,
+            "legM2m": -637
+          }
+        ]
+      },
+      "closedTrades": []
+    },
+    "dual_engine_positions.json": {
+      "activeWeekly": null,
+      "activeOrb": {
+        "tradeDate": "2026-12-14",
+        "status": "OPEN",
+        "direction": "PE",
+        "symbol": "NIFTY15DEC2625900PE",
+        "strike": 25900,
+        "qty": 650,
+        "lots": 10,
+        "entryTime": "2026-12-14 11:41:44 IST",
+        "entrySpot": 25894.7,
+        "entryPrice": 95.4,
+        "currentSpot": 25905.05,
+        "currentLtp": 88.15,
+        "slSpot": 25968.65,
+        "slDist": 73.95,
+        "trailTriggerSpot": 25820.75,
+        "bestSpot": 25892.4,
+        "trailingActive": false,
+        "entryCharges": 361.58,
+        "unrealizedPnl": -5494.2
+      },
+      "closedTrades": []
+    },
+    "jsb3_nondir_positions.json": {
+      "activePosition": {
+        "tradeId": "JSB3-2026-12-14",
+        "tradeDate": "2026-12-14",
+        "strategyId": 3,
+        "strategyName": "JSB #3 Non-Directional 5-Strike Buffer",
+        "executionMode": "PAPER",
+        "instrument": "Nifty 26200 CE & Nifty 25600 PE (Intraday Iron Condor 15 Dec)",
+        "side": "SELL (4-Leg Non-Directional Iron Condor)",
+        "qty": 130,
+        "entryTime": "2026-12-14 11:41:44 IST",
+        "legs": {
+          "scK": 26200,
+          "spK": 25600,
+          "wcK": 26550,
+          "wpK": 25250,
+          "sc0": 19.4,
+          "sp0": 16.75,
+          "wc0": 3.5,
+          "wp0": 3.3
+        },
+        "legDetails": [
+          {
+            "order": 1,
+            "action": "SELL",
+            "role": "Short OTM Call (+300)",
+            "instrument": "Nifty 26200 CE (15 Dec)",
+            "strike": 26200,
+            "optionType": "CE",
+            "qty": 130,
+            "entryPrice": 19.4,
+            "currentPrice": 20.3
+          },
+          {
+            "order": 2,
+            "action": "SELL",
+            "role": "Short OTM Put (-300)",
+            "instrument": "Nifty 25600 PE (15 Dec)",
+            "strike": 25600,
+            "optionType": "PE",
+            "qty": 130,
+            "entryPrice": 16.75,
+            "currentPrice": 15.3
+          },
+          {
+            "order": 3,
+            "action": "BUY",
+            "role": "Call Hedge Wing (+650)",
+            "instrument": "Nifty 26550 CE (15 Dec)",
+            "strike": 26550,
+            "optionType": "CE",
+            "qty": 130,
+            "entryPrice": 3.5,
+            "currentPrice": 3.6
+          },
+          {
+            "order": 4,
+            "action": "BUY",
+            "role": "Put Hedge Wing (-650)",
+            "instrument": "Nifty 25250 PE (15 Dec)",
+            "strike": 25250,
+            "optionType": "PE",
+            "qty": 130,
+            "entryPrice": 3.3,
+            "currentPrice": 3.2
+          }
+        ],
+        "entryPrice": 29.35,
+        "currentPrice": 28.8,
+        "stopLoss": "-Rs 6,000 (-2% SL)",
+        "target": "+Rs 4,500 (+1.5% intraday)",
+        "targetRs": 4500,
+        "stopLossRs": 6000,
+        "riskRewardRatio": "1 : 0.75 (74% WR)",
+        "reason": "Range-bound Intraday Theta (skip 5 ATM strikes): Profit if Nifty stays between 25600 and 26200 until 3:15 PM; 26550/25250 wings cap max loss.",
+        "entryCharges": 181.81,
+        "charges": 358,
+        "unrealizedGrossPnl": 71.5,
+        "unrealizedNetPnl": -286.5,
+        "status": "OPEN",
+        "slModifications": [],
+        "targetModifications": [],
+        "partialExits": []
+      },
+      "closedTrades": []
+    },
+    "ratio_1x2_alert_state.json": {
+      "lastDailyKey": "2026-12-14",
+      "lastStatusKey": "2026-12-14|ACTIVE_DEPLOYED|RATIO-20261214-1141|2026-12-14 11:41:29 IST"
+    },
+    "dual_engine_alert_state.json": {
+      "lastWeeklyKey": "",
+      "lastOrbKey": "2026-12-14|PE|NIFTY15DEC2625900PE"
+    },
+    "five_strategy_alert_state.json": {
+      "sentKeys": [
+        "JSB3-2026-12-14:ENTRY"
+      ]
+    }
+  }
+}

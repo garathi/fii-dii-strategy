@@ -144,23 +144,14 @@ export default function InstitutionalRatioStrategy() {
           </div>
         )}
 
-        {/* Accurate NSE Trading-Day Schedule Grid */}
+        {/* Daily Deployment & Margin Summary */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem', marginTop: '1.25rem' }}>
-          <div style={{ background: 'rgba(0,0,0,0.3)', padding: '0.85rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-              <Calendar size={13} /> Signal Evaluation Date
-            </div>
-            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', marginTop: '0.2rem' }}>
-              {pos?.signalDate || 'N/A'}
-            </div>
-          </div>
-
           <div style={{ background: 'rgba(0,0,0,0.3)', padding: '0.85rem', borderRadius: '10px', border: '1px solid rgba(56,189,248,0.25)' }}>
             <div style={{ fontSize: '0.72rem', color: 'var(--accent-cyan)', display: 'flex', alignItems: 'center', gap: '0.3rem', fontWeight: 700 }}>
-              <Clock size={13} /> Valid NSE Deploy Date (Skips Holidays)
+              <Clock size={13} /> Deploy Date
             </div>
             <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#38bdf8', marginTop: '0.2rem' }}>
-              {pos?.deploymentDate || 'N/A'}
+              {pos?.deployedAtIst || pos?.deploymentDate || 'N/A'}
             </div>
           </div>
 
@@ -175,7 +166,7 @@ export default function InstitutionalRatioStrategy() {
 
           <div style={{ background: 'rgba(0,0,0,0.3)', padding: '0.85rem', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
             <div style={{ fontSize: '0.72rem', color: '#34d399', fontWeight: 700 }}>
-              Est. NRML Margin ({pos?.totalLots || ((pos?.lots || 2) * 3)} Lots: {pos?.buyLots || pos?.lots || 2}B + {pos?.sellLots || ((pos?.lots || 2) * 2)}S)
+              Est. Margin ({pos?.totalLots || ((pos?.lots || 2) * 3)} Lots: {pos?.buyLots || pos?.lots || 2}B + {pos?.sellLots || ((pos?.lots || 2) * 2)}S)
             </div>
             <div className="mono" style={{ fontSize: '0.95rem', fontWeight: 700, color: '#34d399', marginTop: '0.2rem' }}>
               ₹{(pos?.marginRequired || 285000).toLocaleString('en-IN')} ({pos?.totalTradedQty || 390} Total Qty)
