@@ -164,12 +164,11 @@ app.get('/api/fii-dii/today', async (req, res) => {
 app.post('/api/refresh-all-rates', async (req, res) => {
   try {
     console.log('🔄 [MASTER REFRESH]: Running active live market scans...');
-    await Promise.all([
-      runPythonScript('fetch_real_live_quotes.py'),
-      runPythonScript('dual_engine_runner.py'),
-      runPythonScript('ratio_1x2_runner.py'),
-      runPythonScript('propicks_india_scanner.py'),
-    ]);
+    await runPythonScript('dual_engine_runner.py');
+    await runPythonScript('jsb_five_runners.py');
+    await runPythonScript('five_strategy_portfolio.py');
+    await runPythonScript('propicks_india_scanner.py');
+    saveLiveSnapshotToDisk();
     res.json({ success: true, message: 'Live market rates refreshed across active strategies!', timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -739,7 +738,6 @@ async function runStartupAutoFetch() {
     console.log(`💾 [PERSISTENCE]: Restored locked trade rates from live_ledger_snapshot.json -> ${boot.restoredFiles.join(', ')}`);
   }
   console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies (sequential to respect 512MB RAM)...');
-  await runPythonScript('ratio_1x2_runner.py');
   await runPythonScript('dual_engine_runner.py');
   await runPythonScript('jsb_five_runners.py');
   await runPythonScript('five_strategy_portfolio.py');
@@ -747,7 +745,7 @@ async function runStartupAutoFetch() {
   saveLiveSnapshotToDisk();
 }
 
-// 5-minute 5-Strategy & 1:2 Ratio intraday check strictly during live NSE market hours on valid trading days (09:15-15:25 IST)
+// 5-minute Top-5 & Dual-Engine intraday check strictly during live NSE market hours on valid trading days (09:15-15:25 IST)
 cron.schedule('*/5 9-15 * * 1-5', async () => {
   const istNow = getIstNow();
   if (!isLiveNseMarketHours(new Date())) return;
@@ -763,12 +761,6 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     const port5 = readPortfolio5State();
     if (port5) {
       await dispatchIndividualTradeNotifications(port5, userSettings, { allowOffHoursManual: false });
-    }
-
-    await runPythonScript('ratio_1x2_runner.py');
-    const ratioData = getRatio1x2State();
-    if (ratioData) {
-      await sendRatio1x2Alert(ratioData, userSettings, { forceAsOfNow: false, requireActivated: true });
     }
     saveLiveSnapshotToDisk();
   } catch (err) {
@@ -795,23 +787,6 @@ cron.schedule('20 15 * * 1-5', async () => {
     console.error('EOD 5-strategy report cron error:', err.message);
   }
 }, { timezone: 'Asia/Kolkata' });
-
-// Daily separate 1:2 Institutional Ratio Telegram report (09:35 & 15:05 IST on valid NSE trading days ONLY when activated)
-for (const expr of ['35 9 * * 1-5', '5 15 * * 1-5']) {
-  cron.schedule(expr, async () => {
-    if (!isLiveNseMarketHours(new Date())) return;
-    console.log(`⏰ [CRON ${expr} IST]: Checking 1:2 Institutional Ratio live activation report...`);
-    try {
-      await runPythonScript('ratio_1x2_runner.py');
-      const ratioData = getRatio1x2State();
-      if (ratioData) {
-        await sendRatio1x2Alert(ratioData, userSettings, { forceAsOfNow: true, requireActivated: true });
-      }
-    } catch (err) {
-      console.error('Daily 1:2 Ratio cron error:', err.message);
-    }
-  }, { timezone: 'Asia/Kolkata' });
-}
 
 // Hourly active quote & ProPicks check strictly during live NSE market hours (Mon-Fri 09:15-15:25 IST, never weekends/holidays/night)
 cron.schedule('0 9-15 * * 1-5', async () => {

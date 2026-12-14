@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, RefreshCw, Sliders, Layers, ShieldCheck, CheckCircle, Sparkles, Award } from 'lucide-react';
+import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award } from 'lucide-react';
 import AutomationConfig from './components/AutomationConfig';
-import InstitutionalRatioStrategy from './components/InstitutionalRatioStrategy';
 import DualEngineStrategy from './components/DualEngineStrategy';
 import IndiaProPicksTab from './components/IndiaProPicksTab';
 import FiveStrategyPortfolioTab from './components/FiveStrategyPortfolioTab';
@@ -105,13 +104,6 @@ export default function App() {
           <Layers size={16} /> Dual-Engine Nifty
         </button>
         <button
-          className={`btn-secondary ${activeTab === 'ratio' ? 'btn-primary' : ''}`}
-          onClick={() => setActiveTab('ratio')}
-          style={{ background: activeTab === 'ratio' ? 'linear-gradient(135deg, #0284c7, #38bdf8)' : '' }}
-        >
-          <ShieldCheck size={16} /> 1:2 Institutional Ratio
-        </button>
-        <button
           className={`btn-secondary ${activeTab === 'propicks' ? 'btn-primary' : ''}`}
           onClick={() => setActiveTab('propicks')}
           style={{ background: activeTab === 'propicks' ? 'linear-gradient(135deg, #f59e0b, #d97706)' : '' }}
@@ -129,7 +121,6 @@ export default function App() {
 
       {activeTab === 'portfolio5' && <FiveStrategyPortfolioTab key={`port5-${refreshKey}`} />}
       {activeTab === 'dual' && <DualEngineStrategy key={`dual-${refreshKey}`} />}
-      {activeTab === 'ratio' && <InstitutionalRatioStrategy key={`ratio-${refreshKey}`} />}
       {activeTab === 'propicks' && <IndiaProPicksTab key={`propicks-${refreshKey}`} />}
       {activeTab === 'settings' && <AutomationConfig settings={settings} onSaveSettings={handleSaveSettings} />}
     </div>
