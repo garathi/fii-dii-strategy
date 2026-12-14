@@ -244,16 +244,30 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   ).join('\n');
 
   const legLines = (wk.legs || [])
-    .map(l => `• <b>${escapeHtml(l.action)}</b> ${formatContractHtml(l.symbol)} × ${l.qty} @ ₹${l.ltp}${l.slPrice ? ` (SL ₹${l.slPrice})` : ''}`)
-    .join('\n');
+    .map(l => _formatTicketLegHtml({
+      action: l.action,
+      symbol: l.symbol,
+      qty: l.qty,
+      entryRate: activeWk ? (l.entryLtp ?? l.ltp) : l.ltp,
+      currentRate: l.currentLtp ?? l.ltp,
+    }))
+    .join('\n\n');
 
   const wkSection = activeWk || wk.vrpQualified
-    ? `🛡 <b>Weekly VRP (${escapeHtml(wk.status)}):</b> Net Credit ${wk.netCreditPts} pts\n${legLines}\n<i>Exit: ${escapeHtml(wk.exitGuidance || '')}</i>`
+    ? `🛡 <b>Weekly VRP (${escapeHtml(wk.status)}):</b> Net Credit ${wk.netCreditPts} pts\n\n${legLines}\n\n<i>Exit: ${escapeHtml(wk.exitGuidance || '')}</i>`
     : `🛡 <b>Weekly VRP:</b> ${escapeHtml(wk.status)} (VRP ${mkt.vrp}%)`;
 
   const orbLine = orb.direction
-    ? `⚡ <b>15m ORB SIGNAL:</b> BUY ${formatContractHtml(orb.symbol)} × ${orb.qty} @ ₹${orb.ltp}\n` +
-      `  Spot ${orb.entrySpot} | SL ${orb.slSpot} | Trail ${orb.trailTriggerSpot}`
+    ? `⚡ <b>15m ORB SIGNAL</b>\n` +
+      _formatTicketLegHtml({
+        action: 'BUY',
+        symbol: activeOrb?.symbol || orb.symbol,
+        qty: activeOrb?.qty || orb.qty,
+        entryRate: activeOrb?.entryLtp ?? activeOrb?.entryPrice ?? orb.ltp,
+        currentRate: activeOrb?.currentLtp ?? orb.ltp,
+        explicitPnl: activeOrb?.unrealizedPnl,
+      }) +
+      `\nSpot ${orb.entrySpot} | SL ${orb.slSpot} | Trail ${orb.trailTriggerSpot}`
     : `⚡ <b>15m ORB:</b> ${escapeHtml(orb.status)} (Range ${orb.orLow ?? 'N/A'}–${orb.orHigh ?? 'N/A'})`;
 
   const openPnlLines = [];
@@ -568,18 +582,20 @@ async function sendRatio1x2Alert(ratioData, settings = {}, options = {}) {
     `  Charges: ₹${ev.charges} | <b>Net P&amp;L: ₹${ev.netPnl}</b>`
   ).join('\n');
 
-  const legLines = (pos.legs || []).map(l => {
-    const absQty = Math.abs(Number(l.qty || 0));
-    const px = l.entryLtp != null ? `₹${l.entryLtp} → ₹${l.currentLtp}` : `Live ₹${l.currentLtp}`;
-    const mtm = l.entryLtp != null ? ` (MTM <b>₹${l.legM2m}</b>)` : '';
-    return `• <b>${escapeHtml(l.action)}</b> ${formatContractHtml(l.symbol)} × ${absQty} | ${px}${mtm}`;
-  }).join('\n');
+  const legLines = (pos.legs || []).map(l => _formatTicketLegHtml({
+    action: l.action,
+    symbol: l.symbol,
+    qty: l.qty,
+    entryRate: l.entryLtp,
+    currentRate: l.currentLtp,
+    explicitPnl: l.entryLtp != null ? l.legM2m : null,
+  })).join('\n\n');
 
   const msgHtml =
     `${header} [<code>${escapeHtml(pos.status)}</code>]\n` +
     `<b>NIFTY:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>Exp:</b> ${escapeHtml(pos.expiryDate)} | <code>${escapeHtml(ratioData.optionPriceSource)}</code>\n` +
     (hasExits ? `\n🔴 <b>Exit:</b>\n${exitLines}\n` : '') +
-    `\n<b>Legs (${pos.buyLots || 2}B + ${pos.sellLots || 4}S • Margin ₹${Number(pos.marginRequired || 0).toLocaleString('en-IN')}):</b>\n` +
+    `\n<b>Margin: ₹${Number(pos.marginRequired || 0).toLocaleString('en-IN')} (${pos.buyLots || 2}B + ${pos.sellLots || 4}S)</b>\n\n` +
     `${legLines}\n\n` +
     `💰 <b>Open Net: ₹${pnl.openNetPnl ?? 0}</b> (MTM ₹${pnl.openGrossPnl ?? 0} - Chg ₹${pnl.openEstimatedCharges ?? 0})\n` +
     `🎯 Target: +₹${Number(pos.targetPnl || 0).toLocaleString('en-IN')} | SL: -₹${Number(pos.maxRiskRs || 0).toLocaleString('en-IN')}\n` +
@@ -609,11 +625,28 @@ function saveFiveAlertState(st) {
   fs.writeFileSync(FIVE_ALERT_STATE_FILE, JSON.stringify(st, null, 2));
 }
 
-function _formatCompactLeg(ld, isExit) {
-  const pxTxt = isExit
-    ? `₹${ld.entryPrice} → ₹${ld.currentPrice}`
-    : `@ ₹${ld.entryPrice}` + (ld.currentPrice != null && ld.currentPrice !== ld.entryPrice ? ` (Live ₹${ld.currentPrice})` : '');
-  return `• <b>${escapeHtml(ld.action)}</b> ${formatContractHtml(ld.instrument)} × ${ld.qty} ${pxTxt}`;
+function _formatTicketLegHtml({ action, symbol, qty, entryRate, currentRate, explicitPnl = null }) {
+  const act = String(action || 'BUY').toUpperCase();
+  const isSell = act === 'SELL';
+  const badge = isSell ? '🔴 <b>SELL</b>' : '🟢 <b>BUY</b>';
+  const absQty = Math.abs(Number(qty || 0));
+  const hasEntry = entryRate !== null && entryRate !== undefined && !Number.isNaN(Number(entryRate));
+  const ent = hasEntry ? Number(entryRate) : null;
+  const cur = currentRate !== null && currentRate !== undefined && !Number.isNaN(Number(currentRate)) ? Number(currentRate) : ent;
+  const val = Math.round((hasEntry ? ent : (cur || 0)) * absQty);
+  const pnl = explicitPnl !== null && explicitPnl !== undefined
+    ? Number(explicitPnl)
+    : (hasEntry && cur !== null ? (isSell ? (ent - cur) * absQty : (cur - ent) * absQty) : 0);
+  const pnlStr = `${pnl >= 0 ? '+' : '-'}₹${Math.abs(Math.round(pnl)).toLocaleString('en-IN')}`;
+  const rateLine = hasEntry
+    ? `${isSell ? 'Sell Rate' : 'Buy Rate'}: <b>₹${ent}</b> | Current: <b>₹${cur}</b> | P&amp;L: <b>${pnlStr}</b>`
+    : `Current Rate: <b>₹${cur ?? 0}</b> | <i>Locks at Deploy</i>`;
+  return (
+    `${badge}\n` +
+    `${formatContractHtml(symbol)}\n` +
+    `Value: ₹${val.toLocaleString('en-IN')} (${absQty} Qty)\n` +
+    `${rateLine}`
+  );
 }
 
 function buildSingleTradeHtml(trade, isExit = false) {
@@ -623,16 +656,29 @@ function buildSingleTradeHtml(trade, isExit = false) {
     : `📣 <b>Strategy #${trade.strategyId} — NEW TRADE</b> [${mode}]`;
   const hasLegs = Array.isArray(trade.legDetails) && trade.legDetails.length > 0;
   const legRows = hasLegs
-    ? `\n\n<b>Legs (${trade.legDetails.length} LEGS • ${trade.qty} Qty):</b>\n` +
-      trade.legDetails.map(ld => _formatCompactLeg(ld, isExit)).join('\n')
-    : `\n• <b>${escapeHtml(trade.side)}</b> ${formatContractHtml(trade.instrument)} × ${trade.qty} @ ₹${trade.entryPrice}`;
+    ? `\n\n<b>Option Legs (${trade.legDetails.length} LEGS):</b>\n\n` +
+      trade.legDetails.map(ld => _formatTicketLegHtml({
+        action: ld.action,
+        symbol: ld.instrument,
+        qty: ld.qty,
+        entryRate: ld.entryPrice,
+        currentRate: ld.currentPrice,
+      })).join('\n\n')
+    : `\n\n` + _formatTicketLegHtml({
+        action: trade.side,
+        symbol: trade.instrument,
+        qty: trade.qty,
+        entryRate: trade.entryPrice,
+        currentRate: isExit ? trade.exitPrice : trade.currentPrice,
+        explicitPnl: isExit ? trade.netPnl : trade.unrealizedNetPnl,
+      });
 
   if (isExit) {
     return (
       `${title}\n` +
       `<b>${escapeHtml(trade.strategyName)}</b>` +
       `${legRows}\n\n` +
-      `• Net Price: ₹${trade.entryPrice} → ₹${trade.exitPrice} (${escapeHtml(trade.exitReason)})\n` +
+      `• Net: ₹${trade.entryPrice} → ₹${trade.exitPrice} (${escapeHtml(trade.exitReason)})\n` +
       `• Charges: ₹${trade.charges} | <b>Net P&amp;L: ₹${trade.netPnl}</b>\n` +
       `<i>Closed: ${escapeHtml(trade.exitTime)}</i>`
     );
@@ -642,7 +688,7 @@ function buildSingleTradeHtml(trade, isExit = false) {
     `${title}\n` +
     `<b>${escapeHtml(trade.strategyName)}</b>` +
     `${legRows}\n\n` +
-    `• <b>Net Price:</b> ₹${trade.entryPrice} | <b>SL:</b> ${escapeHtml(trade.stopLoss)} | <b>Target:</b> ${escapeHtml(trade.target)}\n` +
+    `• <b>Target:</b> ${escapeHtml(trade.target)} | <b>SL:</b> ${escapeHtml(trade.stopLoss)}\n` +
     `• <b>Time:</b> ${escapeHtml(trade.entryTime)}\n` +
     `• <b>Why:</b> ${formatContractHtml(trade.reason)}`
   );

@@ -1,26 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Calendar, Clock, RefreshCw, AlertTriangle, DollarSign, Bell, Radio, CheckCircle } from 'lucide-react';
 import Loader from './Loader';
-
-function formatInr(val) {
-  const num = Number(val || 0);
-  const sign = num > 0 ? '+' : (num < 0 ? '-' : '');
-  return `${sign}₹${Math.abs(num).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
-}
-
-function formatSpacedContract(raw) {
-  const s = String(raw || '');
-  const m = s.match(/^NIFTY(\d{2})([A-Z]{3})\d{2}(\d{4,5})(CE|PE)$/i);
-  if (m) {
-    const mCap = m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
-    return (
-      <span>
-        Nifty <strong style={{ color: '#fff', fontSize: '0.95em' }}>{m[3]}</strong> {m[4].toUpperCase()} ({m[1]} {mCap})
-      </span>
-    );
-  }
-  return <span>{s}</span>;
-}
+import OptionLegCard, { formatInr } from './OptionLegCard';
 
 export default function InstitutionalRatioStrategy() {
   const [ratioState, setRatioState] = useState(null);
@@ -214,57 +195,22 @@ export default function InstitutionalRatioStrategy() {
             : 'Market is currently outside live NSE deployment window (weekend/holiday/after-hours). Entry rates lock ONLY when deployed live — zero previous-day fake profits.'}
         </p>
 
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ background: 'rgba(255,255,255,0.03)', borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)' }}>
-                <th style={{ padding: '0.75rem 1rem' }}>Action</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Contract</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Qty</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Deployed Entry Rate</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Current Live LTP</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Price Δ</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Leg Gross P&amp;L</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(pos?.legs || []).map((leg, idx) => {
-                const action = leg.action || (leg.type?.startsWith('SELL') ? 'SELL' : 'BUY');
-                const hasEntry = leg.entryLtp != null;
-                const diff = hasEntry ? (leg.currentLtp - leg.entryLtp) : 0;
-                const legPnl = Number(leg.legM2m || 0);
-                return (
-                  <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    <td style={{ padding: '0.85rem 1rem' }}>
-                      <span className={`badge ${action === 'BUY' ? 'badge-bullish' : 'badge-bearish'}`}>
-                        {action}
-                      </span>
-                    </td>
-                    <td className="mono" style={{ padding: '0.85rem 1rem', fontWeight: 600, color: '#cbd5e1' }}>
-                      {leg.symbol ? formatSpacedContract(leg.symbol) : (
-                        <span>Nifty <strong style={{ color: '#fff' }}>{leg.strike}</strong> {leg.optionType}</span>
-                      )}
-                    </td>
-                    <td className="mono" style={{ padding: '0.85rem 1rem', color: 'var(--text-secondary)' }}>
-                      {Math.abs(leg.qty)} Qty
-                    </td>
-                    <td className="mono" style={{ padding: '0.85rem 1rem', fontWeight: 700, color: hasEntry ? '#fbbf24' : 'var(--text-muted)' }}>
-                      {hasEntry ? `₹${Number(leg.entryLtp).toFixed(2)}` : 'Locks at Deploy'}
-                    </td>
-                    <td className="mono" style={{ padding: '0.85rem 1rem', fontWeight: 700, color: '#38bdf8' }}>
-                      ₹{Number(leg.currentLtp || 0).toFixed(2)}
-                    </td>
-                    <td className="mono" style={{ padding: '0.85rem 1rem', fontWeight: 700, color: !hasEntry ? 'var(--text-muted)' : (legPnl >= 0 ? '#34d399' : '#f87171') }}>
-                      {hasEntry ? `${diff >= 0 ? '+' : '-'}₹${Math.abs(diff).toFixed(2)}` : '—'}
-                    </td>
-                    <td className="mono" style={{ padding: '0.85rem 1rem', fontWeight: 700, color: !hasEntry ? 'var(--text-muted)' : (legPnl >= 0 ? '#34d399' : '#f87171') }}>
-                      {hasEntry ? formatInr(legPnl) : '₹0 (Pending)'}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.85rem' }}>
+          {(pos?.legs || []).map((leg, idx) => {
+            const action = leg.action || (leg.type?.startsWith('SELL') ? 'SELL' : 'BUY');
+            const instrumentLabel = leg.symbol || `Nifty ${leg.strike} ${leg.optionType}`;
+            return (
+              <OptionLegCard
+                key={idx}
+                action={action}
+                instrument={instrumentLabel}
+                qty={leg.qty}
+                entryRate={leg.entryLtp}
+                currentRate={leg.currentLtp}
+                explicitPnl={leg.entryLtp != null ? Number(leg.legM2m || 0) : null}
+              />
+            );
+          })}
         </div>
       </div>
 

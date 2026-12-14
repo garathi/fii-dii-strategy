@@ -1,12 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Layers, Bell, RefreshCw, ShieldCheck, Zap, Radio, CheckCircle, AlertTriangle, TrendingUp, Clock } from 'lucide-react';
 import Loader from './Loader';
-
-function formatInr(val) {
-  const num = Number(val || 0);
-  const sign = num > 0 ? '+' : (num < 0 ? '-' : '');
-  return `${sign}₹${Math.abs(num).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
-}
+import OptionLegCard, { formatInr } from './OptionLegCard';
 
 export default function DualEngineStrategy() {
   const [data, setData] = useState(null);
@@ -228,26 +223,16 @@ export default function DualEngineStrategy() {
             <Clock size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
             <div><strong>When to Exit:</strong> {wk.exitGuidance}</div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.65rem' }}>
             {(activeWk?.legs || wk.legs || []).map(leg => (
-              <div key={leg.order} style={{
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                padding: '0.6rem 0.85rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)',
-                border: '1px solid var(--border-color)', fontSize: '0.82rem'
-              }}>
-                <div>
-                  <span style={{ fontWeight: 800, color: leg.action === 'BUY' ? '#38bdf8' : '#f472b6', marginRight: '0.5rem' }}>
-                    {leg.order}. {leg.action} ({leg.product})
-                  </span>
-                  <span style={{ color: '#fff', fontFamily: 'monospace' }}>{leg.symbol}</span>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <span style={{ color: '#fff', fontWeight: 700 }}>
-                    qty {leg.qty} @ ₹{leg.currentLtp ?? leg.ltp}
-                  </span>
-                  {leg.slPrice && <span style={{ color: '#fbbf24', marginLeft: '0.5rem' }}>(SL ₹{leg.slPrice})</span>}
-                </div>
-              </div>
+              <OptionLegCard
+                key={leg.order}
+                action={leg.action}
+                instrument={leg.symbol}
+                qty={leg.qty}
+                entryRate={activeWk ? (leg.entryLtp ?? leg.ltp) : leg.ltp}
+                currentRate={leg.currentLtp ?? leg.ltp}
+              />
             ))}
           </div>
         </div>
@@ -273,6 +258,18 @@ export default function DualEngineStrategy() {
             <Clock size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
             <div><strong>When to Exit:</strong> {orb.exitGuidance}</div>
           </div>
+          {(activeOrb?.symbol || orb.direction) && (
+            <div style={{ marginBottom: '0.85rem' }}>
+              <OptionLegCard
+                action="BUY"
+                instrument={activeOrb?.symbol || orb.symbol}
+                qty={activeOrb?.qty || orb.qty || 0}
+                entryRate={activeOrb?.entryLtp ?? activeOrb?.entryPrice ?? orb.ltp}
+                currentRate={activeOrb?.currentLtp ?? orb.ltp}
+                explicitPnl={activeOrb?.unrealizedPnl}
+              />
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.82rem' }}>
             <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
               <div style={{ color: 'var(--text-muted)' }}>15m Opening Range (09:15–09:30)</div>
@@ -281,23 +278,11 @@ export default function DualEngineStrategy() {
               </div>
             </div>
             <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
-              <div style={{ color: 'var(--text-muted)' }}>Option Contract (MIS)</div>
-              <div style={{ color: '#38bdf8', fontWeight: 700, marginTop: '0.2rem', fontFamily: 'monospace' }}>
-                {activeOrb?.symbol || orb.symbol || 'Waiting'}
-              </div>
-            </div>
-            <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
               <div style={{ color: 'var(--text-muted)' }}>Entry / SL / 1R Trail Spot</div>
               <div style={{ color: '#fff', fontWeight: 700, marginTop: '0.2rem' }}>
                 {(activeOrb?.entrySpot || orb.entrySpot)
                   ? `${activeOrb?.entrySpot ?? orb.entrySpot} / ${activeOrb?.slSpot ?? orb.slSpot} / ${activeOrb?.trailTriggerSpot ?? orb.trailTriggerSpot}`
                   : 'Triggered on Breakout'}
-              </div>
-            </div>
-            <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
-              <div style={{ color: 'var(--text-muted)' }}>Position Size & Option LTP</div>
-              <div style={{ color: '#34d399', fontWeight: 700, marginTop: '0.2rem' }}>
-                {orb.lots ? `${orb.lots} lots (${orb.qty} qty) @ ₹${activeOrb?.currentLtp ?? orb.ltp}` : '1.5% risk cap'}
               </div>
             </div>
           </div>

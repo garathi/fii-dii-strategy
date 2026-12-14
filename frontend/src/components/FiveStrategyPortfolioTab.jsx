@@ -13,12 +13,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import Loader from './Loader';
-
-function formatInr(val) {
-  const num = Number(val || 0);
-  const sign = num > 0 ? '+' : (num < 0 ? '-' : '');
-  return `${sign}₹${Math.abs(num).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
-}
+import OptionLegCard, { formatInr } from './OptionLegCard';
 
 const PLAIN_WAIT_HINT = {
   1: 'Triggers between 12th–18th of the month after 11:55 AM IST.',
@@ -265,27 +260,37 @@ export default function FiveStrategyPortfolioTab() {
 
               {/* Active Trade Legs Visible Immediately */}
               {isOpen && (
-                <div style={{ marginTop: '0.95rem', padding: '0.95rem', borderRadius: '10px', background: 'rgba(0,0,0,0.28)', border: '1px solid rgba(52,211,153,0.25)' }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.5rem' }}>
+                <div style={{ marginTop: '0.95rem', padding: '0.95rem', borderRadius: '10px', background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(52,211,153,0.25)' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1', marginBottom: '0.65rem' }}>
                     Active Option Legs ({openTrade.qty} Qty/leg):
                   </div>
                   {Array.isArray(openTrade.legDetails) && openTrade.legDetails.length > 0 ? (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '0.45rem', fontSize: '0.84rem', color: '#f8fafc' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(235px, 1fr))', gap: '0.75rem' }}>
                       {openTrade.legDetails.map((ld, idx) => (
-                        <div key={idx} style={{ padding: '0.4rem 0.6rem', borderRadius: '6px', background: 'rgba(255,255,255,0.04)' }}>
-                          <strong style={{ color: ld.action === 'SELL' ? '#f472b6' : '#38bdf8' }}>{ld.action}</strong>{' '}
-                          {ld.instrument} × {ld.qty} <span style={{ color: '#94a3b8' }}>@ ₹{ld.entryPrice} →</span>{' '}
-                          <strong style={{ color: '#fff' }}>Live ₹{ld.currentPrice}</strong>
-                        </div>
+                        <OptionLegCard
+                          key={idx}
+                          action={ld.action}
+                          instrument={ld.instrument}
+                          qty={ld.qty}
+                          entryRate={ld.entryPrice}
+                          currentRate={ld.currentPrice}
+                        />
                       ))}
                     </div>
                   ) : (
-                    <div style={{ fontSize: '0.84rem', color: '#fff' }}>
-                      <strong>{openTrade.side}</strong> {openTrade.instrument} × {openTrade.qty} @ ₹{openTrade.entryPrice} → Live ₹{openTrade.currentPrice}
+                    <div style={{ maxWidth: '340px' }}>
+                      <OptionLegCard
+                        action={openTrade.side}
+                        instrument={openTrade.instrument}
+                        qty={openTrade.qty}
+                        entryRate={openTrade.entryPrice}
+                        currentRate={openTrade.currentPrice}
+                        explicitPnl={openTrade.unrealizedNetPnl}
+                      />
                     </div>
                   )}
 
-                  <div style={{ marginTop: '0.7rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  <div style={{ marginTop: '0.8rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                     <span><strong>Net Price:</strong> ₹{openTrade.entryPrice} → ₹{openTrade.currentPrice}</span>
                     <span><strong>Target:</strong> {String(openTrade.target)}</span>
                     <span><strong>Stop-Loss:</strong> {String(openTrade.stopLoss)}</span>
