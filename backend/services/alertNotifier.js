@@ -760,6 +760,68 @@ async function sendMonthlyPortfolioReportAlert(portfolioReport, settings = {}) {
   return { sent: Boolean(r.telegramSent || r.discordSent), ...r };
 }
 
+const FNO_RSI15_ALERT_FILE = path.join(__dirname, '..', 'fno_rsi15_alert_state.json');
+
+function getFnoRsi15AlertState() {
+  if (fs.existsSync(FNO_RSI15_ALERT_FILE)) {
+    try {
+      return JSON.parse(fs.readFileSync(FNO_RSI15_ALERT_FILE, 'utf-8'));
+    } catch (e) {}
+  }
+  return { sentKeys: [] };
+}
+
+function saveFnoRsi15AlertState(st) {
+  st.sentKeys = (st.sentKeys || []).slice(-500);
+  fs.writeFileSync(FNO_RSI15_ALERT_FILE, JSON.stringify(st, null, 2));
+}
+
+async function sendFnoRsi15Alert(fnoData, settings = {}, options = {}) {
+  const { forceAsOfNow = false, nowOverride = null } = options;
+  if (!fnoData) return { sent: false, reason: 'No F&O RSI<15 data available' };
+  const refNow = nowOverride || new Date();
+  if (!forceAsOfNow && !isLiveNseMarketHours(refNow)) {
+    return { sent: false, skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
+  }
+
+  const matches = fnoData.goldmineMatches || [];
+  const todayIso = getIstNow(refNow).toISOString().slice(0, 10);
+  const st = getFnoRsi15AlertState();
+  const sentSet = new Set(st.sentKeys || []);
+
+  const toSend = forceAsOfNow
+    ? matches
+    : matches.filter(m => !sentSet.has(`${todayIso}:${m.symbol}:${m.tier}`));
+
+  if (toSend.length === 0) {
+    return { sent: false, skipped: true, reason: matches.length ? 'Already notified today for matching RSI<15 stocks' : 'No F&O stock below 1H RSI 15 with positive earnings & clean news' };
+  }
+
+  const rows = toSend.slice(0, 8).map(m => {
+    const tag = m.tier === 'GOLDMINE_READY' ? '🟢 <b>BUY READY</b>' : '🟡 <b>WATCH 1H GREEN</b>';
+    return (
+      `${tag} <b>${escapeHtml(m.symbol)}</b> @ ₹${m.price} (${m.dayChangePct >= 0 ? '+' : ''}${m.dayChangePct}%)\n` +
+      `  1H RSI: <b>${m.hourlyRsi}</b> | Daily RSI: ${m.dailyRsi} | EPS: ₹${m.trailingEps ?? 'Pos'}\n` +
+      `  Trigger: ₹${m.entryTrigger} | SL: ₹${m.stopLoss} | Target: ₹${m.targetPrice}\n` +
+      `  News: <i>${escapeHtml(String(m.latestHeadline || 'Clean').slice(0, 85))}</i>`
+    );
+  }).join('\n\n');
+
+  const html =
+    `💎 <b>F&amp;O GOLDMINE SCREENER (1H RSI &lt; 15)</b>\n` +
+    `<i>Positive Earnings + Clean News (${escapeHtml(fnoData.scannedCount || 0)} F&amp;O scanned)</i>\n\n` +
+    `${rows}\n\n` +
+    `<i>${escapeHtml(fnoData.updatedAt || '')}</i>`;
+
+  const res = await _dispatchNotification(settings, 'F&O Goldmine RSI < 15 Alert', html, 3066993);
+  const sent = Boolean(res.telegramSent || res.discordSent);
+  if (sent) {
+    for (const m of toSend) sentSet.add(`${todayIso}:${m.symbol}:${m.tier}`);
+    saveFnoRsi15AlertState({ sentKeys: [...sentSet] });
+  }
+  return { sent, count: toSend.length, ...res };
+}
+
 module.exports = {
   triggerSignalAlert,
   getExecutedTrades,
@@ -767,6 +829,7 @@ module.exports = {
   sendDualEngineTradeAlert,
   sendProPicksIndiaAlert,
   sendRatio1x2Alert,
+  sendFnoRsi15Alert,
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
   formatContractHtml,

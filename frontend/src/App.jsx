@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award } from 'lucide-react';
+import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award, Filter } from 'lucide-react';
 import AutomationConfig from './components/AutomationConfig';
 import DualEngineStrategy from './components/DualEngineStrategy';
 import IndiaProPicksTab from './components/IndiaProPicksTab';
 import FiveStrategyPortfolioTab from './components/FiveStrategyPortfolioTab';
+import FnoGoldmineTab from './components/FnoGoldmineTab';
 
 export default function App() {
   const [settings, setSettings] = useState(null);
@@ -111,6 +112,13 @@ export default function App() {
           <Sparkles size={16} /> India AI Baskets
         </button>
         <button
+          className={`btn-secondary ${activeTab === 'fnorsi15' ? 'btn-primary' : ''}`}
+          onClick={() => setActiveTab('fnorsi15')}
+          style={{ background: activeTab === 'fnorsi15' ? 'linear-gradient(135deg, #0d9488, #0284c7)' : '' }}
+        >
+          <Filter size={16} /> F&amp;O RSI &lt; 15
+        </button>
+        <button
           className={`btn-secondary ${activeTab === 'settings' ? 'btn-primary' : ''}`}
           onClick={() => setActiveTab('settings')}
           style={{ background: activeTab === 'settings' ? 'linear-gradient(135deg, #2563eb, #3b82f6)' : '' }}
@@ -122,6 +130,7 @@ export default function App() {
       {activeTab === 'portfolio5' && <FiveStrategyPortfolioTab key={`port5-${refreshKey}`} />}
       {activeTab === 'dual' && <DualEngineStrategy key={`dual-${refreshKey}`} />}
       {activeTab === 'propicks' && <IndiaProPicksTab key={`propicks-${refreshKey}`} />}
+      {activeTab === 'fnorsi15' && <FnoGoldmineTab key={`fnorsi15-${refreshKey}`} />}
       {activeTab === 'settings' && <AutomationConfig settings={settings} onSaveSettings={handleSaveSettings} />}
     </div>
   );

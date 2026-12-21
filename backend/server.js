@@ -49,6 +49,7 @@ const {
   sendDualEngineTradeAlert,
   sendProPicksIndiaAlert,
   sendRatio1x2Alert,
+  sendFnoRsi15Alert,
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
 } = require('./services/alertNotifier');
@@ -93,6 +94,7 @@ const ratioStatePath = path.join(__dirname, 'ratio_1x2_state.json');
 const portfolio5StatePath = path.join(__dirname, 'five_strategy_portfolio_state.json');
 const propicksBaselinePath = path.join(__dirname, 'india_propicks_baseline.json');
 const propicksStatePath = path.join(__dirname, 'propicks_india_state.json');
+const fnoRsi15StatePath = path.join(__dirname, 'fno_rsi15_state.json');
 
 function readDualEngineState() {
   if (fs.existsSync(dualStatePath)) {
@@ -116,6 +118,15 @@ function readProPicksIndiaState() {
   if (fs.existsSync(propicksStatePath)) {
     try {
       return JSON.parse(fs.readFileSync(propicksStatePath, 'utf-8'));
+    } catch (e) {}
+  }
+  return null;
+}
+
+function readFnoRsi15State() {
+  if (fs.existsSync(fnoRsi15StatePath)) {
+    try {
+      return JSON.parse(fs.readFileSync(fnoRsi15StatePath, 'utf-8'));
     } catch (e) {}
   }
   return null;
@@ -168,6 +179,7 @@ app.post('/api/refresh-all-rates', async (req, res) => {
     await runPythonScript('jsb_five_runners.py');
     await runPythonScript('five_strategy_portfolio.py');
     await runPythonScript('propicks_india_scanner.py');
+    await runPythonScript('fno_rsi15_scanner.py');
     saveLiveSnapshotToDisk();
     res.json({ success: true, message: 'Live market rates refreshed across active strategies!', timestamp: new Date().toISOString() });
   } catch (err) {
@@ -708,6 +720,47 @@ app.post('/api/ledger/restore', (req, res) => {
   }
 });
 
+// 17. F&O Goldmine Screener (Hourly RSI < 15 + Positive Earnings + Clean News)
+app.get('/api/fno-rsi15/status', async (req, res) => {
+  try {
+    let data = readFnoRsi15State();
+    const isStale = !data || !fs.existsSync(fnoRsi15StatePath) || (Date.now() - fs.statSync(fnoRsi15StatePath).mtimeMs > 15 * 60 * 1000);
+    if (isStale) {
+      await runPythonScript('fno_rsi15_scanner.py');
+      data = readFnoRsi15State();
+    }
+    res.json({ success: Boolean(data), data });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/fno-rsi15/scan-now', async (req, res) => {
+  try {
+    await runPythonScript('fno_rsi15_scanner.py');
+    const data = readFnoRsi15State();
+    let alertResult = null;
+    if (req.body?.notify && data) {
+      alertResult = await sendFnoRsi15Alert(data, userSettings, { forceAsOfNow: false });
+    }
+    res.json({ success: Boolean(data), data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/fno-rsi15/notify-now', async (req, res) => {
+  try {
+    await runPythonScript('fno_rsi15_scanner.py');
+    const data = readFnoRsi15State();
+    if (!data) return res.status(500).json({ success: false, error: 'Failed to scan F&O stocks' });
+    const alertResult = await sendFnoRsi15Alert(data, userSettings, { forceAsOfNow: true });
+    res.json({ success: true, data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.get('*', (req, res) => {
@@ -742,6 +795,7 @@ async function runStartupAutoFetch() {
   await runPythonScript('jsb_five_runners.py');
   await runPythonScript('five_strategy_portfolio.py');
   await runPythonScript('propicks_india_scanner.py');
+  await runPythonScript('fno_rsi15_scanner.py');
   saveLiveSnapshotToDisk();
 }
 
@@ -791,14 +845,18 @@ cron.schedule('20 15 * * 1-5', async () => {
 // Hourly active quote & ProPicks check strictly during live NSE market hours (Mon-Fri 09:15-15:25 IST, never weekends/holidays/night)
 cron.schedule('0 9-15 * * 1-5', async () => {
   if (!isLiveNseMarketHours(new Date())) return;
-  console.log('⏰ [CRON]: Live market hourly quote & ProPicks check...');
-  await runPythonScript('fetch_real_live_quotes.py');
+  console.log('⏰ [CRON]: Live market hourly ProPicks & F&O RSI<15 check...');
   await runPythonScript('propicks_india_scanner.py');
+  await runPythonScript('fno_rsi15_scanner.py');
 
   try {
     const proData = readProPicksIndiaState();
     if (proData) {
       await sendProPicksIndiaAlert(proData, userSettings, { forceAsOfNow: false });
+    }
+    const fnoData = readFnoRsi15State();
+    if (fnoData) {
+      await sendFnoRsi15Alert(fnoData, userSettings, { forceAsOfNow: false });
     }
   } catch (err) {
     console.error('Cron alert error:', err.message);
