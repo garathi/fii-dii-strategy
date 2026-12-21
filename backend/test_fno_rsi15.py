@@ -1,4 +1,4 @@
-"""Unit tests for NSE F&O RSI<15 + Positive Earnings + Clean News screener."""
+"""Unit tests for NSE F&O Daily<30 + 1H RSI<15 + Positive Earnings + Google News screener."""
 
 from pathlib import Path
 import sys
@@ -11,7 +11,12 @@ BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from fno_rsi15_scanner import analyze_news_headlines, classify_candidate, evaluate_price_and_rsi
+from fno_rsi15_scanner import (
+    analyze_news_headlines,
+    classify_candidate,
+    evaluate_price_and_rsi,
+    parse_google_news_rss_xml,
+)
 
 
 def _make_falling_then_green_df(days: int = 35, final_green_breakout: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -39,22 +44,34 @@ def _make_falling_then_green_df(days: int = 35, final_green_breakout: bool = Tru
 
 
 class TestFnoRsi15Screener(unittest.TestCase):
-    def test_detects_rsi15_and_green_breakout(self) -> None:
+    def test_detects_daily30_hourly15_and_green_breakout(self) -> None:
         d1, h1 = _make_falling_then_green_df(final_green_breakout=True)
         res = evaluate_price_and_rsi("INFY", d1, h1)
         self.assertIsNotNone(res)
+        self.assertLess(res["dailyRsi"], 30.0)
         self.assertLess(res["hourlyRsi"], 15.0)
         self.assertTrue(res["hasGreenBreakout"])
-        tier = classify_candidate(res, {"positiveEarnings": True, "cleanNews": True})
-        self.assertEqual(tier, "GOLDMINE_READY")
+        self.assertEqual(classify_candidate(res, {"positiveEarnings": True, "cleanNews": True}), "GOLDMINE_READY")
+
+        # If Daily RSI >= 30, backtest rule demotes it to OVERSOLD_WATCH rather than GOLDMINE_READY
+        high_daily = {**res, "dailyRsi": 42.0}
+        self.assertEqual(classify_candidate(high_daily, {"positiveEarnings": True, "cleanNews": True}), "OVERSOLD_WATCH")
 
     def test_rejects_negative_earnings_or_bad_news(self) -> None:
         tech = {"hourlyRsi": 11.2, "dailyRsi": 26.5, "hasGreenBreakout": True}
         self.assertEqual(classify_candidate(tech, {"positiveEarnings": False, "cleanNews": True}), "REJECTED_RISK")
         self.assertEqual(classify_candidate(tech, {"positiveEarnings": True, "cleanNews": False}), "REJECTED_RISK")
 
-    def test_negative_news_keyword_filter(self) -> None:
-        bad = analyze_news_headlines([{"title": "XYZ Corp faces SEBI probe over accounting fraud"}])
+    def test_google_news_rss_xml_and_keyword_filter(self) -> None:
+        xml_sample = """<?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0"><channel>
+          <item><title>Adani Enterprises sinks on volume pressure - Business Standard</title><link>https://example.com/1</link></item>
+          <item><title>XYZ Corp faces SEBI probe over accounting fraud - Mint</title><link>https://example.com/2</link></item>
+        </channel></rss>"""
+        parsed = parse_google_news_rss_xml(xml_sample, limit=5)
+        self.assertEqual(len(parsed), 2)
+        bad = analyze_news_headlines(parsed, source_label="GOOGLE_NEWS_RSS")
+        self.assertEqual(bad["newsSource"], "GOOGLE_NEWS_RSS")
         self.assertFalse(bad["cleanNews"])
         self.assertGreaterEqual(len(bad["negativeFlags"]), 1)
 

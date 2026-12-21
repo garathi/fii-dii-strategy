@@ -70,7 +70,7 @@ function StockSignalCard({ item, highlight }) {
       {/* Clean News Check */}
       <div style={{ marginTop: '0.65rem', fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
         <Newspaper size={14} style={{ color: '#34d399', flexShrink: 0 }} />
-        <strong style={{ color: '#34d399' }}>Clean News:</strong>
+        <strong style={{ color: '#34d399' }}>Clean News ({item.newsSource === 'GOOGLE_NEWS_RSS' ? 'Google News' : item.newsSource || 'News'}):</strong>
         <span>{item.latestHeadline}</span>
         {item.latestLink && (
           <a href={item.latestLink} target="_blank" rel="noreferrer" style={{ color: '#38bdf8', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
@@ -164,13 +164,13 @@ export default function FnoGoldmineTab() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#34d399', fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase' }}>
-              <ShieldCheck size={15} /> NSE F&amp;O Screener • Hourly RSI &lt; 15 + Positive Earnings + Clean News
+              <ShieldCheck size={15} /> NSE F&amp;O Screener • Daily &lt; 30 &amp; Hourly RSI &lt; 15 + Earnings + Google News
             </div>
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#fff', marginTop: '0.25rem' }}>
               F&amp;O Goldmine Capitulation Scanner
             </h2>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-              Scanned {data.scannedCount} / {data.universeCount} active F&amp;O equities • Updated {data.updatedAt}
+              Scanned {data.scannedCount} / {data.universeCount} active F&amp;O equities • Feeds: {data.feeds?.shortlistQuotes || 'YAHOO'} + {data.feeds?.newsFeed || 'GOOGLE_NEWS_RSS'} • Updated {data.updatedAt}
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
