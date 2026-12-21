@@ -14,10 +14,12 @@ const TRACKED_FILES = [
   'jsb5_directional_positions.json',
   'jsb_five_strategy_ledger.json',
   'propicks_swing_positions.json',
+  'fno_rsi15_calls.json',
   'ratio_1x2_alert_state.json',
   'dual_engine_alert_state.json',
   'five_strategy_alert_state.json',
   'propicks_alert_state.json',
+  'fno_rsi15_alert_state.json',
 ];
 
 function _readJsonSafe(filePath) {
@@ -42,6 +44,9 @@ function isLedgerDataEmpty(data) {
   }
   if ('trades' in data) {
     return !Array.isArray(data.trades) || data.trades.length === 0;
+  }
+  if ('calls' in data) {
+    return !Array.isArray(data.calls) || data.calls.length === 0;
   }
   if ('sentKeys' in data) {
     return !Array.isArray(data.sentKeys) || data.sentKeys.length === 0;

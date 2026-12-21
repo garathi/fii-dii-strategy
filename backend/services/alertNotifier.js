@@ -784,42 +784,116 @@ async function sendFnoRsi15Alert(fnoData, settings = {}, options = {}) {
     return { sent: false, skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
   }
 
-  const matches = fnoData.goldmineMatches || [];
   const todayIso = getIstNow(refNow).toISOString().slice(0, 10);
   const st = getFnoRsi15AlertState();
   const sentSet = new Set(st.sentKeys || []);
+  const callLedger = fnoData.callLedger || {};
+  const callSummary = callLedger.summary || {};
+  const allCalls = callLedger.allCalls || [];
 
+  let exitAlertsSent = 0;
+  let openAlertsSent = 0;
+  const dispatchedDetails = [];
+
+  // 1. Immediate individual Telegram alerts when a Call closes (TARGET HIT / SL HIT / TIMEOUT) or opens today
+  const chronologicalCalls = [...allCalls].reverse();
+  for (const c of chronologicalCalls) {
+    const isClosed = c.status && c.status !== 'OPEN';
+    const exitKey = `CALL:${c.callId}:EXIT:${c.status}`;
+    const entryKey = `CALL:${c.callId}:OPEN`;
+    const entryDay = String(c.entryTime || '').slice(0, 10);
+    const exitDay = String(c.exitTime || '').slice(0, 10);
+
+    if (isClosed && !sentSet.has(exitKey) && (forceAsOfNow || exitDay === todayIso)) {
+      const icon = c.status === 'TARGET_HIT' ? '🎯' : (c.status === 'SL_HIT' ? '🛑' : '⏱️');
+      const net = Number(c.netPnl || 0);
+      const sign = net >= 0 ? '+' : '';
+      const html =
+        `${icon} <b>F&amp;O RSI&lt;15 ${escapeHtml(c.status.replace('_', ' '))}: ${escapeHtml(c.symbol)}</b>\n\n` +
+        `• <b>Entry:</b> ₹${c.entryPrice} (${escapeHtml(c.entryTime)})\n` +
+        `• <b>Exit:</b> ₹${c.exitPrice} (${escapeHtml(c.exitReason || c.status)})\n` +
+        `• <b>Qty:</b> ${c.qty} | <b>Charges:</b> ₹${c.charges ?? 0}\n` +
+        `• <b>Net P&amp;L:</b> <b>${sign}₹${net} (${sign}${c.returnPct ?? 0}%)</b>\n\n` +
+        `📊 <i>Ledger: ${callSummary.totalCalls ?? 0} Calls • 🎯 ${callSummary.targetHits ?? 0} Target • 🛑 ${callSummary.slHits ?? 0} SL • Net ₹${callSummary.totalNetPnl ?? 0}</i>`;
+      const color = c.status === 'TARGET_HIT' ? 3066993 : (c.status === 'SL_HIT' ? 15158332 : 15844367);
+      const r = await _dispatchNotification(settings, `F&O RSI<15 ${c.status}: ${c.symbol}`, html, color);
+      if (r.telegramSent || r.discordSent) {
+        sentSet.add(exitKey);
+        sentSet.add(entryKey);
+        exitAlertsSent += 1;
+        dispatchedDetails.push({ callId: c.callId, status: c.status });
+      }
+    } else if (c.status === 'OPEN' && !sentSet.has(entryKey) && (forceAsOfNow || entryDay === todayIso)) {
+      const html =
+        `🟢 <b>NEW F&amp;O RSI&lt;15 CALL OPENED: ${escapeHtml(c.symbol)}</b>\n\n` +
+        `• <b>Buy Entry:</b> ₹${c.entryPrice} | <b>Qty:</b> ${c.qty} (₹1L Paper)\n` +
+        `• <b>Stop-Loss:</b> ₹${c.stopLoss} (-${c.slPct ?? 1.72}%) | <b>Target:</b> ₹${c.targetPrice} (+${c.targetPct ?? 3.5}%)\n` +
+        `• <b>Risk:Reward:</b> ${escapeHtml(c.riskReward || '1 : 2.0')} | 1H RSI: ${c.hourlyRsiAtEntry}\n` +
+        `• <b>News:</b> <i>${escapeHtml(String(c.latestHeadline || 'Clean').slice(0, 85))}</i>`;
+      const r = await _dispatchNotification(settings, `New F&O RSI<15 Call: ${c.symbol}`, html, 3066993);
+      if (r.telegramSent || r.discordSent) {
+        sentSet.add(entryKey);
+        openAlertsSent += 1;
+        dispatchedDetails.push({ callId: c.callId, status: 'OPEN' });
+      }
+    }
+  }
+
+  // 2. Screener summary alert for Goldmine Ready / Watch candidates
+  const matches = fnoData.goldmineMatches || [];
   const toSend = forceAsOfNow
     ? matches
     : matches.filter(m => !sentSet.has(`${todayIso}:${m.symbol}:${m.tier}`));
 
-  if (toSend.length === 0) {
-    return { sent: false, skipped: true, reason: matches.length ? 'Already notified today for matching RSI<15 stocks' : 'No F&O stock below 1H RSI 15 with positive earnings & clean news' };
+  let screenerSent = false;
+  let lastDispatchRes = {};
+  if (toSend.length > 0) {
+    const rows = toSend.slice(0, 8).map(m => {
+      const tag = m.tier === 'GOLDMINE_READY' ? '🟢 <b>BUY READY</b>' : '🟡 <b>WATCH 1H GREEN</b>';
+      return (
+        `${tag} <b>${escapeHtml(m.symbol)}</b> @ ₹${m.price} (${m.dayChangePct >= 0 ? '+' : ''}${m.dayChangePct}%)\n` +
+        `  1H RSI: <b>${m.hourlyRsi}</b> | Daily RSI: ${m.dailyRsi} | EPS: ₹${m.trailingEps ?? 'Pos'}\n` +
+        `  Trigger: ₹${m.entryTrigger} | SL: ₹${m.stopLoss} (-${m.slPct ?? 1.72}%) | Target: ₹${m.targetPrice} (+${m.targetPct ?? 3.5}%)\n` +
+        `  News: <i>${escapeHtml(String(m.latestHeadline || 'Clean').slice(0, 85))}</i>`
+      );
+    }).join('\n\n');
+
+    const html =
+      `💎 <b>F&amp;O GOLDMINE SCREENER (1H RSI &lt; 15)</b>\n` +
+      `<i>Calls: ${callSummary.totalCalls ?? 0} | Open: ${callSummary.openCalls ?? 0} | 🎯 ${callSummary.targetHits ?? 0} | 🛑 ${callSummary.slHits ?? 0} | Net ₹${callSummary.totalNetPnl ?? 0}</i>\n\n` +
+      `${rows}\n\n` +
+      `<i>${escapeHtml(fnoData.updatedAt || '')}</i>`;
+
+    lastDispatchRes = await _dispatchNotification(settings, 'F&O Goldmine RSI < 15 Alert', html, 3066993);
+    screenerSent = Boolean(lastDispatchRes.telegramSent || lastDispatchRes.discordSent);
+    if (screenerSent) {
+      for (const m of toSend) sentSet.add(`${todayIso}:${m.symbol}:${m.tier}`);
+    }
   }
 
-  const rows = toSend.slice(0, 8).map(m => {
-    const tag = m.tier === 'GOLDMINE_READY' ? '🟢 <b>BUY READY</b>' : '🟡 <b>WATCH 1H GREEN</b>';
-    return (
-      `${tag} <b>${escapeHtml(m.symbol)}</b> @ ₹${m.price} (${m.dayChangePct >= 0 ? '+' : ''}${m.dayChangePct}%)\n` +
-      `  1H RSI: <b>${m.hourlyRsi}</b> | Daily RSI: ${m.dailyRsi} | EPS: ₹${m.trailingEps ?? 'Pos'}\n` +
-      `  Trigger: ₹${m.entryTrigger} | SL: ₹${m.stopLoss} | Target: ₹${m.targetPrice}\n` +
-      `  News: <i>${escapeHtml(String(m.latestHeadline || 'Clean').slice(0, 85))}</i>`
-    );
-  }).join('\n\n');
-
-  const html =
-    `💎 <b>F&amp;O GOLDMINE SCREENER (1H RSI &lt; 15)</b>\n` +
-    `<i>Positive Earnings + Clean News (${escapeHtml(fnoData.scannedCount || 0)} F&amp;O scanned)</i>\n\n` +
-    `${rows}\n\n` +
-    `<i>${escapeHtml(fnoData.updatedAt || '')}</i>`;
-
-  const res = await _dispatchNotification(settings, 'F&O Goldmine RSI < 15 Alert', html, 3066993);
-  const sent = Boolean(res.telegramSent || res.discordSent);
-  if (sent) {
-    for (const m of toSend) sentSet.add(`${todayIso}:${m.symbol}:${m.tier}`);
+  const totalDispatched = exitAlertsSent + openAlertsSent + (screenerSent ? toSend.length : 0);
+  if (totalDispatched > 0) {
     saveFnoRsi15AlertState({ sentKeys: [...sentSet] });
   }
-  return { sent, count: toSend.length, ...res };
+
+  if (totalDispatched === 0) {
+    return {
+      sent: false,
+      skipped: true,
+      reason: matches.length
+        ? 'Already notified today (no new Target/SL hits or Goldmine entries)'
+        : 'No open call exits or Daily<30 + 1H<15 Goldmine stocks right now',
+    };
+  }
+  return {
+    sent: true,
+    count: totalDispatched,
+    exitAlertsSent,
+    openAlertsSent,
+    screenerSent,
+    dispatchedDetails,
+    ...lastDispatchRes,
+  };
 }
 
 module.exports = {

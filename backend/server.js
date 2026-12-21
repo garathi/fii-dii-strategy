@@ -137,7 +137,7 @@ const realQuotesPath = path.join(__dirname, 'real_live_market_quotes.json');
 
 const { exec } = require('child_process');
 
-function runPythonScript(scriptName) {
+function runPythonScript(scriptName, argsStr = '') {
   return new Promise((resolve, reject) => {
     if (!PYTHON_BIN) {
       console.warn('⚠️ No Python binary available.');
@@ -148,8 +148,8 @@ function runPythonScript(scriptName) {
       console.warn(`Script not found: ${scriptName}`); 
       return resolve(false); 
     }
-    
-    exec(`${PYTHON_BIN} "${scriptPath}"`, { encoding: 'utf-8', timeout: 300000, maxBuffer: 1024 * 1024 * 10 }, (error, stdout, stderr) => {
+    const cmd = argsStr ? `${PYTHON_BIN} "${scriptPath}" ${argsStr}` : `${PYTHON_BIN} "${scriptPath}"`;
+    exec(cmd, { encoding: 'utf-8', timeout: 300000, maxBuffer: 1024 * 1024 * 10 }, (error, stdout, stderr) => {
       if (error) {
         console.error(`⚠️  Error running ${scriptName}: ${error.message.substring(0, 500)}`);
         return resolve(false);
@@ -816,6 +816,11 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     if (port5) {
       await dispatchIndividualTradeNotifications(port5, userSettings, { allowOffHoursManual: false });
     }
+    await runPythonScript('fno_rsi15_scanner.py', '--check-open-calls');
+    const fnoData = readFnoRsi15State();
+    if (fnoData && ((fnoData.callLedger?.allCalls || []).length > 0)) {
+      await sendFnoRsi15Alert(fnoData, userSettings, { forceAsOfNow: false });
+    }
     saveLiveSnapshotToDisk();
   } catch (err) {
     console.error('Intraday 5m cron error:', err.message);
@@ -858,6 +863,7 @@ cron.schedule('0 9-15 * * 1-5', async () => {
     if (fnoData) {
       await sendFnoRsi15Alert(fnoData, userSettings, { forceAsOfNow: false });
     }
+    saveLiveSnapshotToDisk();
   } catch (err) {
     console.error('Cron alert error:', err.message);
   }

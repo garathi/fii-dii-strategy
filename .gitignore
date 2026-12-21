@@ -26,6 +26,7 @@ backend/trade_logs.json
 backend/upstox_token.json
 backend/five_strategy_alert_state.json
 backend/fno_rsi15_alert_state.json
+backend/fno_rsi15_calls.json
 backend/upstox_nse_isin_cache.json
 
 # OS

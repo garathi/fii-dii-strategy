@@ -9,6 +9,7 @@ const { isLiveNseMarketHours } = require('./services/nseCalendar');
 const {
   sendDualEngineTradeAlert,
   sendRatio1x2Alert,
+  sendFnoRsi15Alert,
   dispatchIndividualTradeNotifications,
   formatContractHtml,
   buildSingleTradeHtml,
@@ -55,6 +56,9 @@ async function testBackendEngine() {
 
   const rIndAfter = await dispatchIndividualTradeNotifications({ allTrades: [] }, {}, { nowOverride: mondayAfterClose });
   assert.strictEqual(rIndAfter.skipped, true);
+
+  const rFnoHol = await sendFnoRsi15Alert({ goldmineMatches: [{ symbol: 'WAAREEENER', tier: 'GOLDMINE_WATCH' }], callLedger: { allCalls: [] } }, {}, { nowOverride: holidayIst });
+  assert.strictEqual(rFnoHol.skipped, true);
   console.log('✓ Weekend, Holiday, Off-Hours & Live-Activation-Only Notification Gates verified!');
 
   // 5. Test Spaced Bold Contract Formatting & Strategy #3 Multi-Leg Output
@@ -90,13 +94,16 @@ async function testBackendEngine() {
       updatedAt: '2026-12-14 11:45:00 IST',
       files: {
         'ratio_1x2_positions.json': { activePosition: { tradeId: 'T1', legs: [{ entryLtp: 102.25 }] }, closedTrades: [] },
+        'fno_rsi15_calls.json': { calls: [{ callId: 'FNO-T1', symbol: 'INFY', status: 'OPEN', entryPrice: 1500.0 }] },
       },
     }));
     fs.writeFileSync(path.join(tmpDir, 'ratio_1x2_positions.json'), JSON.stringify({ activePosition: null, closedTrades: [] }));
+    fs.writeFileSync(path.join(tmpDir, 'fno_rsi15_calls.json'), JSON.stringify({ calls: [] }));
     const resBoot = restoreSnapshotOnBoot(tmpDir);
-    assert.deepStrictEqual(resBoot.restoredFiles, ['ratio_1x2_positions.json']);
+    assert.deepStrictEqual(resBoot.restoredFiles, ['ratio_1x2_positions.json', 'fno_rsi15_calls.json']);
     const restored = buildCurrentSnapshot(tmpDir);
     assert.strictEqual(restored.files['ratio_1x2_positions.json'].activePosition.legs[0].entryLtp, 102.25);
+    assert.strictEqual(restored.files['fno_rsi15_calls.json'].calls[0].status, 'OPEN');
     console.log('✓ Snapshot file restore & entry-rate preservation verified!');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
