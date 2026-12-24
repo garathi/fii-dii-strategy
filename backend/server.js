@@ -135,7 +135,47 @@ function readFnoRsi15State() {
 const realScreenerPath = path.join(__dirname, 'real_nifty500_screener.json');
 const realQuotesPath = path.join(__dirname, 'real_live_market_quotes.json');
 
-const { exec } = require('child_process');
+const { exec, execFile } = require('child_process');
+
+let dualEngineBusy = false;
+const ENGINE_B_POLL_MS = Math.max(5000, Number(process.env.ENGINE_B_POLL_SECONDS || 5) * 1000);
+
+function waitForDualEngineIdle(timeoutMs = 15000) {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const check = () => {
+      if (!dualEngineBusy || Date.now() - start >= timeoutMs) {
+        return resolve(!dualEngineBusy);
+      }
+      setTimeout(check, 150);
+    };
+    check();
+  });
+}
+
+function runPythonScriptWithOutput(scriptName, argsArr = [], timeoutMs = 120000) {
+  return new Promise((resolve) => {
+    if (!PYTHON_BIN) {
+      return resolve({ ok: false, stdout: '', stderr: 'No Python binary available' });
+    }
+    const scriptPath = path.join(__dirname, scriptName);
+    if (!fs.existsSync(scriptPath)) {
+      return resolve({ ok: false, stdout: '', stderr: `Script not found: ${scriptName}` });
+    }
+    execFile(
+      PYTHON_BIN,
+      [scriptPath, ...argsArr],
+      { encoding: 'utf-8', timeout: timeoutMs, maxBuffer: 1024 * 1024 * 10 },
+      (error, stdout, stderr) => {
+        if (error) {
+          console.error(`⚠️  Error running ${scriptName} ${argsArr.join(' ')}: ${error.message.substring(0, 500)}`);
+          return resolve({ ok: false, stdout: stdout || '', stderr: stderr || error.message });
+        }
+        resolve({ ok: true, stdout: stdout || '', stderr: stderr || '' });
+      }
+    );
+  });
+}
 
 function runPythonScript(scriptName, argsStr = '') {
   return new Promise((resolve, reject) => {
@@ -387,6 +427,87 @@ app.post('/api/settings', (req, res) => {
   res.json({ success: true, settings: userSettings });
 });
 
+// 13b. Track live outbound IPv4 address on startup, runs, crons, closes & status checks
+const seenOutboundIps = new Set();
+const outboundIpHistory = [];
+let lastOutboundIpInfo = {
+  outboundIpv4: null,
+  source: null,
+  checkedAt: null,
+};
+
+function fetchPublicIpv4(url) {
+  const https = require('https');
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { timeout: 4500, family: 4 }, (resp) => {
+      let body = '';
+      resp.on('data', (chunk) => { body += chunk; });
+      resp.on('end', () => {
+        if (resp.statusCode >= 200 && resp.statusCode < 300) {
+          resolve(body.trim());
+        } else {
+          reject(new Error(`HTTP ${resp.statusCode}`));
+        }
+      });
+    });
+    req.on('timeout', () => { req.destroy(new Error('timeout')); });
+    req.on('error', reject);
+  });
+}
+
+async function checkAndLogOutboundIp(context = 'manual') {
+  let ip = null;
+  let source = null;
+  try {
+    const raw = await fetchPublicIpv4('https://api.ipify.org?format=json');
+    ip = JSON.parse(raw).ip || null;
+    source = 'api.ipify.org';
+  } catch (e) {
+    try {
+      const raw = await fetchPublicIpv4('https://checkip.amazonaws.com');
+      ip = raw.trim() || null;
+      source = 'checkip.amazonaws.com';
+    } catch (e2) {
+      console.warn(`⚠️ [OUTBOUND IP] (${context}) check failed: ${e2.message}`);
+      return { ...lastOutboundIpInfo, seenIpsThisBoot: Array.from(seenOutboundIps), error: e2.message };
+    }
+  }
+  const checkedAt = new Date().toISOString();
+  const prevIp = lastOutboundIpInfo.outboundIpv4;
+  const changed = Boolean(prevIp && ip && prevIp !== ip);
+  if (ip && seenOutboundIps.size < 50) seenOutboundIps.add(ip);
+  lastOutboundIpInfo = { outboundIpv4: ip, source, checkedAt };
+  outboundIpHistory.unshift({ ip, source, context, checkedAt, changed });
+  if (outboundIpHistory.length > 50) outboundIpHistory.pop();
+
+  if (changed) {
+    console.warn(`⚠️ [OUTBOUND IP CHANGED] (${context}): ${prevIp} -> ${ip} | Total distinct IPs: ${seenOutboundIps.size}`);
+  } else {
+    console.log(`🌐 [OUTBOUND IP] (${context}): ${ip} via ${source} | Distinct this boot: ${seenOutboundIps.size}`);
+  }
+  return {
+    outboundIpv4: ip,
+    source,
+    checkedAt,
+    seenIpsThisBoot: Array.from(seenOutboundIps),
+    distinctCount: seenOutboundIps.size,
+    changed,
+    history: outboundIpHistory.slice(0, 20),
+    isStaticWarning: seenOutboundIps.size > 1
+      ? 'Multiple outbound IPs detected — Render is rotating IPs. Angel One live orders require a true static IPv4.'
+      : 'Only 1 IP seen so far this boot. Keep monitoring across restarts/days and check Render Dashboard > Connect > Outbound.',
+  };
+}
+
+app.get('/api/system/outbound-ip', async (req, res) => {
+  try {
+    const info = await checkAndLogOutboundIp('api_check');
+    res.json({ success: Boolean(info.outboundIpv4), ...info });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // 13. Broker Feed Configuration Status (Angel One & Upstox API v2 — no secrets exposed)
 const upstoxTokenPath = path.join(__dirname, 'upstox_token.json');
 
@@ -435,16 +556,29 @@ app.get('/api/angelone/status', (req, res) => {
   });
 });
 
-// 14. Dual-Engine Nifty Strategy Status & Immediate Trade Notification
+// 14. Dual-Engine Nifty Strategy Status, Engine B 5s Control & Human Close Override
 app.get('/api/dual-engine/status', async (req, res) => {
   try {
     let data = readDualEngineState();
     const isStale = !data || !fs.existsSync(dualStatePath) || (Date.now() - fs.statSync(dualStatePath).mtimeMs > 3 * 60 * 1000);
-    if (isStale) {
-      await runPythonScript('dual_engine_runner.py');
+    if (isStale && !dualEngineBusy) {
+      dualEngineBusy = true;
+      try {
+        await runPythonScript('dual_engine_runner.py');
+      } finally {
+        dualEngineBusy = false;
+      }
       data = readDualEngineState();
     }
-    res.json({ success: Boolean(data), data });
+    res.json({
+      success: Boolean(data),
+      data,
+      pollIntervalMs: ENGINE_B_POLL_MS,
+      outboundIp: {
+        ...lastOutboundIpInfo,
+        seenIpsThisBoot: Array.from(seenOutboundIps),
+      },
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -452,13 +586,73 @@ app.get('/api/dual-engine/status', async (req, res) => {
 
 app.post('/api/dual-engine/run-now', async (req, res) => {
   try {
-    await runPythonScript('dual_engine_runner.py');
+    await waitForDualEngineIdle(15000);
+    if (dualEngineBusy) {
+      return res.status(409).json({ success: false, error: 'Dual-Engine runner is busy. Please retry in a few seconds.' });
+    }
+    dualEngineBusy = true;
+    try {
+      const args = req.body?.fastTick ? ['--fast-tick'] : [];
+      await runPythonScriptWithOutput('dual_engine_runner.py', args);
+    } finally {
+      dualEngineBusy = false;
+    }
     const data = readDualEngineState();
+    await checkAndLogOutboundIp('dual_engine_run_now');
     let alertResult = null;
     if (req.body?.notify && data) {
       alertResult = await sendDualEngineTradeAlert(data, userSettings, { forceAsOfNow: Boolean(req.body?.forceAsOfNow) });
     }
     res.json({ success: Boolean(data), data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Human Close Override for Engine B (verifies broker netqty, closes position, and locks today against re-entry)
+app.post('/api/dual-engine/orb/close', async (req, res) => {
+  try {
+    const idle = await waitForDualEngineIdle(20000);
+    if (!idle) {
+      return res.status(409).json({
+        success: false,
+        error: 'Engine B runner is currently executing a tick. Please retry close immediately.',
+      });
+    }
+    dualEngineBusy = true;
+    let out;
+    try {
+      const source = String(req.body?.source || 'DASHBOARD').replace(/[^A-Z0-9_]/gi, '').toUpperCase() || 'DASHBOARD';
+      out = await runPythonScriptWithOutput('dual_engine_runner.py', ['--close-orb-human', '--close-source', source], 60000);
+      await checkAndLogOutboundIp('orb_human_close');
+    } finally {
+      dualEngineBusy = false;
+    }
+    let parsed = null;
+    try {
+      parsed = JSON.parse((out.stdout || '').trim());
+    } catch (e) {}
+    const data = parsed?.data || readDualEngineState();
+    if (!out.ok || !parsed?.ok) {
+      return res.status(500).json({
+        success: false,
+        error: parsed?.error || out.stderr || 'Failed to close Engine B position',
+        data,
+      });
+    }
+    if (data && (parsed.exitEvent || parsed.closed)) {
+      sendDualEngineTradeAlert(data, userSettings, { forceAsOfNow: true }).catch(() => {});
+    }
+    res.json({
+      success: true,
+      closed: Boolean(parsed.closed),
+      alreadyFlat: Boolean(parsed.alreadyFlat),
+      lockedForDay: Boolean(parsed.lockedForDay),
+      closeSource: parsed.closeSource || 'DASHBOARD',
+      message: parsed.message,
+      exitEvent: parsed.exitEvent || null,
+      data,
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -790,6 +984,7 @@ async function runStartupAutoFetch() {
   if (boot.restoredFiles.length > 0) {
     console.log(`💾 [PERSISTENCE]: Restored locked trade rates from live_ledger_snapshot.json -> ${boot.restoredFiles.join(', ')}`);
   }
+  await checkAndLogOutboundIp('startup');
   console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies (sequential to respect 512MB RAM)...');
   await runPythonScript('dual_engine_runner.py');
   await runPythonScript('jsb_five_runners.py');
@@ -799,12 +994,46 @@ async function runStartupAutoFetch() {
   saveLiveSnapshotToDisk();
 }
 
+// 5-second fast live polling loop for Dual-Engine B (strictly during live NSE market hours, mutex-protected)
+let lastPollIpCheckMs = 0;
+setInterval(async () => {
+  if (!isLiveNseMarketHours(new Date())) return;
+  if (dualEngineBusy) return;
+  dualEngineBusy = true;
+  try {
+    if (Date.now() - lastPollIpCheckMs >= 60 * 1000) {
+      lastPollIpCheckMs = Date.now();
+      await checkAndLogOutboundIp('engine_b_poll');
+    }
+    const prevDual = readDualEngineState();
+    const prevExitKey = (prevDual?.exitEvents || []).map(e => `${e.symbol}:${e.reason}:${e.exitOrderId || ''}`).join('|');
+    await runPythonScriptWithOutput('dual_engine_runner.py', ['--fast-tick'], 30000);
+    const dualData = readDualEngineState();
+    const nextExitKey = (dualData?.exitEvents || []).map(e => `${e.symbol}:${e.reason}:${e.exitOrderId || ''}`).join('|');
+    if (dualData && nextExitKey && nextExitKey !== prevExitKey) {
+      await sendDualEngineTradeAlert(dualData, userSettings, { forceAsOfNow: false });
+    }
+  } catch (err) {
+    console.error('Engine B 5s poll error:', err.message);
+  } finally {
+    dualEngineBusy = false;
+  }
+}, ENGINE_B_POLL_MS);
+
 // 5-minute Top-5 & Dual-Engine intraday check strictly during live NSE market hours on valid trading days (09:15-15:25 IST)
 cron.schedule('*/5 9-15 * * 1-5', async () => {
   const istNow = getIstNow();
   if (!isLiveNseMarketHours(new Date())) return;
   try {
-    await runPythonScript('dual_engine_runner.py');
+    await checkAndLogOutboundIp('cron_5m');
+    if (!dualEngineBusy) {
+      dualEngineBusy = true;
+      try {
+        await runPythonScript('dual_engine_runner.py');
+      } finally {
+        dualEngineBusy = false;
+      }
+    }
     await runPythonScript('jsb_five_runners.py');
     await runPythonScript('five_strategy_portfolio.py');
 

@@ -1,5 +1,6 @@
 """Dual-Engine Nifty Strategy evaluator with persistent position tracking, exit rules, and P&L ledger."""
 
+import argparse
 from datetime import date, datetime, time, timedelta
 import json
 import math
@@ -7,6 +8,7 @@ import os
 from pathlib import Path
 import sys
 from typing import Any, Optional
+import zoneinfo
 
 import numpy as np
 import pandas as pd
@@ -15,16 +17,67 @@ BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from angelone_feed import fetch_market_snapshot_with_fallback
+from angelone_feed import (
+    AngelOneFeedClient,
+    fetch_market_snapshot_with_fallback,
+    has_filled_entry_today,
+)
+from engine_b_store import DEFAULT_DB_PATH, EngineBStore, compute_amount_based_lots
 from nse_calendar import is_nse_trading_day, next_tuesday_expiry as _calendar_next_tuesday
 
 STATE_FILE = BACKEND_DIR / "dual_engine_state.json"
 POSITIONS_FILE = BACKEND_DIR / "dual_engine_positions.json"
+DAILY_CACHE_FILE = BACKEND_DIR / "dual_engine_daily_cache.json"
+IST = zoneinfo.ZoneInfo("Asia/Kolkata")
 
 LOT_SIZE = int(os.getenv("DUAL_ENGINE_LOT_SIZE", "65"))
-CAPITAL = float(os.getenv("DUAL_ENGINE_CAPITAL", "1500000"))
+CAPITAL = float(os.getenv("DUAL_ENGINE_CAPITAL", "20000"))
 TUESDAY_SWITCH_DATE = date(2025, 9, 1)
 RISK_FREE_RATE = 0.068
+
+ENABLE_ENGINE_A = os.getenv("DUAL_ENGINE_ENABLE_A", "false").strip().lower() in ("1", "true", "yes")
+ENGINE_B_EXECUTION_MODE = os.getenv("ENGINE_B_EXECUTION_MODE", "PAPER").strip().upper()
+ENGINE_B_MAX_CAPITAL = float(os.getenv("ENGINE_B_MAX_CAPITAL", "18000"))
+ENGINE_B_SAFETY_BUFFER = float(os.getenv("ENGINE_B_SAFETY_BUFFER", "2000"))
+ENGINE_B_MIN_OPTION_LTP = float(os.getenv("ENGINE_B_MIN_OPTION_LTP", "15"))
+ENGINE_B_MAX_LOTS_GUARD = int(os.getenv("ENGINE_B_MAX_LOTS_GUARD", "10"))
+ENGINE_B_ORDER_TAG = os.getenv("ENGINE_B_ORDER_TAG", "DE_ORB_B").strip() or "DE_ORB_B"
+ENGINE_B_POLL_SECONDS = int(os.getenv("ENGINE_B_POLL_SECONDS", "5"))
+
+
+def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    tmp_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    os.replace(tmp_path, path)
+
+
+def _load_daily_cache(today_iso: str) -> Optional[dict[str, Any]]:
+    if not DAILY_CACHE_FILE.exists():
+        return None
+    try:
+        cached = json.loads(DAILY_CACHE_FILE.read_text(encoding="utf-8"))
+        if cached.get("cacheDate") == today_iso:
+            return cached
+    except Exception:
+        pass
+    return None
+
+
+def _save_daily_cache(today_iso: str, rv_20: float, prev_close: float, last_session_date: str, last_open: float) -> None:
+    try:
+        _atomic_write_json(
+            DAILY_CACHE_FILE,
+            {
+                "cacheDate": today_iso,
+                "rv20": rv_20,
+                "prevClose": prev_close,
+                "lastSessionDate": last_session_date,
+                "lastOpen": last_open,
+            },
+        )
+    except Exception:
+        pass
 
 
 def _norm_cdf(x: float) -> float:
@@ -119,7 +172,7 @@ def load_positions_ledger(path: Path = POSITIONS_FILE) -> dict[str, Any]:
 
 def save_positions_ledger(ledger: dict[str, Any], path: Path = POSITIONS_FILE) -> None:
     ledger["closedTrades"] = ledger.get("closedTrades", [])[-100:]
-    path.write_text(json.dumps(ledger, indent=2), encoding="utf-8")
+    _atomic_write_json(path, ledger)
 
 
 def compute_pnl_summary(ledger: dict[str, Any], initial_capital: float = CAPITAL) -> dict[str, Any]:
@@ -152,6 +205,110 @@ def compute_pnl_summary(ledger: dict[str, Any], initial_capital: float = CAPITAL
     }
 
 
+def _get_live_broker_client(existing_client: Optional[Any], execution_mode: str) -> Optional[Any]:
+    if execution_mode != "LIVE":
+        return None
+    if existing_client is not None and getattr(existing_client, "connected", False):
+        return existing_client
+    client = AngelOneFeedClient()
+    if client.connect():
+        return client
+    return None
+
+
+def _finalize_orb_close(
+    ledger: dict[str, Any],
+    orb_pos: dict[str, Any],
+    now_ist: datetime,
+    td_str: str,
+    exit_price: float,
+    exit_reason: str,
+    close_source: str,
+    store: Optional[EngineBStore],
+    execution_mode: str,
+    exit_order_id: Optional[str] = None,
+    order_tag: str = ENGINE_B_ORDER_TAG,
+    lock_for_day: bool = True,
+) -> dict[str, Any]:
+    """Close tracked Engine B ORB position, persist trade + daily lock, and return exit event."""
+    c_ex = estimate_2026_order_charges(exit_price, orb_pos["qty"], "SELL")
+    gross = round((exit_price - orb_pos["entryPrice"]) * orb_pos["qty"], 2)
+    total_chg = round(float(orb_pos.get("entryCharges", 0.0)) + c_ex, 2)
+    net = round(gross - total_chg, 2)
+    now_str = now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
+
+    orb_pos["status"] = "CLOSED"
+    orb_pos["exitTime"] = now_str
+    orb_pos["exitPrice"] = exit_price
+    orb_pos["exitReason"] = exit_reason
+    orb_pos["closeSource"] = close_source
+    orb_pos["exitOrderId"] = exit_order_id
+    orb_pos["lockedForDay"] = lock_for_day
+    orb_pos["grossPnl"] = gross
+    orb_pos["totalCharges"] = total_chg
+    orb_pos["netPnl"] = net
+    orb_pos["unrealizedPnl"] = 0.0
+
+    ledger.setdefault("closedTrades", []).append({
+        "id": f"ORB-{now_ist.strftime('%Y%m%d-%H%M%S')}",
+        "engine": "Engine B (15m ORB)",
+        "entryDate": orb_pos["entryTime"],
+        "exitDate": now_ist.strftime("%Y-%m-%d %H:%M IST"),
+        "symbol": orb_pos["symbol"],
+        "qty": orb_pos["qty"],
+        "entryPrice": orb_pos["entryPrice"],
+        "exitPrice": exit_price,
+        "exitReason": exit_reason,
+        "closeSource": close_source,
+        "grossPnl": gross,
+        "charges": total_chg,
+        "netPnl": net,
+    })
+
+    if store is not None:
+        store.set_daily_lock(
+            trade_date=td_str,
+            status="CLOSED_HUMAN" if close_source in ("DASHBOARD", "BROKER_MANUAL", "API") else "CLOSED_AUTO",
+            locked_for_day=lock_for_day,
+            close_source=close_source,
+            reason=exit_reason,
+            symbol=orb_pos["symbol"],
+            qty=int(orb_pos["qty"]),
+            entry_order_id=orb_pos.get("entryOrderId"),
+            exit_order_id=exit_order_id,
+            closed_at=now_str,
+            updated_at=now_str,
+        )
+        store.record_event(
+            trade_date=td_str,
+            event_type=exit_reason,
+            mode=execution_mode,
+            symbol=orb_pos["symbol"],
+            action="SELL_TO_CLOSE" if close_source != "BROKER_MANUAL" else "RECONCILE_FLAT",
+            qty=int(orb_pos["qty"]),
+            price=exit_price,
+            order_id=exit_order_id,
+            order_tag=order_tag,
+            details=f"close_source={close_source} net_pnl={net}",
+            ts=now_str,
+        )
+
+    return {
+        "engine": "ENGINE_B_ORB",
+        "reason": exit_reason,
+        "closeSource": close_source,
+        "symbol": orb_pos["symbol"],
+        "action": "SELL_TO_CLOSE" if close_source != "BROKER_MANUAL" else "NO_ORDER_ALREADY_FLAT",
+        "qty": orb_pos["qty"],
+        "entryPrice": orb_pos["entryPrice"],
+        "exitPrice": exit_price,
+        "exitOrderId": exit_order_id,
+        "grossPnl": gross,
+        "charges": total_chg,
+        "netPnl": net,
+    }
+
+
 def update_positions_for_tick(
     ledger: dict[str, Any],
     now_ist: datetime,
@@ -165,17 +322,23 @@ def update_positions_for_tick(
     candidate_weekly_legs: list[dict[str, Any]],
     orb_state: dict[str, Any],
     quote_fn: Any,
+    enable_engine_a: bool = True,
+    store: Optional[EngineBStore] = None,
+    broker_client: Optional[Any] = None,
+    execution_mode: str = "PAPER",
+    order_tag: str = ENGINE_B_ORDER_TAG,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Advance active Weekly & ORB positions, handle exits, and return exitEvents."""
+    """Advance active Weekly & ORB positions, handle exits/locks, and return exitEvents."""
     exit_events: list[dict[str, Any]] = []
     t = now_ist.time()
     td_str = session_date.isoformat()
+    mode = (execution_mode or "PAPER").upper()
 
     # ------------------------------------------------------------------
     # 1. ENGINE A: WEEKLY POSITIONAL VRP STRANGLE LIFECYCLE
     # ------------------------------------------------------------------
     wk = ledger.get("activeWeekly")
-    if wk is None and vrp_qualified and is_nse_trading_day(now_ist.date()) and not is_expiry_today and time(9, 25) <= t <= time(15, 20):
+    if enable_engine_a and wk is None and vrp_qualified and is_nse_trading_day(now_ist.date()) and not is_expiry_today and time(9, 25) <= t <= time(15, 20):
         # Open new weekly position
         legs_state = []
         entry_charges = 0.0
@@ -215,7 +378,7 @@ def update_positions_for_tick(
             "totalPnl": round(-entry_charges, 2),
         }
         ledger["activeWeekly"] = wk
-    elif wk is not None:
+    elif enable_engine_a and wk is not None:
         # Update live LTPs and check leg stop-losses, kill-switch, and expiry exit
         stored_exp = date.fromisoformat(wk["expiryDate"])
         force_expiry_exit = (now_ist.date() > stored_exp) or (now_ist.date() == stored_exp and t >= time(15, 15))
@@ -321,68 +484,170 @@ def update_positions_for_tick(
         # Cleanly close stale previous-day ORB at session boundary if still marked OPEN
         if orb_pos.get("status") == "OPEN":
             cur_px = float(orb_pos.get("currentLtp", orb_pos["entryPrice"]))
-            c_ex = estimate_2026_order_charges(cur_px, orb_pos["qty"], "SELL")
-            gross = round((cur_px - orb_pos["entryPrice"]) * orb_pos["qty"], 2)
-            total_chg = round(orb_pos["entryCharges"] + c_ex, 2)
-            net = round(gross - total_chg, 2)
-            ledger.setdefault("closedTrades", []).append({
-                "id": f"ORB-{orb_pos['tradeDate']}",
-                "engine": "Engine B (15m ORB)",
-                "entryDate": orb_pos["entryTime"],
-                "exitDate": now_ist.strftime("%Y-%m-%d %H:%M IST"),
-                "symbol": orb_pos["symbol"],
-                "qty": orb_pos["qty"],
-                "entryPrice": orb_pos["entryPrice"],
-                "exitPrice": cur_px,
-                "exitReason": "ORB_EOD_CARRY_CLEANUP",
-                "grossPnl": gross,
-                "charges": total_chg,
-                "netPnl": net,
-            })
-            exit_events.append({
-                "engine": "ENGINE_B_ORB",
-                "reason": "ORB_EOD_CARRY_CLEANUP",
-                "symbol": orb_pos["symbol"],
-                "action": "SELL_TO_CLOSE",
-                "qty": orb_pos["qty"],
-                "entryPrice": orb_pos["entryPrice"],
-                "exitPrice": cur_px,
-                "grossPnl": gross,
-                "charges": total_chg,
-                "netPnl": net,
-            })
+            exit_events.append(
+                _finalize_orb_close(
+                    ledger=ledger,
+                    orb_pos=orb_pos,
+                    now_ist=now_ist,
+                    td_str=str(orb_pos.get("tradeDate", td_str)),
+                    exit_price=cur_px,
+                    exit_reason="ORB_EOD_CARRY_CLEANUP",
+                    close_source="AUTO_CARRY_CLEANUP",
+                    store=store,
+                    execution_mode=mode,
+                    order_tag=order_tag,
+                    lock_for_day=True,
+                )
+            )
         orb_pos = None
         ledger["activeOrb"] = None
 
-    # Open ORB if triggered today and not yet opened/closed today
-    if orb_pos is None and orb_state.get("direction") and orb_state.get("qty", 0) > 0:
+    # Check persistent SQLite daily lock BEFORE any new entry (survives JSON wipes & restarts)
+    locked_today = store.is_locked_today(td_str) if store is not None else False
+
+    # Open ORB if triggered today, not yet opened/closed today, not locked, and affordable
+    if orb_pos is None and not locked_today and orb_state.get("direction") and orb_state.get("qty", 0) > 0:
+        can_enter = True
+        entry_order_id: Optional[str] = None
         ent_px = float(orb_state["ltp"])
         qty = int(orb_state["qty"])
-        c_ent = estimate_2026_order_charges(ent_px, qty, "BUY")
-        orb_pos = {
-            "tradeDate": td_str,
-            "status": "OPEN",
-            "direction": orb_state["direction"],
-            "symbol": orb_state["symbol"],
-            "strike": int(orb_state["strike"]),
-            "qty": qty,
-            "lots": int(orb_state["lots"]),
-            "entryTime": now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
-            "entrySpot": float(orb_state["entrySpot"]),
-            "entryPrice": ent_px,
-            "currentSpot": float(spot),
-            "currentLtp": ent_px,
-            "slSpot": float(orb_state["slSpot"]),
-            "slDist": abs(float(orb_state["entrySpot"]) - float(orb_state["slSpot"])),
-            "trailTriggerSpot": float(orb_state["trailTriggerSpot"]),
-            "bestSpot": float(orb_state["entrySpot"]),
-            "trailingActive": False,
-            "entryCharges": c_ent,
-            "unrealizedPnl": round(-c_ent, 2),
-        }
-        ledger["activeOrb"] = orb_pos
+        sym = str(orb_state["symbol"])
+
+        if mode == "LIVE":
+            if broker_client is None:
+                can_enter = False
+                orb_state["status"] = f"LIVE_BLOCKED (Angel One not connected — waiting)"
+            else:
+                # Layer 3 re-entry protection: check broker Order Book for today's tag even if DB was wiped
+                order_book = broker_client.fetch_order_book()
+                if order_book is None:
+                    can_enter = False
+                    orb_state["status"] = "LIVE_BLOCKED (Broker orderBook check failed — retrying)"
+                else:
+                    existing_buy = has_filled_entry_today(order_book, order_tag)
+                    if existing_buy is not None:
+                        can_enter = False
+                        locked_today = True
+                        if store is not None:
+                            store.set_daily_lock(
+                                trade_date=td_str,
+                                status="LOCKED_BROKER_RECONCILED",
+                                locked_for_day=True,
+                                close_source="BROKER_ORDERBOOK",
+                                reason="EXISTING_ORDER_TAG_TODAY",
+                                symbol=str(existing_buy.get("tradingsymbol", sym)),
+                                qty=int(float(existing_buy.get("quantity", qty) or qty)),
+                                entry_order_id=str(existing_buy.get("orderid", "")),
+                                updated_at=now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
+                            )
+                        orb_state["status"] = f"LOCKED_TODAY (Existing broker BUY found for tag {order_tag})"
+                    else:
+                        order_res = broker_client.place_market_order(
+                            tradingsymbol=sym,
+                            qty=qty,
+                            action="BUY",
+                            product="MIS",
+                            order_tag=order_tag,
+                        )
+                        if order_res.get("ok"):
+                            entry_order_id = str(order_res.get("orderId") or "")
+                        else:
+                            can_enter = False
+                            orb_state["status"] = f"LIVE_ORDER_FAILED ({order_res.get('error')})"
+                            if store is not None:
+                                store.record_event(
+                                    trade_date=td_str,
+                                    event_type="ORB_ENTRY_FAILED",
+                                    mode=mode,
+                                    symbol=sym,
+                                    action="BUY",
+                                    qty=qty,
+                                    price=ent_px,
+                                    order_tag=order_tag,
+                                    details=str(order_res.get("error")),
+                                    ts=now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
+                                )
+
+        if can_enter:
+            c_ent = estimate_2026_order_charges(ent_px, qty, "BUY")
+            now_str = now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
+            orb_pos = {
+                "tradeDate": td_str,
+                "status": "OPEN",
+                "executionMode": mode,
+                "orderTag": order_tag,
+                "entryOrderId": entry_order_id,
+                "exitOrderId": None,
+                "lockedForDay": False,
+                "closeSource": None,
+                "direction": orb_state["direction"],
+                "symbol": sym,
+                "strike": int(orb_state["strike"]),
+                "qty": qty,
+                "lots": int(orb_state["lots"]),
+                "capitalDeployed": round(ent_px * qty, 2),
+                "entryTime": now_str,
+                "entrySpot": float(orb_state["entrySpot"]),
+                "entryPrice": ent_px,
+                "currentSpot": float(spot),
+                "currentLtp": ent_px,
+                "slSpot": float(orb_state["slSpot"]),
+                "slDist": abs(float(orb_state["entrySpot"]) - float(orb_state["slSpot"])),
+                "trailTriggerSpot": float(orb_state["trailTriggerSpot"]),
+                "bestSpot": float(orb_state["entrySpot"]),
+                "trailingActive": False,
+                "entryCharges": c_ent,
+                "unrealizedPnl": round(-c_ent, 2),
+            }
+            ledger["activeOrb"] = orb_pos
+            if store is not None:
+                store.set_daily_lock(
+                    trade_date=td_str,
+                    status="OPEN",
+                    locked_for_day=False,
+                    symbol=sym,
+                    qty=qty,
+                    entry_order_id=entry_order_id,
+                    updated_at=now_str,
+                )
+                store.record_event(
+                    trade_date=td_str,
+                    event_type="ORB_ENTRY",
+                    mode=mode,
+                    symbol=sym,
+                    action="BUY",
+                    qty=qty,
+                    price=ent_px,
+                    order_id=entry_order_id,
+                    order_tag=order_tag,
+                    details=f"lots={orb_state['lots']} capital={round(ent_px * qty, 2)}",
+                    ts=now_str,
+                )
 
     if orb_pos is not None and orb_pos.get("status") == "OPEN":
+        # Reconcile with broker FIRST in LIVE mode so manual closes inside the broker app
+        # immediately lock today and NEVER fire a duplicate SELL (naked short)!
+        if mode == "LIVE" and broker_client is not None:
+            actual_qty = broker_client.get_open_net_qty(orb_pos["symbol"], product="MIS")
+            if actual_qty == 0:
+                cur_px, _ = quote_fn(orb_pos["strike"], orb_pos["direction"])
+                exit_events.append(
+                    _finalize_orb_close(
+                        ledger=ledger,
+                        orb_pos=orb_pos,
+                        now_ist=now_ist,
+                        td_str=td_str,
+                        exit_price=cur_px,
+                        exit_reason="HUMAN_CLOSE_BROKER_MANUAL",
+                        close_source="BROKER_MANUAL",
+                        store=store,
+                        execution_mode=mode,
+                        order_tag=order_tag,
+                        lock_for_day=True,
+                    )
+                )
+                return ledger, exit_events
+
         cur_px, _ = quote_fn(orb_pos["strike"], orb_pos["direction"])
         orb_pos["currentLtp"] = cur_px
         orb_pos["currentSpot"] = round(spot, 2)
@@ -408,45 +673,65 @@ def update_positions_for_tick(
                 exit_reason = "ORB_TRAIL_SL" if orb_pos["slSpot"] < orb_pos["entrySpot"] else "ORB_STOP_LOSS"
 
         if exit_reason is not None:
-            c_ex = estimate_2026_order_charges(cur_px, orb_pos["qty"], "SELL")
-            gross = round((cur_px - orb_pos["entryPrice"]) * orb_pos["qty"], 2)
-            total_chg = round(orb_pos["entryCharges"] + c_ex, 2)
-            net = round(gross - total_chg, 2)
-            orb_pos["status"] = "CLOSED"
-            orb_pos["exitTime"] = now_ist.strftime("%Y-%m-%d %H:%M:%S IST")
-            orb_pos["exitPrice"] = cur_px
-            orb_pos["exitReason"] = exit_reason
-            orb_pos["grossPnl"] = gross
-            orb_pos["totalCharges"] = total_chg
-            orb_pos["netPnl"] = net
-            orb_pos["unrealizedPnl"] = 0.0
+            exit_order_id: Optional[str] = None
+            proceed_close = True
+            close_src = "AUTO_RULE"
 
-            ledger.setdefault("closedTrades", []).append({
-                "id": f"ORB-{now_ist.strftime('%Y%m%d-%H%M')}",
-                "engine": "Engine B (15m ORB)",
-                "entryDate": orb_pos["entryTime"],
-                "exitDate": orb_pos["exitTime"],
-                "symbol": orb_pos["symbol"],
-                "qty": orb_pos["qty"],
-                "entryPrice": orb_pos["entryPrice"],
-                "exitPrice": cur_px,
-                "exitReason": exit_reason,
-                "grossPnl": gross,
-                "charges": total_chg,
-                "netPnl": net,
-            })
-            exit_events.append({
-                "engine": "ENGINE_B_ORB",
-                "reason": exit_reason,
-                "symbol": orb_pos["symbol"],
-                "action": "SELL_TO_CLOSE",
-                "qty": orb_pos["qty"],
-                "entryPrice": orb_pos["entryPrice"],
-                "exitPrice": cur_px,
-                "grossPnl": gross,
-                "charges": total_chg,
-                "netPnl": net,
-            })
+            if mode == "LIVE":
+                if broker_client is None:
+                    proceed_close = False
+                else:
+                    actual_qty = broker_client.get_open_net_qty(orb_pos["symbol"], product="MIS")
+                    if actual_qty is None:
+                        # Fail-safe: never guess netqty on API error
+                        proceed_close = False
+                    elif actual_qty <= 0:
+                        close_src = "BROKER_MANUAL"
+                        exit_reason = "HUMAN_CLOSE_BROKER_MANUAL"
+                    else:
+                        sell_qty = min(int(orb_pos["qty"]), int(actual_qty))
+                        res = broker_client.place_market_order(
+                            tradingsymbol=orb_pos["symbol"],
+                            qty=sell_qty,
+                            action="SELL",
+                            product="MIS",
+                            order_tag=order_tag,
+                        )
+                        if res.get("ok"):
+                            exit_order_id = str(res.get("orderId") or "")
+                        else:
+                            proceed_close = False
+                            if store is not None:
+                                store.record_event(
+                                    trade_date=td_str,
+                                    event_type="ORB_EXIT_FAILED",
+                                    mode=mode,
+                                    symbol=orb_pos["symbol"],
+                                    action="SELL",
+                                    qty=sell_qty,
+                                    price=cur_px,
+                                    order_tag=order_tag,
+                                    details=str(res.get("error")),
+                                    ts=now_ist.strftime("%Y-%m-%d %H:%M:%S IST"),
+                                )
+
+            if proceed_close:
+                exit_events.append(
+                    _finalize_orb_close(
+                        ledger=ledger,
+                        orb_pos=orb_pos,
+                        now_ist=now_ist,
+                        td_str=td_str,
+                        exit_price=cur_px,
+                        exit_reason=exit_reason,
+                        close_source=close_src,
+                        store=store,
+                        execution_mode=mode,
+                        exit_order_id=exit_order_id,
+                        order_tag=order_tag,
+                        lock_for_day=True,
+                    )
+                )
         else:
             est_ex = estimate_2026_order_charges(cur_px, orb_pos["qty"], "SELL")
             gross_u = (cur_px - orb_pos["entryPrice"]) * orb_pos["qty"]
@@ -455,7 +740,171 @@ def update_positions_for_tick(
     return ledger, exit_events
 
 
-def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path = STATE_FILE) -> dict[str, Any]:
+def close_orb_position_by_human(
+    positions_path: Path = POSITIONS_FILE,
+    state_path: Path = STATE_FILE,
+    db_path: Path = DEFAULT_DB_PATH,
+    close_source: str = "DASHBOARD",
+    execution_mode: Optional[str] = None,
+    broker_client: Optional[Any] = None,
+    quote_price_override: Optional[float] = None,
+    now_ist: Optional[datetime] = None,
+) -> dict[str, Any]:
+    """Immediately close Engine B active position on human request and lock re-entry for today."""
+    now = now_ist or datetime.now(IST).replace(tzinfo=None)
+    td_str = now.date().isoformat()
+    mode = (execution_mode or ENGINE_B_EXECUTION_MODE).upper()
+    store = EngineBStore(db_path)
+    ledger = load_positions_ledger(positions_path)
+    orb_pos = ledger.get("activeOrb")
+
+    # Always lock today immediately if no position is open yet (prevents bot from entering later today)
+    if orb_pos is None or orb_pos.get("tradeDate") != td_str or orb_pos.get("status") != "OPEN":
+        store.set_daily_lock(
+            trade_date=td_str,
+            status="CLOSED_HUMAN",
+            locked_for_day=True,
+            close_source=close_source,
+            reason="HUMAN_LOCK_NO_OPEN_POSITION",
+            closed_at=now.strftime("%Y-%m-%d %H:%M:%S IST"),
+            updated_at=now.strftime("%Y-%m-%d %H:%M:%S IST"),
+        )
+        store.record_event(
+            trade_date=td_str,
+            event_type="HUMAN_LOCK_TODAY",
+            mode=mode,
+            action="LOCK_NO_ORDER",
+            order_tag=ENGINE_B_ORDER_TAG,
+            details=f"close_source={close_source} no open position",
+            ts=now.strftime("%Y-%m-%d %H:%M:%S IST"),
+        )
+        # Update cached state JSON cleanly if present
+        if state_path.exists():
+            try:
+                st = json.loads(state_path.read_text(encoding="utf-8"))
+                st.setdefault("engineBConfig", {})["lockedForDay"] = True
+                st["engineBConfig"]["closeSource"] = close_source
+                st["engineBConfig"]["lockStatus"] = "CLOSED_HUMAN"
+                st.setdefault("engineBOrb", {})["exitGuidance"] = "Locked by human for today — Engine B will NOT re-enter until next trading day."
+                _atomic_write_json(state_path, st)
+            except Exception:
+                pass
+        return {
+            "ok": True,
+            "closed": False,
+            "alreadyFlat": True,
+            "lockedForDay": True,
+            "closeSource": close_source,
+            "message": "No open Engine B position. Today is now LOCKED so Engine B will not buy again today.",
+        }
+
+    exit_price = float(quote_price_override if quote_price_override is not None else orb_pos.get("currentLtp", orb_pos["entryPrice"]))
+    exit_order_id: Optional[str] = None
+    actual_close_source = close_source
+    exit_reason = "HUMAN_CLOSE_UI"
+
+    if mode == "LIVE":
+        client = _get_live_broker_client(broker_client, mode)
+        if client is None:
+            return {
+                "ok": False,
+                "closed": False,
+                "lockedForDay": False,
+                "error": "Angel One SmartAPI not connected — cannot verify broker netqty or place SELL safely.",
+            }
+        actual_qty = client.get_open_net_qty(orb_pos["symbol"], product="MIS")
+        if actual_qty is None:
+            return {
+                "ok": False,
+                "closed": False,
+                "lockedForDay": False,
+                "error": "Broker position API failed — aborting SELL to prevent naked short. Please check Angel One app.",
+            }
+        if quote_price_override is None:
+            live_px = client.fetch_option_ltp(orb_pos["symbol"])
+            if live_px is not None:
+                exit_price = float(live_px)
+        if actual_qty <= 0:
+            # Already closed manually in broker app — do NOT double-sell!
+            actual_close_source = "BROKER_MANUAL"
+            exit_reason = "HUMAN_CLOSE_BROKER_MANUAL"
+        else:
+            sell_qty = min(int(orb_pos["qty"]), int(actual_qty))
+            res = client.place_market_order(
+                tradingsymbol=orb_pos["symbol"],
+                qty=sell_qty,
+                action="SELL",
+                product="MIS",
+                order_tag=ENGINE_B_ORDER_TAG,
+            )
+            if not res.get("ok"):
+                return {
+                    "ok": False,
+                    "closed": False,
+                    "lockedForDay": False,
+                    "error": f"Broker SELL order rejected: {res.get('error')}",
+                }
+            exit_order_id = str(res.get("orderId") or "")
+
+    evt = _finalize_orb_close(
+        ledger=ledger,
+        orb_pos=orb_pos,
+        now_ist=now,
+        td_str=td_str,
+        exit_price=exit_price,
+        exit_reason=exit_reason,
+        close_source=actual_close_source,
+        store=store,
+        execution_mode=mode,
+        exit_order_id=exit_order_id,
+        order_tag=ENGINE_B_ORDER_TAG,
+        lock_for_day=True,
+    )
+    save_positions_ledger(ledger, positions_path)
+
+    # Immediately reflect closure + daily lock in dual_engine_state.json
+    updated_state = None
+    if state_path.exists():
+        try:
+            updated_state = json.loads(state_path.read_text(encoding="utf-8"))
+            updated_state["activeOrbPosition"] = ledger.get("activeOrb")
+            updated_state["closedTradesHistory"] = list(reversed(ledger.get("closedTrades", [])[-25:]))
+            updated_state["pnlSummary"] = compute_pnl_summary(ledger, CAPITAL)
+            updated_state["exitEvents"] = [evt]
+            updated_state.setdefault("engineBConfig", {})["lockedForDay"] = True
+            updated_state["engineBConfig"]["closeSource"] = actual_close_source
+            updated_state["engineBConfig"]["lockStatus"] = "CLOSED_HUMAN"
+            updated_state.setdefault("engineBOrb", {})["exitGuidance"] = (
+                f"Closed by human ({actual_close_source}) @ ₹{exit_price:.2f} | "
+                f"Net P&L: ₹{evt['netPnl']:,.2f} | LOCKED FOR TODAY (no re-entry)."
+            )
+            updated_state["updatedAt"] = now.strftime("%Y-%m-%d %H:%M:%S IST")
+            _atomic_write_json(state_path, updated_state)
+        except Exception:
+            pass
+
+    return {
+        "ok": True,
+        "closed": True,
+        "lockedForDay": True,
+        "closeSource": actual_close_source,
+        "exitEvent": evt,
+        "message": (
+            f"Closed {evt['symbol']} ({evt['qty']} qty) via {actual_close_source} @ ₹{exit_price:.2f}. "
+            "Engine B is now LOCKED for today and will NOT buy again."
+            if actual_close_source != "BROKER_MANUAL"
+            else f"{evt['symbol']} was already flat in broker — no SELL sent. Engine B is now LOCKED for today."
+        ),
+        "data": updated_state,
+    }
+
+
+def evaluate_dual_engine(
+    positions_path: Path = POSITIONS_FILE,
+    state_path: Path = STATE_FILE,
+    db_path: Path = DEFAULT_DB_PATH,
+    fast_tick: bool = False,
+) -> dict[str, Any]:
     snap = fetch_market_snapshot_with_fallback()
     spot = float(snap["spot"])
     vix = float(snap["vix"])
@@ -467,13 +916,20 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
     nse_option_ltps: dict[tuple[int, str], float] = snap.get("nseOptionLtps") or {}
     nse_option_by_exp: dict[tuple[str, int, str], float] = snap.get("nseOptionLtpsByExpiry") or {}
 
-    if not daily_df.empty and len(daily_df) >= 21:
+    cached_daily = _load_daily_cache(now_ist.date().isoformat()) if fast_tick else None
+    if cached_daily is not None:
+        rv_20 = float(cached_daily["rv20"])
+        prev_close = float(cached_daily["prevClose"])
+        last_session_date = date.fromisoformat(str(cached_daily["lastSessionDate"]))
+        last_open = float(cached_daily["lastOpen"])
+    elif not daily_df.empty and len(daily_df) >= 21:
         closes = daily_df["Close"].astype(float)
         rets = np.log(closes / closes.shift(1)).dropna()
         rv_20 = float(rets.tail(20).std(ddof=1) * np.sqrt(252.0) * 100.0)
         prev_close = float(closes.iloc[-2]) if len(closes) >= 2 else spot
         last_session_date = pd.to_datetime(daily_df["Date"].iloc[-1]).date()
         last_open = float(daily_df["Open"].iloc[-1])
+        _save_daily_cache(now_ist.date().isoformat(), rv_20, prev_close, last_session_date.isoformat(), last_open)
     else:
         rv_20 = max(vix - 1.5, 8.0)
         prev_close = spot
@@ -548,7 +1004,10 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
     net_credit_pts = round((s_ce_px + s_pe_px) - (w_ce_px + w_pe_px), 2)
     weekly_lots = max(1, int((CAPITAL * 0.75 * 0.70) // (115_000.0 * (1.25 if is_expiry_today else 1.0))))
     vrp_qualified = vrp >= 1.0 and vix <= 26.0
-    weekly_status = "ACTIVE / QUALIFIED (VRP >= 1.0%)" if vrp_qualified else "WAIT / SKIP (VRP < 1.0%)"
+    if not ENABLE_ENGINE_A:
+        weekly_status = "DISABLED (Engine B Only Mode)"
+    else:
+        weekly_status = "ACTIVE / QUALIFIED (VRP >= 1.0%)" if vrp_qualified else "WAIT / SKIP (VRP < 1.0%)"
 
     weekly_legs = [
         {"order": 1, "action": "BUY", "product": "NRML", "symbol": _angel_option_symbol(expiry, wing_ce, "CE"), "strike": wing_ce, "type": "CE", "qty": weekly_lots * LOT_SIZE, "ltp": w_ce_px, "slPrice": None},
@@ -569,6 +1028,13 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
     orb_symbol: Optional[str] = None
     orb_ltp: Optional[float] = None
     orb_lots = 0
+    orb_sizing_note = "Awaiting breakout signal"
+    available_cash: Optional[float] = None
+
+    # Resolve Angel One client for LIVE order execution / rmsLimit / reconciliation
+    broker_client = _get_live_broker_client(angel, ENGINE_B_EXECUTION_MODE)
+    if broker_client is not None:
+        available_cash = broker_client.fetch_available_cash()
 
     if not day_bars.empty and len(day_bars) >= 3:
         first3 = day_bars.iloc[:3]
@@ -613,9 +1079,18 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
                 )
                 orb_symbol = _angel_option_symbol(expiry, orb_strike, orb_direction)
                 orb_ltp, _ = _quote(orb_strike, orb_direction)
-                lots_cash = int(min(CAPITAL * 0.20 * 0.75, CAPITAL * 0.15) // (orb_ltp * LOT_SIZE))
-                lots_risk = int((CAPITAL * 0.015) // (max(orb_ltp * 0.35, 15.0) * LOT_SIZE))
-                orb_lots = max(1, min(lots_cash, lots_risk, 15))
+                # Amount-based sizing (NOT fixed lot count): floor(budget // (ltp * LOT_SIZE))
+                orb_lots, orb_sizing_note = compute_amount_based_lots(
+                    option_ltp=orb_ltp,
+                    lot_size=LOT_SIZE,
+                    max_capital=ENGINE_B_MAX_CAPITAL,
+                    available_cash=available_cash if ENGINE_B_EXECUTION_MODE == "LIVE" else None,
+                    safety_buffer=ENGINE_B_SAFETY_BUFFER,
+                    min_valid_ltp=ENGINE_B_MIN_OPTION_LTP,
+                    max_lots_guard=ENGINE_B_MAX_LOTS_GUARD,
+                )
+                if orb_lots == 0:
+                    orb_signal = f"{orb_signal} — {orb_sizing_note}"
 
     orb_state = {
         "status": orb_signal,
@@ -631,9 +1106,12 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
         "ltp": orb_ltp,
         "lots": orb_lots,
         "qty": orb_lots * LOT_SIZE,
+        "capitalDeployed": round((orb_ltp or 0.0) * orb_lots * LOT_SIZE, 2),
+        "sizingNote": orb_sizing_note,
     }
 
-    # --- Update Persistent Position Ledger & Exit Guidance ---
+    # --- Update Persistent Position Ledger, SQLite Lock & Exit Guidance ---
+    store = EngineBStore(db_path)
     ledger = load_positions_ledger(positions_path)
     ledger, exit_events = update_positions_for_tick(
         ledger=ledger,
@@ -648,8 +1126,14 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
         candidate_weekly_legs=weekly_legs,
         orb_state=orb_state,
         quote_fn=_quote,
+        enable_engine_a=ENABLE_ENGINE_A,
+        store=store,
+        broker_client=broker_client,
+        execution_mode=ENGINE_B_EXECUTION_MODE,
+        order_tag=ENGINE_B_ORDER_TAG,
     )
     save_positions_ledger(ledger, positions_path)
+    daily_lock = store.get_daily_lock(session_date.isoformat()) or {}
     pnl_summary = compute_pnl_summary(ledger, CAPITAL)
 
     # Human-readable "When to Exit" rules for notifications and UI
@@ -677,9 +1161,15 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
             f"{active_orb['slSpot']:,.2f} ({trail_txt}) OR hard EOD exit at 15:15 IST."
         )
     elif active_orb and active_orb.get("status") == "CLOSED":
+        lock_note = " | LOCKED FOR TODAY (no re-entry)" if daily_lock.get("lockedForDay") else ""
         orb_exit_rule = (
             f"Closed today ({active_orb['exitReason']}) @ ₹{active_orb['exitPrice']} | "
-            f"Net P&L: ₹{active_orb['netPnl']:,.0f}"
+            f"Net P&L: ₹{active_orb['netPnl']:,.0f}{lock_note}"
+        )
+    elif daily_lock.get("lockedForDay"):
+        orb_exit_rule = (
+            f"LOCKED FOR TODAY ({daily_lock.get('closeSource') or 'HUMAN'}) — "
+            "Engine B will NOT buy again until the next trading day."
         )
     elif orb_sl_spot and orb_trail_trigger_spot:
         orb_exit_rule = (
@@ -726,6 +1216,23 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
             **orb_state,
             "exitGuidance": orb_exit_rule,
         },
+        "engineBConfig": {
+            "enableEngineA": ENABLE_ENGINE_A,
+            "executionMode": ENGINE_B_EXECUTION_MODE,
+            "maxCapitalPerTrade": ENGINE_B_MAX_CAPITAL,
+            "safetyBuffer": ENGINE_B_SAFETY_BUFFER,
+            "minOptionLtp": ENGINE_B_MIN_OPTION_LTP,
+            "maxLotsGuard": ENGINE_B_MAX_LOTS_GUARD,
+            "lotSize": LOT_SIZE,
+            "orderTag": ENGINE_B_ORDER_TAG,
+            "pollIntervalSec": ENGINE_B_POLL_SECONDS,
+            "availableCash": available_cash,
+            "lockedForDay": bool(daily_lock.get("lockedForDay")),
+            "lockStatus": daily_lock.get("status"),
+            "closeSource": daily_lock.get("closeSource"),
+            "sizingNote": orb_sizing_note,
+            "fastTick": fast_tick,
+        },
         "activeWeeklyPosition": ledger.get("activeWeekly"),
         "activeOrbPosition": ledger.get("activeOrb"),
         "exitEvents": exit_events,
@@ -741,10 +1248,20 @@ def evaluate_dual_engine(positions_path: Path = POSITIONS_FILE, state_path: Path
         },
     }
 
-    state_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    _atomic_write_json(state_path, result)
     return result
 
 
 if __name__ == "__main__":
-    data = evaluate_dual_engine()
-    print(json.dumps(data, indent=2))
+    parser = argparse.ArgumentParser(description="Dual-Engine Nifty Strategy Runner")
+    parser.add_argument("--fast-tick", action="store_true", help="Lightweight 5-second live tick (uses cached daily stats)")
+    parser.add_argument("--close-orb-human", action="store_true", help="Close active Engine B position and lock today")
+    parser.add_argument("--close-source", default="DASHBOARD", help="Source label for human close")
+    args = parser.parse_args()
+
+    if args.close_orb_human:
+        res = close_orb_position_by_human(close_source=args.close_source)
+        print(json.dumps(res, indent=2))
+    else:
+        data = evaluate_dual_engine(fast_tick=args.fast_tick)
+        print(json.dumps(data, indent=2))

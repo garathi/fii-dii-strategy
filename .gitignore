@@ -28,6 +28,11 @@ backend/five_strategy_alert_state.json
 backend/fno_rsi15_alert_state.json
 backend/fno_rsi15_calls.json
 backend/upstox_nse_isin_cache.json
+backend/upstox_mcx_instruments_cache.json
+backend/dual_engine_daily_cache.json
+backend/engine_b_state.db
+backend/engine_b_state.db-wal
+backend/engine_b_state.db-shm
 
 # OS
 .DS_Store

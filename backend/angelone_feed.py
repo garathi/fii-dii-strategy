@@ -217,11 +217,9 @@ class AngelOneFeedClient:
             self.error = f"SmartAPI candle error: {exc}"
             return None
 
-    def fetch_option_ltp(self, tradingsymbol: str) -> Optional[float]:
-        """Look up NFO option token from Angel One ScripMaster and fetch LTP."""
+    def get_scrip_token(self, tradingsymbol: str) -> Optional[str]:
+        """Look up NFO NIFTY option token from Angel One ScripMaster (cached in memory)."""
         global _SCRIP_MASTER_CACHE
-        if not self.connected or self.smart_api is None:
-            return None
         try:
             if _SCRIP_MASTER_CACHE is None:
                 import requests
@@ -237,10 +235,148 @@ class AngelOneFeedClient:
             match = next((x for x in _SCRIP_MASTER_CACHE if x.get("symbol") == tradingsymbol), None)
             if not match:
                 return None
-            res = self.smart_api.ltpData("NFO", tradingsymbol, str(match["token"]))
+            return str(match["token"])
+        except Exception as exc:
+            self.error = f"SmartAPI scrip lookup error: {exc}"
+            return None
+
+    def fetch_option_ltp(self, tradingsymbol: str) -> Optional[float]:
+        """Look up NFO option token from Angel One ScripMaster and fetch LTP."""
+        if not self.connected or self.smart_api is None:
+            return None
+        try:
+            token = self.get_scrip_token(tradingsymbol)
+            if not token:
+                return None
+            res = self.smart_api.ltpData("NFO", tradingsymbol, token)
             return float(res["data"]["ltp"])
         except Exception:
             return None
+
+    def fetch_available_cash(self) -> Optional[float]:
+        """Fetch live available cash balance via SmartAPI rmsLimit()."""
+        if not self.connected or self.smart_api is None:
+            return None
+        try:
+            res = self.smart_api.rmsLimit()
+            if not res or not res.get("status"):
+                self.error = f"SmartAPI rmsLimit failed: {res}"
+                return None
+            data = res.get("data") or {}
+            raw = data.get("availablecash")
+            if raw is None:
+                raw = data.get("net")
+            return float(raw) if raw is not None else None
+        except Exception as exc:
+            self.error = f"SmartAPI rmsLimit error: {exc}"
+            return None
+
+    def fetch_positions(self) -> Optional[list[dict[str, Any]]]:
+        """Fetch current broker positions via SmartAPI position(). Returns None on API error."""
+        if not self.connected or self.smart_api is None:
+            return None
+        try:
+            res = self.smart_api.position()
+            if not res or not res.get("status"):
+                self.error = f"SmartAPI position failed: {res}"
+                return None
+            data = res.get("data")
+            return list(data) if isinstance(data, list) else []
+        except Exception as exc:
+            self.error = f"SmartAPI position error: {exc}"
+            return None
+
+    def get_open_net_qty(self, tradingsymbol: str, product: str = "MIS") -> Optional[int]:
+        """Return actual broker open netqty for symbol. Returns None if broker API failed (fail-safe)."""
+        positions = self.fetch_positions()
+        if positions is None:
+            return None
+        total = 0
+        for p in positions:
+            if str(p.get("tradingsymbol", "")).upper() != tradingsymbol.upper():
+                continue
+            p_exch = str(p.get("exchange", "NFO")).upper()
+            if p_exch and p_exch != "NFO":
+                continue
+            p_prod = str(p.get("producttype", "")).upper()
+            if product and p_prod and p_prod != product.upper():
+                continue
+            try:
+                total += int(float(p.get("netqty", 0) or 0))
+            except Exception:
+                return None
+        return total
+
+    def fetch_order_book(self) -> Optional[list[dict[str, Any]]]:
+        """Fetch today's broker orders via SmartAPI orderBook(). Returns None on API error."""
+        if not self.connected or self.smart_api is None:
+            return None
+        try:
+            res = self.smart_api.orderBook()
+            if not res or not res.get("status"):
+                self.error = f"SmartAPI orderBook failed: {res}"
+                return None
+            data = res.get("data")
+            return list(data) if isinstance(data, list) else []
+        except Exception as exc:
+            self.error = f"SmartAPI orderBook error: {exc}"
+            return None
+
+    def place_market_order(
+        self,
+        tradingsymbol: str,
+        qty: int,
+        action: str,
+        product: str = "MIS",
+        order_tag: str = "DE_ORB_B",
+    ) -> dict[str, Any]:
+        """Place an NFO market order via SmartAPI (requires whitelisted static IPv4)."""
+        if not self.connected or self.smart_api is None:
+            return {"ok": False, "orderId": None, "error": "Angel One client not connected"}
+        token = self.get_scrip_token(tradingsymbol)
+        if not token:
+            return {"ok": False, "orderId": None, "error": f"Token not found for {tradingsymbol}"}
+        side = action.upper()
+        if side not in ("BUY", "SELL") or int(qty) <= 0:
+            return {"ok": False, "orderId": None, "error": f"Invalid order params: {side} {qty}"}
+
+        params = {
+            "variety": "NORMAL",
+            "tradingsymbol": tradingsymbol,
+            "symboltoken": token,
+            "transactiontype": side,
+            "exchange": "NFO",
+            "ordertype": "MARKET",
+            "producttype": "INTRADAY" if product.upper() == "MIS" else product.upper(),
+            "duration": "DAY",
+            "price": "0",
+            "squareoff": "0",
+            "stoploss": "0",
+            "quantity": str(int(qty)),
+            "ordertag": str(order_tag)[:20],
+        }
+        try:
+            res = self.smart_api.placeOrderFullResponse(params)
+            if isinstance(res, dict) and res.get("status"):
+                order_id = (res.get("data") or {}).get("orderid")
+                return {"ok": True, "orderId": order_id, "raw": res, "error": None}
+            return {"ok": False, "orderId": None, "raw": res, "error": f"Order rejected: {res}"}
+        except Exception as exc:
+            return {"ok": False, "orderId": None, "error": f"SmartAPI placeOrder error: {exc}"}
+
+
+def has_filled_entry_today(order_book: Optional[list[dict[str, Any]]], order_tag: str) -> Optional[dict[str, Any]]:
+    """Return the first filled/complete BUY order matching order_tag today, if any."""
+    if not order_book:
+        return None
+    target_tag = str(order_tag).strip().upper()[:20]
+    for o in order_book:
+        tag = str(o.get("ordertag", "") or "").strip().upper()
+        side = str(o.get("transactiontype", "") or "").strip().upper()
+        status = str(o.get("orderstatus", o.get("status", "")) or "").strip().lower()
+        if tag == target_tag and side == "BUY" and status in ("complete", "open", "trigger pending"):
+            return o
+    return None
 
 
 def _flatten_yf(df: pd.DataFrame) -> pd.DataFrame:

@@ -1,19 +1,68 @@
 """Unit tests for Dual-Engine persistent position tracking, exits, and P&L ledger."""
 
 from datetime import date, datetime
+import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 BACKEND_DIR = Path(__file__).resolve().parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from angelone_feed import has_filled_entry_today
 from dual_engine_runner import (
+    close_orb_position_by_human,
     compute_pnl_summary,
     estimate_2026_order_charges,
+    load_positions_ledger,
+    save_positions_ledger,
     update_positions_for_tick,
 )
+from engine_b_store import EngineBStore, compute_amount_based_lots
+
+
+class FakeBrokerClient:
+    """In-memory fake Angel One client to verify order tags and zero double-sell behavior."""
+
+    def __init__(self, net_qty: int = 0, order_book=None, ltp: float = 110.0) -> None:
+        self.connected = True
+        self.net_qty = net_qty
+        self.order_book = order_book if order_book is not None else []
+        self.ltp = ltp
+        self.placed_orders: list[dict] = []
+
+    def get_open_net_qty(self, tradingsymbol: str, product: str = "MIS"):
+        return self.net_qty
+
+    def fetch_order_book(self):
+        return list(self.order_book)
+
+    def fetch_option_ltp(self, tradingsymbol: str):
+        return self.ltp
+
+    def place_market_order(self, tradingsymbol: str, qty: int, action: str, product: str = "MIS", order_tag: str = "DE_ORB_B"):
+        self.placed_orders.append({
+            "symbol": tradingsymbol,
+            "qty": qty,
+            "action": action,
+            "product": product,
+            "order_tag": order_tag,
+        })
+        if action.upper() == "BUY":
+            self.net_qty += int(qty)
+            self.order_book.append({
+                "tradingsymbol": tradingsymbol,
+                "quantity": qty,
+                "transactiontype": "BUY",
+                "orderstatus": "complete",
+                "ordertag": order_tag,
+                "orderid": f"ORD-{len(self.placed_orders)}",
+            })
+        else:
+            self.net_qty -= int(qty)
+        return {"ok": True, "orderId": f"ORD-{len(self.placed_orders)}", "error": None}
 
 
 class TestDualEnginePositionsAndPnl(unittest.TestCase):
@@ -40,6 +89,8 @@ class TestDualEnginePositionsAndPnl(unittest.TestCase):
         )
         self.assertIsNotNone(ledger["activeWeekly"])
         self.assertEqual(exits, [])
+        # Legacy Engine A test fixture assumes Rs 15L capital (2% = Rs 30,000 cap)
+        ledger["activeWeekly"]["maxWeeklyLossCap"] = 30000.0
 
         # Tick 2: Short CE hits SL at 60.0 -> triggers WEEKLY_LEG_SL
         ledger, exits = update_positions_for_tick(
@@ -106,6 +157,189 @@ class TestDualEnginePositionsAndPnl(unittest.TestCase):
         self.assertEqual(summary["winningTrades"], 1)
         self.assertEqual(summary["winRatePct"], 100.0)
         self.assertGreater(summary["netRealizedPnl"], 0.0)
+
+    def test_amount_based_sizing_for_18k_budget(self) -> None:
+        lots, _ = compute_amount_based_lots(90.0, lot_size=65, max_capital=18000.0)
+        self.assertEqual(lots, 3)  # 3 * 5850 = 17,550
+
+        lots, _ = compute_amount_based_lots(100.0, lot_size=65, max_capital=18000.0)
+        self.assertEqual(lots, 2)  # 2 * 6500 = 13,000 (3 = 19,500 > 18,000)
+
+        lots, _ = compute_amount_based_lots(250.0, lot_size=65, max_capital=18000.0)
+        self.assertEqual(lots, 1)  # 1 * 16,250
+
+        lots, note = compute_amount_based_lots(300.0, lot_size=65, max_capital=18000.0)
+        self.assertEqual(lots, 0)
+        self.assertIn("SKIPPED", note)
+
+        lots, note = compute_amount_based_lots(1.0, lot_size=65, max_capital=18000.0, min_valid_ltp=15.0)
+        self.assertEqual(lots, 0)
+        self.assertIn("sanity floor", note)
+
+        # Broker cash buffer caps sizing cleanly
+        lots, _ = compute_amount_based_lots(100.0, lot_size=65, max_capital=18000.0, available_cash=10000.0, safety_buffer=2000.0)
+        self.assertEqual(lots, 1)  # budget = 8,000 -> 1 lot
+
+        # Max lots guard caps extreme penny-eligible option
+        lots, note = compute_amount_based_lots(16.0, lot_size=65, max_capital=18000.0, min_valid_ltp=15.0, max_lots_guard=10)
+        self.assertEqual(lots, 10)
+        self.assertIn("CAPPED", note)
+
+    def test_engine_a_disabled_mode(self) -> None:
+        ledger = {"activeWeekly": None, "activeOrb": None, "closedTrades": []}
+        cand_legs = [
+            {"order": 1, "action": "BUY", "product": "NRML", "symbol": "NIFTY15DEC2626600CE", "strike": 26600, "type": "CE", "qty": 65, "ltp": 2.0, "slPrice": None},
+        ]
+        ledger, exits = update_positions_for_tick(
+            ledger, datetime(2026, 12, 10, 9, 30), date(2026, 12, 10), 25600.0, 15.0,
+            True, date(2026, 12, 15), False, 1, cand_legs, {}, lambda k, t: (2.0, "TEST"),
+            enable_engine_a=False,
+        )
+        self.assertIsNone(ledger["activeWeekly"])
+        self.assertEqual(exits, [])
+
+    def test_human_close_locks_today_even_after_json_wipe_and_unlocks_next_day(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            pos_path = tmp_dir / "positions.json"
+            state_path = tmp_dir / "state.json"
+            db_path = tmp_dir / "engine_b.db"
+            store = EngineBStore(db_path)
+
+            d1 = date(2026, 12, 24)
+            d2 = date(2026, 12, 25)
+            orb_trigger = {
+                "direction": "CE",
+                "symbol": "NIFTY29DEC2625000CE",
+                "strike": 25000,
+                "ltp": 100.0,
+                "lots": 2,
+                "qty": 130,
+                "entrySpot": 25000.0,
+                "slSpot": 24950.0,
+                "trailTriggerSpot": 25050.0,
+            }
+
+            ledger = load_positions_ledger(pos_path)
+            ledger, _ = update_positions_for_tick(
+                ledger, datetime(2026, 12, 24, 9, 35), d1, 25000.0, 14.0,
+                False, date(2026, 12, 29), False, 1, [], orb_trigger, lambda k, t: (100.0, "TEST"),
+                enable_engine_a=False, store=store, execution_mode="PAPER",
+            )
+            save_positions_ledger(ledger, pos_path)
+            self.assertEqual(ledger["activeOrb"]["status"], "OPEN")
+
+            state_path.write_text(json.dumps({"engineBConfig": {}, "engineBOrb": {}}), encoding="utf-8")
+
+            # Human closes from UI
+            res = close_orb_position_by_human(
+                positions_path=pos_path,
+                state_path=state_path,
+                db_path=db_path,
+                close_source="DASHBOARD",
+                execution_mode="PAPER",
+                quote_price_override=120.0,
+                now_ist=datetime(2026, 12, 24, 10, 15),
+            )
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["closed"])
+            self.assertTrue(res["lockedForDay"])
+
+            # Simulate ephemeral JSON wipe mid-day — SQLite lock MUST still block re-entry!
+            pos_path.unlink()
+            wiped_ledger = load_positions_ledger(pos_path)
+            wiped_ledger, _ = update_positions_for_tick(
+                wiped_ledger, datetime(2026, 12, 24, 10, 20), d1, 25020.0, 14.0,
+                False, date(2026, 12, 29), False, 1, [], orb_trigger, lambda k, t: (125.0, "TEST"),
+                enable_engine_a=False, store=store, execution_mode="PAPER",
+            )
+            self.assertIsNone(wiped_ledger["activeOrb"])
+
+            # Next trading day unlocks cleanly
+            next_day_ledger, _ = update_positions_for_tick(
+                wiped_ledger, datetime(2026, 12, 25, 9, 35), d2, 25000.0, 14.0,
+                False, date(2026, 12, 29), False, 1, [], orb_trigger, lambda k, t: (100.0, "TEST"),
+                enable_engine_a=False, store=store, execution_mode="PAPER",
+            )
+            self.assertIsNotNone(next_day_ledger["activeOrb"])
+            self.assertEqual(next_day_ledger["activeOrb"]["status"], "OPEN")
+
+    def test_live_broker_manual_close_never_double_sells_and_orderbook_blocks_reentry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            pos_path = tmp_dir / "positions.json"
+            state_path = tmp_dir / "state.json"
+            db_path = tmp_dir / "engine_b.db"
+            store = EngineBStore(db_path)
+            broker = FakeBrokerClient(net_qty=0, order_book=[], ltp=100.0)
+
+            d1 = date(2026, 12, 24)
+            orb_trigger = {
+                "direction": "CE",
+                "symbol": "NIFTY29DEC2625000CE",
+                "strike": 25000,
+                "ltp": 100.0,
+                "lots": 2,
+                "qty": 130,
+                "entrySpot": 25000.0,
+                "slSpot": 24950.0,
+                "trailTriggerSpot": 25050.0,
+            }
+
+            # Live BUY placed
+            ledger = load_positions_ledger(pos_path)
+            ledger, _ = update_positions_for_tick(
+                ledger, datetime(2026, 12, 24, 9, 35), d1, 25000.0, 14.0,
+                False, date(2026, 12, 29), False, 1, [], orb_trigger, lambda k, t: (100.0, "TEST"),
+                enable_engine_a=False, store=store, broker_client=broker, execution_mode="LIVE", order_tag="DE_ORB_B",
+            )
+            save_positions_ledger(ledger, pos_path)
+            self.assertEqual(len(broker.placed_orders), 1)
+            self.assertEqual(broker.placed_orders[0]["action"], "BUY")
+            self.assertEqual(broker.net_qty, 130)
+
+            # Human closes manually inside Angel One mobile app -> net_qty drops to 0
+            broker.net_qty = 0
+
+            # Next tick reconciles broker net_qty == 0 -> NO SELL sent, locked for today!
+            ledger, exits = update_positions_for_tick(
+                ledger, datetime(2026, 12, 24, 9, 36), d1, 24940.0, 14.0,
+                False, date(2026, 12, 29), False, 1, [], orb_trigger, lambda k, t: (70.0, "TEST"),
+                enable_engine_a=False, store=store, broker_client=broker, execution_mode="LIVE", order_tag="DE_ORB_B",
+            )
+            self.assertEqual(len(broker.placed_orders), 1)  # ZERO SELL orders sent!
+            self.assertEqual(exits[0]["reason"], "HUMAN_CLOSE_BROKER_MANUAL")
+            self.assertEqual(exits[0]["action"], "NO_ORDER_ALREADY_FLAT")
+            self.assertTrue(store.is_locked_today(d1.isoformat()))
+
+            # Even if BOTH JSON and SQLite are wiped, broker orderBook tag DE_ORB_B blocks re-entry!
+            fresh_store = EngineBStore(tmp_dir / "fresh.db")
+            self.assertIsNotNone(has_filled_entry_today(broker.fetch_order_book(), "DE_ORB_B"))
+            fresh_ledger, _ = update_positions_for_tick(
+                {"activeWeekly": None, "activeOrb": None, "closedTrades": []},
+                datetime(2026, 12, 24, 10, 0), d1, 25010.0, 14.0,
+                False, date(2026, 12, 29), False, 1, [], orb_trigger, lambda k, t: (105.0, "TEST"),
+                enable_engine_a=False, store=fresh_store, broker_client=broker, execution_mode="LIVE", order_tag="DE_ORB_B",
+            )
+            self.assertIsNone(fresh_ledger["activeOrb"])
+            self.assertEqual(len(broker.placed_orders), 1)  # Still only the 1 original BUY!
+
+            # Also confirm UI close when broker is already flat sends zero SELLs
+            state_path.write_text("{}", encoding="utf-8")
+            ledger["activeOrb"]["status"] = "OPEN"
+            save_positions_ledger(ledger, pos_path)
+            res = close_orb_position_by_human(
+                positions_path=pos_path,
+                state_path=state_path,
+                db_path=db_path,
+                close_source="DASHBOARD",
+                execution_mode="LIVE",
+                broker_client=broker,
+                now_ist=datetime(2026, 12, 24, 10, 5),
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["closeSource"], "BROKER_MANUAL")
+            self.assertEqual(len(broker.placed_orders), 1)
 
 
 if __name__ == "__main__":

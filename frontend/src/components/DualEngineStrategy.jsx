@@ -1,27 +1,75 @@
-import React, { useState, useEffect } from 'react';
-import { Layers, Bell, RefreshCw, ShieldCheck, Zap, Radio, CheckCircle, AlertTriangle, TrendingUp, Clock } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Layers, Bell, RefreshCw, ShieldCheck, Zap, Radio, CheckCircle, AlertTriangle, TrendingUp, Clock, Lock, XCircle } from 'lucide-react';
 import Loader from './Loader';
 import OptionLegCard, { formatInr } from './OptionLegCard';
+
+const AUTO_REFRESH_MS = 5000;
 
 export default function DualEngineStrategy() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notifying, setNotifying] = useState(false);
+  const [closingOrb, setClosingOrb] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState(null);
   const [notifyToast, setNotifyToast] = useState(null);
+  const isFetchingRef = useRef(false);
 
-  const loadStatus = async (runFresh = false) => {
-    setLoading(true);
+  const loadStatus = useCallback(async (runFresh = false, silent = false) => {
+    if (silent && isFetchingRef.current) return;
+    isFetchingRef.current = true;
+    if (!silent) setLoading(true);
     try {
       const url = runFresh ? '/api/dual-engine/run-now' : '/api/dual-engine/status';
       const opts = runFresh
         ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notify: false }) }
         : {};
       const res = await fetch(url, opts).then(r => r.json());
-      if (res.success && res.data) setData(res.data);
+      if (res.success && res.data) {
+        setData(res.data);
+        setLastRefreshedAt(new Date().toLocaleTimeString('en-IN', { hour12: false }));
+      }
     } catch (e) {
-      console.error(e);
+      if (!silent) console.error(e);
     } finally {
-      setLoading(false);
+      isFetchingRef.current = false;
+      if (!silent) setLoading(false);
+    }
+  }, []);
+
+  const handleCloseOrbByHuman = async () => {
+    const active = data?.activeOrbPosition;
+    const isOpen = active?.status === 'OPEN';
+    const confirmMsg = isOpen
+      ? `Close ${active.symbol} (${active.qty} qty) NOW and LOCK Engine B for the rest of today so it will NOT buy again?`
+      : 'No open Engine B position right now. Lock Engine B for the rest of today so it will NOT buy?';
+    if (!window.confirm(confirmMsg)) return;
+
+    setClosingOrb(true);
+    setNotifyToast(null);
+    try {
+      const res = await fetch('/api/dual-engine/orb/close', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: 'DASHBOARD' }),
+      }).then(r => r.json());
+      if (res.data) setData(res.data);
+      setLastRefreshedAt(new Date().toLocaleTimeString('en-IN', { hour12: false }));
+      if (res.success) {
+        setNotifyToast({
+          ok: true,
+          text: res.message || 'Engine B closed and locked for today (no re-entry).',
+        });
+      } else {
+        setNotifyToast({
+          ok: false,
+          text: res.error || 'Failed to close Engine B position.',
+        });
+      }
+    } catch (e) {
+      setNotifyToast({ ok: false, text: e.message });
+    } finally {
+      setClosingOrb(false);
     }
   };
 
@@ -51,8 +99,17 @@ export default function DualEngineStrategy() {
   };
 
   useEffect(() => {
-    loadStatus(false);
-  }, []);
+    loadStatus(false, false);
+  }, [loadStatus]);
+
+  // Auto-refresh every 5 seconds
+  useEffect(() => {
+    if (!autoRefresh) return undefined;
+    const timer = setInterval(() => {
+      loadStatus(false, true);
+    }, AUTO_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [autoRefresh, loadStatus]);
 
   if (loading && !data) {
     return <Loader message="Evaluating Dual-Engine Nifty Strategy..." minHeight="420px" />;
@@ -62,11 +119,14 @@ export default function DualEngineStrategy() {
   const core = data?.corePortfolio || {};
   const wk = data?.engineAWeeklyVrp || {};
   const orb = data?.engineBOrb || {};
+  const orbCfg = data?.engineBConfig || {};
   const pnl = data?.pnlSummary || {};
   const activeWk = data?.activeWeeklyPosition;
   const activeOrb = data?.activeOrbPosition;
   const closedTrades = data?.closedTradesHistory || [];
   const bench = data?.backtestBenchmark || {};
+  const engineADisabled = orbCfg.enableEngineA === false;
+  const orbLockedToday = Boolean(orbCfg.lockedForDay || activeOrb?.lockedForDay);
   const isUpstox = data?.feedSource === 'UPSTOX_API_V2_LIVE';
   const isNse = data?.feedSource === 'NSE_LIVE_OPTION_CHAIN';
   const isAngel = data?.feedSource === 'ANGELONE_SMARTAPI';
@@ -106,12 +166,32 @@ export default function DualEngineStrategy() {
               </span>
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 Session: {data?.sessionDate} • Spot Time: {data?.spotTimestamp || data?.updatedAt}
+                {lastRefreshedAt ? ` • UI Refreshed: ${lastRefreshedAt}` : ''}
+              </span>
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
+                padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700,
+                background: orbCfg.executionMode === 'LIVE' ? 'rgba(248,113,113,0.18)' : 'rgba(251,191,36,0.18)',
+                color: orbCfg.executionMode === 'LIVE' ? '#f87171' : '#fbbf24',
+                border: `1px solid ${orbCfg.executionMode === 'LIVE' ? 'rgba(248,113,113,0.4)' : 'rgba(251,191,36,0.4)'}`
+              }}>
+                Engine B: {orbCfg.executionMode || 'PAPER'} • Max ₹{Number(orbCfg.maxCapitalPerTrade || 18000).toLocaleString('en-IN')}
               </span>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <button className="btn-secondary" onClick={() => loadStatus(true)} disabled={loading}>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              className="btn-secondary"
+              onClick={() => setAutoRefresh(v => !v)}
+              style={{
+                borderColor: autoRefresh ? 'rgba(52,211,153,0.5)' : 'rgba(148,163,184,0.35)',
+                color: autoRefresh ? '#34d399' : '#cbd5e1',
+              }}
+            >
+              <Radio size={14} /> {autoRefresh ? '5s Live Refresh: ON' : '5s Live Refresh: PAUSED'}
+            </button>
+            <button className="btn-secondary" onClick={() => loadStatus(true, false)} disabled={loading}>
               <RefreshCw size={15} className={loading ? 'spin' : ''} /> Re-Evaluate Now
             </button>
             <button className="btn-primary" onClick={handleNotifyNow} disabled={notifying} style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}>
@@ -204,10 +284,10 @@ export default function DualEngineStrategy() {
             </h3>
             <span style={{
               fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '6px',
-              background: activeWk ? 'rgba(52,211,153,0.18)' : (wk.vrpQualified ? 'rgba(52,211,153,0.18)' : 'rgba(251,191,36,0.18)'),
-              color: (activeWk || wk.vrpQualified) ? '#34d399' : '#fbbf24'
+              background: engineADisabled ? 'rgba(148,163,184,0.18)' : (activeWk ? 'rgba(52,211,153,0.18)' : (wk.vrpQualified ? 'rgba(52,211,153,0.18)' : 'rgba(251,191,36,0.18)')),
+              color: engineADisabled ? '#cbd5e1' : ((activeWk || wk.vrpQualified) ? '#34d399' : '#fbbf24')
             }}>
-              {activeWk ? `LIVE POSITION (${formatInr(activeWk.totalPnl)})` : wk.status}
+              {engineADisabled ? 'DISABLED (ENGINE B ONLY)' : (activeWk ? `LIVE POSITION (${formatInr(activeWk.totalPnl)})` : wk.status)}
             </span>
           </div>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
@@ -233,18 +313,61 @@ export default function DualEngineStrategy() {
 
         {/* Engine B */}
         <div className="glass-panel" style={{ padding: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Zap size={18} style={{ color: '#fbbf24' }} /> Engine B: Intraday 15m ORB Option Buying
             </h3>
-            <span style={{
-              fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '6px',
-              background: activeOrb?.status === 'OPEN' ? 'rgba(52,211,153,0.18)' : (orb.direction ? 'rgba(56,189,248,0.18)' : 'rgba(148,163,184,0.18)'),
-              color: activeOrb?.status === 'OPEN' ? '#34d399' : (orb.direction ? '#38bdf8' : '#cbd5e1')
-            }}>
-              {activeOrb?.status === 'OPEN' ? `OPEN (${formatInr(activeOrb.unrealizedPnl)})` : (orb.direction ? `TRIGGERED ${orb.direction}` : 'WATCHING')}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <span style={{
+                fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '6px',
+                display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
+                background: activeOrb?.status === 'OPEN'
+                  ? 'rgba(52,211,153,0.18)'
+                  : (orbLockedToday ? 'rgba(248,113,113,0.18)' : (orb.direction ? 'rgba(56,189,248,0.18)' : 'rgba(148,163,184,0.18)')),
+                color: activeOrb?.status === 'OPEN'
+                  ? '#34d399'
+                  : (orbLockedToday ? '#f87171' : (orb.direction ? '#38bdf8' : '#cbd5e1'))
+              }}>
+                {orbLockedToday && activeOrb?.status !== 'OPEN' && <Lock size={12} />}
+                {activeOrb?.status === 'OPEN'
+                  ? `OPEN (${formatInr(activeOrb.unrealizedPnl)})`
+                  : (orbLockedToday
+                    ? `LOCKED TODAY (${orbCfg.closeSource || activeOrb?.closeSource || 'CLOSED'})`
+                    : (orb.direction ? `TRIGGERED ${orb.direction}` : 'WATCHING'))}
+              </span>
+              {(!orbLockedToday || activeOrb?.status === 'OPEN') && (
+                <button
+                  onClick={handleCloseOrbByHuman}
+                  disabled={closingOrb}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
+                    padding: '0.35rem 0.75rem', borderRadius: '7px', fontSize: '0.75rem', fontWeight: 700,
+                    cursor: closingOrb ? 'not-allowed' : 'pointer',
+                    background: activeOrb?.status === 'OPEN' ? 'rgba(239,68,68,0.9)' : 'rgba(248,113,113,0.18)',
+                    border: '1px solid rgba(248,113,113,0.65)',
+                    color: activeOrb?.status === 'OPEN' ? '#fff' : '#fca5a5',
+                  }}
+                >
+                  {activeOrb?.status === 'OPEN' ? <XCircle size={14} /> : <Lock size={13} />}
+                  {closingOrb
+                    ? 'Closing...'
+                    : (activeOrb?.status === 'OPEN' ? 'Close & Lock Today' : 'Lock Today (No Buy)')}
+                </button>
+              )}
+            </div>
           </div>
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.6rem' }}>
+            Budget: <strong>₹{Number(orbCfg.maxCapitalPerTrade || 18000).toLocaleString('en-IN')}</strong> (amount-based) •
+            Lot Size: <strong>{orbCfg.lotSize || core.lotSize || 65}</strong> •
+            Lots: <strong>{activeOrb?.lots ?? orb.lots ?? 0}</strong> ({activeOrb?.qty ?? orb.qty ?? 0} qty) •
+            Deployed: <strong>₹{Number(activeOrb?.capitalDeployed ?? orb.capitalDeployed ?? 0).toLocaleString('en-IN')}</strong> •
+            Tag: <code style={{ color: '#93c5fd' }}>{orbCfg.orderTag || 'DE_ORB_B'}</code>
+          </p>
+          {orbCfg.sizingNote && (
+            <p style={{ fontSize: '0.76rem', color: '#94a3b8', marginBottom: '0.65rem' }}>
+              Sizing: {orbCfg.sizingNote}
+            </p>
+          )}
           <p style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 600, marginBottom: '0.75rem' }}>
             {orb.status}
           </p>
