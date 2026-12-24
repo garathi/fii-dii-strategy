@@ -12,6 +12,8 @@ export default function DualEngineStrategy() {
   const [closingOrb, setClosingOrb] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [lastRefreshedAt, setLastRefreshedAt] = useState(null);
+  const [outboundIp, setOutboundIp] = useState(null);
+  const [checkingIp, setCheckingIp] = useState(false);
   const [notifyToast, setNotifyToast] = useState(null);
   const isFetchingRef = useRef(false);
 
@@ -29,6 +31,7 @@ export default function DualEngineStrategy() {
         setData(res.data);
         setLastRefreshedAt(new Date().toLocaleTimeString('en-IN', { hour12: false }));
       }
+      if (res.outboundIp) setOutboundIp(res.outboundIp);
     } catch (e) {
       if (!silent) console.error(e);
     } finally {
@@ -36,6 +39,33 @@ export default function DualEngineStrategy() {
       if (!silent) setLoading(false);
     }
   }, []);
+
+  const handleCheckOutboundIp = async () => {
+    setCheckingIp(true);
+    try {
+      const res = await fetch('/api/system/outbound-ip').then(r => r.json());
+      if (res.outboundIpv4) {
+        setOutboundIp({
+          outboundIpv4: res.outboundIpv4,
+          source: res.source,
+          checkedAt: res.checkedAt,
+          seenIpsThisBoot: res.seenIpsThisBoot || [],
+          distinctCount: res.distinctCount || 1,
+          isStaticWarning: res.isStaticWarning,
+        });
+        setNotifyToast({
+          ok: (res.distinctCount || 1) === 1,
+          text: `Outbound IPv4: ${res.outboundIpv4} | Distinct IPs seen this boot: ${res.distinctCount || 1} (${(res.seenIpsThisBoot || []).join(', ')})`,
+        });
+      } else {
+        setNotifyToast({ ok: false, text: res.error || 'Could not detect outbound IPv4.' });
+      }
+    } catch (e) {
+      setNotifyToast({ ok: false, text: e.message });
+    } finally {
+      setCheckingIp(false);
+    }
+  };
 
   const handleCloseOrbByHuman = async () => {
     const active = data?.activeOrbPosition;
@@ -177,6 +207,24 @@ export default function DualEngineStrategy() {
               }}>
                 Engine B: {orbCfg.executionMode || 'PAPER'} • Max ₹{Number(orbCfg.maxCapitalPerTrade || 18000).toLocaleString('en-IN')}
               </span>
+              <button
+                onClick={handleCheckOutboundIp}
+                disabled={checkingIp}
+                title="Click to check live server outbound IPv4 right now"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
+                  padding: '0.25rem 0.65rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700,
+                  cursor: checkingIp ? 'wait' : 'pointer',
+                  background: (outboundIp?.distinctCount || 0) > 1 ? 'rgba(248,113,113,0.2)' : 'rgba(56,189,248,0.16)',
+                  color: (outboundIp?.distinctCount || 0) > 1 ? '#f87171' : '#7dd3fc',
+                  border: `1px solid ${(outboundIp?.distinctCount || 0) > 1 ? 'rgba(248,113,113,0.5)' : 'rgba(56,189,248,0.4)'}`
+                }}
+              >
+                <Radio size={12} />
+                {checkingIp
+                  ? 'Checking IP...'
+                  : `Outbound IP: ${outboundIp?.outboundIpv4 || 'Check Now'}${outboundIp?.distinctCount ? ` (${outboundIp.distinctCount} seen)` : ''}`}
+              </button>
             </div>
           </div>
 

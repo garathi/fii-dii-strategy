@@ -557,6 +557,7 @@ app.get('/api/angelone/status', (req, res) => {
 });
 
 // 14. Dual-Engine Nifty Strategy Status, Engine B 5s Control & Human Close Override
+let lastStatusIpCheckMs = 0;
 app.get('/api/dual-engine/status', async (req, res) => {
   try {
     let data = readDualEngineState();
@@ -570,6 +571,11 @@ app.get('/api/dual-engine/status', async (req, res) => {
       }
       data = readDualEngineState();
     }
+    // Check outbound IP on status polls (throttled to once per 60s so ipify never rate-limits)
+    if (!lastOutboundIpInfo.outboundIpv4 || Date.now() - lastStatusIpCheckMs >= 60 * 1000) {
+      lastStatusIpCheckMs = Date.now();
+      await checkAndLogOutboundIp('status_refresh');
+    }
     res.json({
       success: Boolean(data),
       data,
@@ -577,6 +583,11 @@ app.get('/api/dual-engine/status', async (req, res) => {
       outboundIp: {
         ...lastOutboundIpInfo,
         seenIpsThisBoot: Array.from(seenOutboundIps),
+        distinctCount: seenOutboundIps.size,
+        isStaticWarning: seenOutboundIps.size > 1
+          ? 'Multiple IPs detected — Render is rotating!'
+          : '1 IP seen so far this boot',
+        recentChecks: outboundIpHistory.slice(0, 5),
       },
     });
   } catch (err) {
