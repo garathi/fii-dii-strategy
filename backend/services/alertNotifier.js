@@ -896,6 +896,98 @@ async function sendFnoRsi15Alert(fnoData, settings = {}, options = {}) {
   };
 }
 
+const NIFTY_BTST_ALERT_FILE = path.join(__dirname, '..', 'nifty_btst_alert_state.json');
+
+function getNiftyBtstAlertState() {
+  if (fs.existsSync(NIFTY_BTST_ALERT_FILE)) {
+    try {
+      return JSON.parse(fs.readFileSync(NIFTY_BTST_ALERT_FILE, 'utf-8'));
+    } catch (e) {}
+  }
+  return { sentKeys: [] };
+}
+
+function saveNiftyBtstAlertState(st) {
+  st.sentKeys = (st.sentKeys || []).slice(-500);
+  fs.writeFileSync(NIFTY_BTST_ALERT_FILE, JSON.stringify(st, null, 2));
+}
+
+async function sendNiftyBtstBuyingAlert(btstData, settings = {}, options = {}) {
+  const { forceAsOfNow = false, nowOverride = null } = options;
+  if (!btstData) return { sent: false, reason: 'No NIFTY Quiet BTST data available' };
+  const refNow = nowOverride || new Date();
+  if (!forceAsOfNow && !isLiveNseMarketHours(refNow)) {
+    return { sent: false, skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
+  }
+
+  const todayIso = getIstNow(refNow).toISOString().slice(0, 10);
+  const st = getNiftyBtstAlertState();
+  const sentSet = new Set(st.sentKeys || []);
+  const trades = btstData.trades || [];
+  const summary = btstData.summary || {};
+
+  let dispatched = 0;
+  let lastRes = {};
+  for (const t of [...trades].reverse()) {
+    const isClosed = t.status && t.status !== 'OPEN';
+    const openKey = `BTST:${t.tradeId}:OPEN`;
+    const exitKey = `BTST:${t.tradeId}:EXIT:${t.status}`;
+    const entryDay = String(t.entryTime || '').slice(0, 10);
+    const exitDay = String(t.exitTime || '').slice(0, 10);
+
+    if (isClosed && !sentSet.has(exitKey) && (forceAsOfNow || exitDay === todayIso)) {
+      const icon = t.status === 'TARGET_HIT' ? '🎯' : (t.status === 'SL_HIT' ? '🛑' : '⏰');
+      const net = Number(t.netPnl || 0);
+      const sign = net >= 0 ? '+' : '';
+      const html =
+        `${icon} <b>NIFTY QUIET BTST ${escapeHtml(t.status.replace('_', ' '))}</b>\n\n` +
+        `• <b>Contract:</b> ${formatContractHtml(t.symbol)}\n` +
+        `• <b>Entry:</b> ₹${t.entryPrice} | <b>Exit:</b> ₹${t.exitPrice} (${escapeHtml(t.exitReason || t.status)})\n` +
+        `• <b>Qty:</b> ${t.qty} | <b>Charges:</b> ₹${t.charges ?? 0}\n` +
+        `• <b>Net P&amp;L:</b> <b>${sign}₹${net} (${sign}${t.returnPct ?? 0}%)</b>\n\n` +
+        `📊 <i>BTST Ledger: ${summary.totalTrades ?? 0}T • WR ${summary.winRatePct ?? 0}% • Net ₹${summary.totalNetPnl ?? 0}</i>`;
+      const color = net >= 0 ? 3066993 : 15158332;
+      lastRes = await _dispatchNotification(settings, `NIFTY Quiet BTST ${t.status}`, html, color);
+      if (lastRes.telegramSent || lastRes.discordSent) {
+        sentSet.add(exitKey);
+        sentSet.add(openKey);
+        dispatched += 1;
+      }
+    } else if (t.status === 'OPEN' && !sentSet.has(openKey) && (forceAsOfNow || entryDay === todayIso)) {
+      const html =
+        `🟢 <b>NEW NIFTY QUIET BTST CALL OPENED</b>\n\n` +
+        `• <b>Buy Contract:</b> ${formatContractHtml(t.symbol)} @ <b>₹${t.entryPrice}</b>\n` +
+        `• <b>Qty:</b> ${t.qty} | <b>Capital:</b> ₹${t.capitalDeployed}\n` +
+        `• <b>SL (-25%):</b> ₹${t.stopLoss} | <b>Target (+45%):</b> ₹${t.targetPrice}\n` +
+        `• <b>Setup:</b> ${escapeHtml(t.reason || 'Calm breakout')}`;
+      lastRes = await _dispatchNotification(settings, 'New NIFTY Quiet BTST Call', html, 3066993);
+      if (lastRes.telegramSent || lastRes.discordSent) {
+        sentSet.add(openKey);
+        dispatched += 1;
+      }
+    }
+  }
+
+  if (dispatched === 0 && forceAsOfNow) {
+    const sig = btstData.signal || {};
+    const html =
+      `📊 <b>NIFTY QUIET BTST STATUS (~₹10K Margin)</b>\n\n` +
+      `• <b>Spot:</b> ₹${btstData.spot} (VIX ${btstData.vix}%) | <b>Signal:</b> ${escapeHtml(sig.status || 'MONITORING')}\n` +
+      `• <b>Live Ledger:</b> ${summary.totalTrades ?? 0}T (${summary.openTrades ?? 0} open) • WR ${summary.winRatePct ?? 0}% • Net ₹${summary.totalNetPnl ?? 0}\n` +
+      `<i>${escapeHtml(btstData.updatedAt || '')}</i>`;
+    lastRes = await _dispatchNotification(settings, 'NIFTY Quiet BTST Status', html, 3447003);
+    if (lastRes.telegramSent || lastRes.discordSent) {
+      return { sent: true, count: 1, statusOnly: true, ...lastRes };
+    }
+  }
+
+  if (dispatched > 0) {
+    saveNiftyBtstAlertState({ sentKeys: [...sentSet] });
+    return { sent: true, count: dispatched, ...lastRes };
+  }
+  return { sent: false, skipped: true, reason: 'No new NIFTY BTST entries or exits today' };
+}
+
 module.exports = {
   triggerSignalAlert,
   getExecutedTrades,
@@ -904,6 +996,7 @@ module.exports = {
   sendProPicksIndiaAlert,
   sendRatio1x2Alert,
   sendFnoRsi15Alert,
+  sendNiftyBtstBuyingAlert,
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
   formatContractHtml,

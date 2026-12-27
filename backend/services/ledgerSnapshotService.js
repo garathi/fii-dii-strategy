@@ -15,11 +15,13 @@ const TRACKED_FILES = [
   'jsb_five_strategy_ledger.json',
   'propicks_swing_positions.json',
   'fno_rsi15_calls.json',
+  'nifty_btst_buying_positions.json',
   'ratio_1x2_alert_state.json',
   'dual_engine_alert_state.json',
   'five_strategy_alert_state.json',
   'propicks_alert_state.json',
   'fno_rsi15_alert_state.json',
+  'nifty_btst_alert_state.json',
 ];
 
 function _readJsonSafe(filePath) {

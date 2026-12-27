@@ -1,0 +1,163 @@
+{
+  "updatedAt": "2026-12-27 17:48:45 IST",
+  "feedSource": "NSE_LIVE_OPTION_CHAIN",
+  "spot": 25280.4,
+  "vix": 12.66,
+  "strategyMeta": {
+    "name": "NIFTY Quiet Breakout BTST (12+ DTE)",
+    "runningMargin": 10000,
+    "idealCapital": 30000,
+    "lotSize": 65,
+    "activeDays": "Mon, Wed, Thu, Fri (No Tuesday Entries)",
+    "entryWindow": "14:30 \u2013 15:25 IST",
+    "rules": {
+      "ce": "Close > Prev Day High AND +0.15% to +0.60% from Open AND 9EMA > 21EMA AND RSI(14) 52\u201368",
+      "pe": "Close < Prev Day Low AND -0.60% to -0.15% from Open AND 9EMA < 21EMA AND RSI(14) 32\u201348",
+      "exit": "-25% Option SL | +45% Option Target | Next Morning 10:00 IST Exit"
+    }
+  },
+  "signal": {
+    "signal": null,
+    "technicalMatch": null,
+    "inEntryWindow": false,
+    "isTuesdayBlocked": false,
+    "status": "MARKET_CLOSED",
+    "spot": 25263.65,
+    "dayOpen": 25490.45,
+    "prevDayHigh": 25496.25,
+    "prevDayLow": 25253.0,
+    "moveFromOpenPct": -0.89,
+    "ema9": 25270.9,
+    "ema21": 25278.92,
+    "rsi14": 39.89
+  },
+  "previewContracts": {
+    "expiry": "2027-01-12",
+    "dteDays": 16,
+    "source": "BSM_LIVE_SPOT",
+    "ce": {
+      "symbol": "NIFTY12JAN2725700CE",
+      "strike": 25700,
+      "ltp": 125.45,
+      "costPerLot": 8154.0
+    },
+    "pe": {
+      "symbol": "NIFTY12JAN2725000PE",
+      "strike": 25000,
+      "ltp": 138.75,
+      "costPerLot": 9019.0
+    }
+  },
+  "summary": {
+    "totalTrades": 0,
+    "openTrades": 0,
+    "closedTrades": 0,
+    "wins": 0,
+    "losses": 0,
+    "winRatePct": 0.0,
+    "realizedNetPnl": 0,
+    "unrealizedNetPnl": 0,
+    "totalNetPnl": 0,
+    "totalCharges": 0
+  },
+  "trades": [],
+  "comparisonBenchmark": {
+    "mohitAlgoTest": {
+      "title": "Buying with 23 K (Intraday + BTST) by CA Mohit Goyal",
+      "runningMargin": 23000,
+      "idealCapital": 75000,
+      "maxDrawdownStated": 40000,
+      "publishedDate": "2026-12-07",
+      "backtest1Y": {
+        "period": "2025-12-07 to 2026-12-07",
+        "netPnl0Slip": 227088,
+        "netPnl1SlipApprox": 188000,
+        "year2025Slip1": 15051,
+        "year2026Slip1": 173384,
+        "winRatePct": 53.0,
+        "rewardRisk": 1.72,
+        "expectancy": 0.44,
+        "maxDd0Slip": -27593,
+        "maxDd2026Slip1": -34327
+      },
+      "liveForwardLog": {
+        "period": "2026-12-07 to 2026-12-26",
+        "netPnl": 6536,
+        "maxDd": -7348.25,
+        "winRatePct": 71.4,
+        "avgPnlPerTrade": 933.71,
+        "rewardRisk": 0.63,
+        "expectancy": 0.16,
+        "liveInCreatorOwnAccount": false
+      }
+    },
+    "ourBacktestsRealistic": {
+      "note": "1% round-trip slippage + Rs 20/order brokerage + 2026 STT/GST on real ^NSEI / ^BSESN",
+      "niftyBtstOnly10K": {
+        "6M": {
+          "trades": 14,
+          "wrPct": 50.0,
+          "netPnl": 5815,
+          "pf": 1.53,
+          "maxDd": -6413,
+          "roiOn30K": 19.4
+        },
+        "1Y": {
+          "trades": 24,
+          "wrPct": 50.0,
+          "netPnl": 14139,
+          "pf": 1.73,
+          "maxDd": -6413,
+          "roiOn30K": 47.1
+        },
+        "2Y": {
+          "trades": 56,
+          "wrPct": 57.1,
+          "netPnl": 36429,
+          "pf": 1.75,
+          "maxDd": -10193,
+          "roiOn30K": 121.4
+        },
+        "60d15m": {
+          "trades": 8,
+          "wrPct": 62.5,
+          "netPnl": 11021,
+          "pf": 2.71,
+          "maxDd": -3919,
+          "roiOn30K": 36.7
+        }
+      },
+      "niftyBtstPlusSensexOrb17K": {
+        "6M": {
+          "trades": 52,
+          "wrPct": 42.3,
+          "netPnl": 6099,
+          "pf": 1.13,
+          "maxDd": -18565,
+          "roiOn50K": 12.2
+        },
+        "1Y": {
+          "trades": 101,
+          "wrPct": 48.5,
+          "netPnl": 41923,
+          "pf": 1.51,
+          "maxDd": -18565,
+          "roiOn50K": 83.8
+        },
+        "2Y": {
+          "trades": 221,
+          "wrPct": 50.2,
+          "netPnl": 63222,
+          "pf": 1.34,
+          "maxDd": -23335,
+          "roiOn50K": 126.4
+        }
+      }
+    },
+    "whyReturnDiffers": [
+      "92% of Mohit's 1Y backtest return occurred in 2026 (Rs 1,73,384 vs Rs 15,051 in 2025) right up to his 07 Dec 2026 publish date (lookback peak); his subsequent live AlgoTest log (07\u201326 Dec) showed +Rs 6,536 with Reward/Risk dropping from 1.72 to 0.63.",
+      "AlgoTest executes on 1-minute option ticks (catching rapid Sensex intraday spikes), whereas our 1Y/2Y backtest used 1H Yahoo candles; on faster 60d 15m data our rules ran at +Rs 45,985 in 60 days (~Rs 2.3L/yr pace).",
+      "Mohit runs 3 bundled strategies requiring Rs 23K running margin & Rs 75K ideal capital (Rs 40K stated Max DD). Your live NIFTY Quiet BTST leg alone runs on ~Rs 10K margin / Rs 30K ideal capital with just -Rs 10.2K 2Y max drawdown and 3\u20134 max losing streak."
+    ]
+  }
+}

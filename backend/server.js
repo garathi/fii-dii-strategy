@@ -50,6 +50,7 @@ const {
   sendProPicksIndiaAlert,
   sendRatio1x2Alert,
   sendFnoRsi15Alert,
+  sendNiftyBtstBuyingAlert,
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
 } = require('./services/alertNotifier');
@@ -95,6 +96,7 @@ const portfolio5StatePath = path.join(__dirname, 'five_strategy_portfolio_state.
 const propicksBaselinePath = path.join(__dirname, 'india_propicks_baseline.json');
 const propicksStatePath = path.join(__dirname, 'propicks_india_state.json');
 const fnoRsi15StatePath = path.join(__dirname, 'fno_rsi15_state.json');
+const niftyBtstStatePath = path.join(__dirname, 'nifty_btst_buying_state.json');
 
 function readDualEngineState() {
   if (fs.existsSync(dualStatePath)) {
@@ -127,6 +129,15 @@ function readFnoRsi15State() {
   if (fs.existsSync(fnoRsi15StatePath)) {
     try {
       return JSON.parse(fs.readFileSync(fnoRsi15StatePath, 'utf-8'));
+    } catch (e) {}
+  }
+  return null;
+}
+
+function readNiftyBtstState() {
+  if (fs.existsSync(niftyBtstStatePath)) {
+    try {
+      return JSON.parse(fs.readFileSync(niftyBtstStatePath, 'utf-8'));
     } catch (e) {}
   }
   return null;
@@ -220,6 +231,7 @@ app.post('/api/refresh-all-rates', async (req, res) => {
     await runPythonScript('five_strategy_portfolio.py');
     await runPythonScript('propicks_india_scanner.py');
     await runPythonScript('fno_rsi15_scanner.py');
+    await runPythonScript('nifty_btst_buying_runner.py');
     saveLiveSnapshotToDisk();
     res.json({ success: true, message: 'Live market rates refreshed across active strategies!', timestamp: new Date().toISOString() });
   } catch (err) {
@@ -966,6 +978,48 @@ app.post('/api/fno-rsi15/notify-now', async (req, res) => {
   }
 });
 
+// 18. NIFTY Quiet Breakout BTST (~Rs 10K Margin) + Mohit-23K Benchmark Comparison
+app.get('/api/btst-buying/status', async (req, res) => {
+  try {
+    let data = readNiftyBtstState();
+    const isStale = !data || !fs.existsSync(niftyBtstStatePath) || (Date.now() - fs.statSync(niftyBtstStatePath).mtimeMs > 5 * 60 * 1000);
+    if (isStale) {
+      await runPythonScript('nifty_btst_buying_runner.py');
+      data = readNiftyBtstState();
+    }
+    res.json({ success: Boolean(data), data });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/btst-buying/run-now', async (req, res) => {
+  try {
+    await runPythonScript('nifty_btst_buying_runner.py');
+    const data = readNiftyBtstState();
+    let alertResult = null;
+    if (req.body?.notify && data) {
+      alertResult = await sendNiftyBtstBuyingAlert(data, userSettings, { forceAsOfNow: false });
+    }
+    saveLiveSnapshotToDisk();
+    res.json({ success: Boolean(data), data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/btst-buying/notify-now', async (req, res) => {
+  try {
+    await runPythonScript('nifty_btst_buying_runner.py');
+    const data = readNiftyBtstState();
+    if (!data) return res.status(500).json({ success: false, error: 'Failed to evaluate NIFTY BTST strategy' });
+    const alertResult = await sendNiftyBtstBuyingAlert(data, userSettings, { forceAsOfNow: true });
+    res.json({ success: true, data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.get('*', (req, res) => {
@@ -1002,6 +1056,7 @@ async function runStartupAutoFetch() {
   await runPythonScript('five_strategy_portfolio.py');
   await runPythonScript('propicks_india_scanner.py');
   await runPythonScript('fno_rsi15_scanner.py');
+  await runPythonScript('nifty_btst_buying_runner.py');
   saveLiveSnapshotToDisk();
 }
 
@@ -1060,6 +1115,11 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     const fnoData = readFnoRsi15State();
     if (fnoData && ((fnoData.callLedger?.allCalls || []).length > 0)) {
       await sendFnoRsi15Alert(fnoData, userSettings, { forceAsOfNow: false });
+    }
+    await runPythonScript('nifty_btst_buying_runner.py');
+    const btstData = readNiftyBtstState();
+    if (btstData) {
+      await sendNiftyBtstBuyingAlert(btstData, userSettings, { forceAsOfNow: false });
     }
     saveLiveSnapshotToDisk();
   } catch (err) {

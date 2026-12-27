@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award, Filter } from 'lucide-react';
+import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award, Filter, GitCompare } from 'lucide-react';
 import AutomationConfig from './components/AutomationConfig';
 import DualEngineStrategy from './components/DualEngineStrategy';
 import IndiaProPicksTab from './components/IndiaProPicksTab';
 import FiveStrategyPortfolioTab from './components/FiveStrategyPortfolioTab';
 import FnoGoldmineTab from './components/FnoGoldmineTab';
+import BtstBuyingCompareTab from './components/BtstBuyingCompareTab';
 
 export default function App() {
   const [settings, setSettings] = useState(null);
@@ -119,6 +120,13 @@ export default function App() {
           <Filter size={16} /> F&amp;O RSI &lt; 15
         </button>
         <button
+          className={`btn-secondary ${activeTab === 'btst' ? 'btn-primary' : ''}`}
+          onClick={() => setActiveTab('btst')}
+          style={{ background: activeTab === 'btst' ? 'linear-gradient(135deg, #7c3aed, #2563eb)' : '' }}
+        >
+          <GitCompare size={16} /> NIFTY BTST vs 23K
+        </button>
+        <button
           className={`btn-secondary ${activeTab === 'settings' ? 'btn-primary' : ''}`}
           onClick={() => setActiveTab('settings')}
           style={{ background: activeTab === 'settings' ? 'linear-gradient(135deg, #2563eb, #3b82f6)' : '' }}
@@ -131,6 +139,7 @@ export default function App() {
       {activeTab === 'dual' && <DualEngineStrategy key={`dual-${refreshKey}`} />}
       {activeTab === 'propicks' && <IndiaProPicksTab key={`propicks-${refreshKey}`} />}
       {activeTab === 'fnorsi15' && <FnoGoldmineTab key={`fnorsi15-${refreshKey}`} />}
+      {activeTab === 'btst' && <BtstBuyingCompareTab key={`btst-${refreshKey}`} />}
       {activeTab === 'settings' && <AutomationConfig settings={settings} onSaveSettings={handleSaveSettings} />}
     </div>
   );

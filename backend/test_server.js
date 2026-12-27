@@ -10,6 +10,7 @@ const {
   sendDualEngineTradeAlert,
   sendRatio1x2Alert,
   sendFnoRsi15Alert,
+  sendNiftyBtstBuyingAlert,
   dispatchIndividualTradeNotifications,
   formatContractHtml,
   buildSingleTradeHtml,
@@ -59,6 +60,9 @@ async function testBackendEngine() {
 
   const rFnoHol = await sendFnoRsi15Alert({ goldmineMatches: [{ symbol: 'WAAREEENER', tier: 'GOLDMINE_WATCH' }], callLedger: { allCalls: [] } }, {}, { nowOverride: holidayIst });
   assert.strictEqual(rFnoHol.skipped, true);
+
+  const rBtstHol = await sendNiftyBtstBuyingAlert({ trades: [{ tradeId: 'BTST-1', status: 'OPEN' }], summary: {} }, {}, { nowOverride: holidayIst });
+  assert.strictEqual(rBtstHol.skipped, true);
   console.log('✓ Weekend, Holiday, Off-Hours & Live-Activation-Only Notification Gates verified!');
 
   // 5. Test Spaced Bold Contract Formatting & Strategy #3 Multi-Leg Output
@@ -95,15 +99,18 @@ async function testBackendEngine() {
       files: {
         'ratio_1x2_positions.json': { activePosition: { tradeId: 'T1', legs: [{ entryLtp: 102.25 }] }, closedTrades: [] },
         'fno_rsi15_calls.json': { calls: [{ callId: 'FNO-T1', symbol: 'INFY', status: 'OPEN', entryPrice: 1500.0 }] },
+        'nifty_btst_buying_positions.json': { trades: [{ tradeId: 'BTST-T1', status: 'OPEN', entryPrice: 152.5 }] },
       },
     }));
     fs.writeFileSync(path.join(tmpDir, 'ratio_1x2_positions.json'), JSON.stringify({ activePosition: null, closedTrades: [] }));
     fs.writeFileSync(path.join(tmpDir, 'fno_rsi15_calls.json'), JSON.stringify({ calls: [] }));
+    fs.writeFileSync(path.join(tmpDir, 'nifty_btst_buying_positions.json'), JSON.stringify({ trades: [] }));
     const resBoot = restoreSnapshotOnBoot(tmpDir);
-    assert.deepStrictEqual(resBoot.restoredFiles, ['ratio_1x2_positions.json', 'fno_rsi15_calls.json']);
+    assert.deepStrictEqual(resBoot.restoredFiles, ['ratio_1x2_positions.json', 'fno_rsi15_calls.json', 'nifty_btst_buying_positions.json']);
     const restored = buildCurrentSnapshot(tmpDir);
     assert.strictEqual(restored.files['ratio_1x2_positions.json'].activePosition.legs[0].entryLtp, 102.25);
     assert.strictEqual(restored.files['fno_rsi15_calls.json'].calls[0].status, 'OPEN');
+    assert.strictEqual(restored.files['nifty_btst_buying_positions.json'].trades[0].entryPrice, 152.5);
     console.log('✓ Snapshot file restore & entry-rate preservation verified!');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
