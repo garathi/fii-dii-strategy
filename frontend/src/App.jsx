@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award, Filter, GitCompare } from 'lucide-react';
+import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award, Filter, Zap } from 'lucide-react';
 import AutomationConfig from './components/AutomationConfig';
 import DualEngineStrategy from './components/DualEngineStrategy';
 import IndiaProPicksTab from './components/IndiaProPicksTab';
@@ -124,7 +124,7 @@ export default function App() {
           onClick={() => setActiveTab('btst')}
           style={{ background: activeTab === 'btst' ? 'linear-gradient(135deg, #7c3aed, #2563eb)' : '' }}
         >
-          <GitCompare size={16} /> NIFTY BTST vs 23K
+          <Zap size={16} /> NIFTY Quiet BTST
         </button>
         <button
           className={`btn-secondary ${activeTab === 'settings' ? 'btn-primary' : ''}`}

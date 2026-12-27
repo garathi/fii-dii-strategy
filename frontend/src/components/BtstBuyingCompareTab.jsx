@@ -4,52 +4,121 @@ import {
   AlertTriangle,
   Bell,
   CheckCircle,
-  GitCompare,
-  Info,
+  Clock,
+  Radio,
   RefreshCw,
   ShieldCheck,
   Target,
+  TrendingUp,
+  Zap,
 } from 'lucide-react';
 import Loader from './Loader';
+import OptionLegCard, { formatInr, formatSpacedContract } from './OptionLegCard';
 
-function BtstTradeRow({ t }) {
+function SignalCandidateCard({ side, contract, matched, blocked }) {
+  const isCe = side === 'CE';
+  const accent = matched ? '#34d399' : (isCe ? '#38bdf8' : '#f87171');
+  const ltp = Number(contract?.ltp || 0);
+  const sl = (ltp * 0.75).toFixed(2);
+  const tp = (ltp * 1.45).toFixed(2);
+  const badge = blocked
+    ? { bg: 'rgba(248,113,113,0.16)', color: '#f87171', label: 'TUESDAY BLOCKED' }
+    : matched
+      ? { bg: 'rgba(16,185,129,0.22)', color: '#34d399', label: `ACTIVE BUY ${side} SIGNAL` }
+      : { bg: 'rgba(148,163,184,0.14)', color: '#cbd5e1', label: `STANDBY ${side} CONTRACT` };
+
+  return (
+    <div
+      className="glass-panel"
+      style={{
+        padding: '1.15rem 1.25rem',
+        border: `1px solid ${matched ? 'rgba(52,211,153,0.55)' : 'var(--border-color)'}`,
+        background: matched ? 'linear-gradient(135deg, rgba(16,185,129,0.1), rgba(14,116,144,0.08))' : undefined,
+      }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <span style={{
+          padding: '0.18rem 0.58rem', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 800,
+          background: badge.bg, color: badge.color, border: `1px solid ${accent}44`,
+        }}>
+          {badge.label}
+        </span>
+        <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+          1 Lot (65 Qty) • Margin ₹{Number(contract?.costPerLot || 0).toLocaleString('en-IN')}
+        </span>
+      </div>
+
+      <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#fff', marginTop: '0.55rem' }}>
+        {formatSpacedContract(contract?.symbol)}
+      </div>
+
+      <div className="mono" style={{
+        marginTop: '0.7rem', padding: '0.65rem 0.8rem', borderRadius: '8px',
+        background: 'rgba(0,0,0,0.28)', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(90px, 1fr))', gap: '0.5rem', fontSize: '0.78rem',
+      }}>
+        <div>
+          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Entry LTP</div>
+          <strong style={{ color: '#38bdf8' }}>₹{ltp.toFixed(2)}</strong>
+        </div>
+        <div>
+          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Stop-Loss (-25%)</div>
+          <strong style={{ color: '#f87171' }}>₹{sl}</strong>
+        </div>
+        <div>
+          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Target (+45%)</div>
+          <strong style={{ color: '#34d399' }}>₹{tp}</strong>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TradeLedgerRow({ t }) {
   const isOpen = t.status === 'OPEN';
   const net = Number(t.netPnl || 0);
-  const netColor = net >= 0 ? '#34d399' : '#f87171';
+  const gross = Number(t.grossPnl || 0);
   const badge = isOpen
-    ? { bg: 'rgba(56,189,248,0.16)', color: '#7dd3fc', label: 'OPEN OVERNIGHT' }
+    ? { bg: 'rgba(56,189,248,0.16)', color: '#7dd3fc', label: 'OPEN' }
     : t.status === 'TARGET_HIT'
-      ? { bg: 'rgba(16,185,129,0.2)', color: '#34d399', label: 'TARGET HIT (+45%)' }
+      ? { bg: 'rgba(16,185,129,0.2)', color: '#34d399', label: 'TARGET HIT' }
       : t.status === 'SL_HIT'
-        ? { bg: 'rgba(248,113,113,0.2)', color: '#f87171', label: 'SL HIT (-25%)' }
+        ? { bg: 'rgba(248,113,113,0.2)', color: '#f87171', label: 'SL HIT' }
         : { bg: 'rgba(251,191,36,0.18)', color: '#fbbf24', label: '10:00 AM EXIT' };
 
   return (
     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+      <td style={{ padding: '0.65rem 0.6rem', color: 'var(--text-secondary)', fontSize: '0.76rem' }}>
+        <div>{t.entryTime}</div>
+        {t.exitTime && <div style={{ color: 'var(--text-muted)' }}>Exit: {t.exitTime}</div>}
+      </td>
       <td style={{ padding: '0.65rem 0.6rem', fontWeight: 700, color: '#fff' }}>
-        <div>{t.symbol}</div>
-        <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 500 }}>{t.entryTime}</div>
+        <div>{formatSpacedContract(t.symbol)}</div>
+        {t.reason && <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 500 }}>{t.reason}</div>}
       </td>
       <td style={{ padding: '0.65rem 0.6rem' }}>
         <span style={{ padding: '0.16rem 0.5rem', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 800, background: badge.bg, color: badge.color }}>
           {badge.label}
         </span>
       </td>
+      <td className="mono" style={{ padding: '0.65rem 0.6rem' }}>{t.qty}</td>
       <td className="mono" style={{ padding: '0.65rem 0.6rem' }}>
-        <div>₹{t.entryPrice}</div>
-        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Qty {t.qty} • ₹{t.capitalDeployed}</div>
+        <div>₹{t.entryPrice} → {isOpen ? `CMP ₹${t.currentPrice}` : `₹${t.exitPrice}`}</div>
+        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+          SL ₹{t.stopLoss} / TP ₹{t.targetPrice}
+        </div>
       </td>
-      <td className="mono" style={{ padding: '0.65rem 0.6rem' }}>
-        <div style={{ color: '#f87171' }}>SL ₹{t.stopLoss}</div>
-        <div style={{ color: '#34d399' }}>TP ₹{t.targetPrice}</div>
+      <td style={{ padding: '0.65rem 0.6rem', color: '#fbbf24', fontSize: '0.76rem' }}>
+        {isOpen ? 'Overnight Hold' : (t.exitReason || t.status)}
       </td>
-      <td className="mono" style={{ padding: '0.65rem 0.6rem' }}>
-        <div>{isOpen ? `CMP ₹${t.currentPrice}` : `Exit ₹${t.exitPrice}`}</div>
-        {!isOpen && t.exitReason && <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{t.exitReason}</div>}
+      <td className="mono" style={{ padding: '0.65rem 0.6rem', color: gross >= 0 ? '#34d399' : '#f87171' }}>
+        {formatInr(gross)}
       </td>
-      <td className="mono" style={{ padding: '0.65rem 0.6rem', textAlign: 'right', fontWeight: 800, color: netColor }}>
-        <div>{net >= 0 ? '+' : ''}₹{net.toFixed(0)}</div>
-        <div style={{ fontSize: '0.7rem', fontWeight: 600 }}>({net >= 0 ? '+' : ''}{t.returnPct}% • Chg ₹{t.charges})</div>
+      <td className="mono" style={{ padding: '0.65rem 0.6rem', color: 'var(--text-muted)' }}>
+        ₹{t.charges}
+      </td>
+      <td className="mono" style={{ padding: '0.65rem 0.6rem', textAlign: 'right', fontWeight: 800, color: net >= 0 ? '#34d399' : '#f87171' }}>
+        <div>{formatInr(net)}</div>
+        <div style={{ fontSize: '0.7rem', fontWeight: 600 }}>({net >= 0 ? '+' : ''}{t.returnPct}%)</div>
       </td>
     </tr>
   );
@@ -94,7 +163,7 @@ export default function BtstBuyingCompareTab() {
       setToast({
         ok: Boolean(res.alertResult?.sent),
         text: res.alertResult?.sent
-          ? 'Sent Telegram notification for NIFTY Quiet BTST!'
+          ? 'Sent Telegram signal & P&L update!'
           : (res.alertResult?.reason || 'No alert sent.'),
       });
     } catch (e) {
@@ -106,10 +175,12 @@ export default function BtstBuyingCompareTab() {
 
   useEffect(() => {
     loadData(false);
+    const id = setInterval(() => loadData(false), 30000);
+    return () => clearInterval(id);
   }, []);
 
   if (loading && !data) {
-    return <Loader message="Evaluating NIFTY Quiet Breakout BTST & Mohit Goyal 23K Benchmark..." minHeight="420px" />;
+    return <Loader message="Loading NIFTY Quiet Breakout BTST signals & trade register..." minHeight="420px" />;
   }
 
   if (!data) {
@@ -119,7 +190,7 @@ export default function BtstBuyingCompareTab() {
         <h3 style={{ color: '#fff', fontWeight: 700, marginBottom: '0.4rem' }}>NIFTY Quiet BTST Unavailable</h3>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '1rem' }}>{error}</p>
         <button className="btn-primary" onClick={() => loadData(true)}>
-          <RefreshCw size={15} /> Run BTST Engine Now
+          <RefreshCw size={15} /> Run Signal Check Now
         </button>
       </div>
     );
@@ -129,76 +200,57 @@ export default function BtstBuyingCompareTab() {
   const meta = data.strategyMeta || {};
   const s = data.summary || {};
   const trades = data.trades || [];
+  const openTrades = trades.filter(t => t.status === 'OPEN');
+  const closedTrades = trades.filter(t => t.status !== 'OPEN');
   const prev = data.previewContracts || {};
-  const bench = data.comparisonBenchmark || {};
-  const mohit = bench.mohitAlgoTest || {};
-  const mBt = mohit.backtest1Y || {};
-  const mLive = mohit.liveForwardLog || {};
-  const ourBt = bench.ourBacktestsRealistic?.niftyBtstOnly10K || {};
-  const ourBoth = bench.ourBacktestsRealistic?.niftyBtstPlusSensexOrb17K || {};
+  const movePct = Number(sig.moveFromOpenPct || 0);
+  const emaBull = Number(sig.ema9 || 0) > Number(sig.ema21 || 0);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginBottom: '2rem' }}>
       {/* Hero Header */}
-      <div className="glass-panel" style={{ padding: '1.35rem', border: '1px solid rgba(168,85,247,0.38)' }}>
+      <div className="glass-panel" style={{ padding: '1.35rem', border: '1px solid rgba(52,211,153,0.35)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#c084fc', fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase' }}>
-              <ShieldCheck size={15} /> ~₹10K Margin • 12+ DTE Overnight • Mon/Wed/Thu/Fri Only
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#34d399', fontSize: '0.76rem', fontWeight: 800, textTransform: 'uppercase' }}>
+              <Zap size={15} /> ~₹10K Margin • 12+ DTE Overnight Buying • Mon/Wed/Thu/Fri Only
             </div>
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#fff', marginTop: '0.25rem' }}>
-              {meta.name || 'NIFTY Quiet Breakout BTST'} &amp; Mohit 23K Comparison
+              {meta.name || 'NIFTY Quiet Breakout BTST (12+ DTE)'}
             </h2>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-              Spot: <strong style={{ color: '#38bdf8' }}>₹{data.spot}</strong> • VIX: {data.vix}% • Feed: {data.feedSource} • Updated {data.updatedAt}
-            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginTop: '0.45rem', flexWrap: 'wrap', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: '0.35rem',
+                padding: '0.2rem 0.6rem', borderRadius: '999px', fontSize: '0.74rem', fontWeight: 700,
+                background: 'rgba(52,211,153,0.16)', color: '#34d399', border: '1px solid rgba(52,211,153,0.35)',
+              }}>
+                <Radio size={12} /> Feed: {data.feedSource}
+              </span>
+              <span>Spot: <strong style={{ color: '#38bdf8' }}>₹{data.spot}</strong></span>
+              <span>VIX: <strong>{data.vix}%</strong></span>
+              <span>Updated: {data.updatedAt}</span>
+            </div>
           </div>
           <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
             <button className="btn-secondary" onClick={() => loadData(true)} disabled={loading}>
-              <RefreshCw size={15} className={loading ? 'spin' : ''} /> {loading ? 'Checking...' : 'Check Live Setup'}
+              <RefreshCw size={15} className={loading ? 'spin' : ''} /> {loading ? 'Checking...' : 'Check Live Signal'}
             </button>
-            <button className="btn-primary" onClick={handleNotify} disabled={sending} style={{ background: 'linear-gradient(135deg, #7c3aed, #2563eb)' }}>
-              <Bell size={15} /> {sending ? 'Sending...' : 'Send Telegram Update'}
+            <button className="btn-primary" onClick={handleNotify} disabled={sending} style={{ background: 'linear-gradient(135deg, #059669, #2563eb)' }}>
+              <Bell size={15} /> {sending ? 'Sending...' : 'Send Telegram Alert'}
             </button>
           </div>
         </div>
 
-        {/* Live Signal & Rule Strip */}
+        {/* Exit & Entry Rule Summary Bar */}
         <div style={{
-          marginTop: '1rem', padding: '0.85rem 1rem', borderRadius: '10px',
-          background: sig.isTuesdayBlocked ? 'rgba(248,113,113,0.1)' : 'rgba(56,189,248,0.08)',
-          border: `1px solid ${sig.isTuesdayBlocked ? 'rgba(248,113,113,0.35)' : 'rgba(56,189,248,0.28)'}`,
-          display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: '0.65rem', fontSize: '0.8rem',
+          marginTop: '0.9rem', padding: '0.75rem 0.95rem', borderRadius: '8px',
+          background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(148,163,184,0.2)',
+          fontSize: '0.78rem', color: 'var(--text-secondary)', display: 'flex', flexWrap: 'wrap', gap: '1.1rem',
         }}>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Live Status (14:30–15:25 Entry)</div>
-            <strong style={{ color: sig.signal ? '#34d399' : (sig.isTuesdayBlocked ? '#f87171' : '#fbbf24') }}>{sig.status}</strong>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Today Move / Prev Day Range</div>
-            <div className="mono" style={{ color: '#fff', fontWeight: 700 }}>
-              {sig.moveFromOpenPct >= 0 ? '+' : ''}{sig.moveFromOpenPct}% | PDH ₹{sig.prevDayHigh} / PDL ₹{sig.prevDayLow}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>EMA (9 / 21) &amp; RSI(14)</div>
-            <div className="mono" style={{ color: '#fff', fontWeight: 700 }}>
-              {sig.ema9} / {sig.ema21} • RSI {sig.rsi14}
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Next {prev.dteDays}+ DTE (~₹150 Prem)</div>
-            <div className="mono" style={{ color: '#7dd3fc', fontSize: '0.76rem' }}>
-              {prev.ce?.symbol} ₹{prev.ce?.ltp} | {prev.pe?.symbol} ₹{prev.pe?.ltp}
-            </div>
-          </div>
-        </div>
-
-        {/* Exit & Entry Rule Summary */}
-        <div style={{ marginTop: '0.75rem', fontSize: '0.76rem', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <div><strong style={{ color: '#34d399' }}>BUY CE:</strong> {meta.rules?.ce}</div>
-          <div><strong style={{ color: '#f87171' }}>BUY PE:</strong> {meta.rules?.pe}</div>
-          <div><strong style={{ color: '#fbbf24' }}>EXITS:</strong> {meta.rules?.exit}</div>
+          <div><strong style={{ color: '#34d399' }}>Entry Window:</strong> 14:30 – 15:25 IST (No Tuesdays)</div>
+          <div><strong style={{ color: '#f87171' }}>Stop-Loss:</strong> -25% Option Premium</div>
+          <div><strong style={{ color: '#34d399' }}>Target:</strong> +45% Option Premium</div>
+          <div><strong style={{ color: '#fbbf24' }}>Time Exit:</strong> Next Morning 10:00 IST</div>
         </div>
 
         {toast && (
@@ -214,117 +266,173 @@ export default function BtstBuyingCompareTab() {
         )}
       </div>
 
-      {/* Why Return Differs + Side-by-Side Benchmark vs Mohit Goyal */}
-      <div className="glass-panel" style={{ padding: '1.25rem', border: '1px solid rgba(251,191,36,0.3)' }}>
-        <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.45rem', margin: '0 0 0.85rem' }}>
-          <GitCompare size={17} style={{ color: '#fbbf24' }} /> Side-by-Side Comparison: Our Open-Source vs. Mohit Goyal (AlgoTest 23K)
-        </h3>
-
-        <div style={{ overflowX: 'auto', marginBottom: '1rem' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.14)', color: 'var(--text-muted)', fontSize: '0.72rem' }}>
-                <th style={{ padding: '0.5rem 0.6rem' }}>Strategy / Benchmark</th>
-                <th style={{ padding: '0.5rem 0.6rem' }}>Margin / Ideal Cap</th>
-                <th style={{ padding: '0.5rem 0.6rem' }}>6 Months</th>
-                <th style={{ padding: '0.5rem 0.6rem' }}>1 Year</th>
-                <th style={{ padding: '0.5rem 0.6rem' }}>2 Years</th>
-                <th style={{ padding: '0.5rem 0.6rem' }}>Live Forward (From Dec 26)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(16,185,129,0.06)' }}>
-                <td style={{ padding: '0.6rem', fontWeight: 800, color: '#34d399' }}>NIFTY Quiet BTST Only (Active Here)</td>
-                <td className="mono" style={{ padding: '0.6rem' }}>₹10K / ₹30K</td>
-                <td className="mono" style={{ padding: '0.6rem', color: '#34d399' }}>+₹{ourBt['6M']?.netPnl} ({ourBt['6M']?.wrPct}% WR)</td>
-                <td className="mono" style={{ padding: '0.6rem', color: '#34d399' }}>+₹{ourBt['1Y']?.netPnl} (PF {ourBt['1Y']?.pf})</td>
-                <td className="mono" style={{ padding: '0.6rem', color: '#34d399' }}>+₹{ourBt['2Y']?.netPnl} ({ourBt['2Y']?.wrPct}% WR)</td>
-                <td className="mono" style={{ padding: '0.6rem', color: '#38bdf8' }}>
-                  {(s.totalNetPnl ?? 0) >= 0 ? '+' : ''}₹{s.totalNetPnl ?? 0} ({s.totalTrades ?? 0}T)
-                </td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                <td style={{ padding: '0.6rem', fontWeight: 700, color: '#fff' }}>NIFTY BTST + SENSEX ORB (Ref Backtest)</td>
-                <td className="mono" style={{ padding: '0.6rem' }}>₹17K / ₹50K</td>
-                <td className="mono" style={{ padding: '0.6rem' }}>+₹{ourBoth['6M']?.netPnl} (PF {ourBoth['6M']?.pf})</td>
-                <td className="mono" style={{ padding: '0.6rem' }}>+₹{ourBoth['1Y']?.netPnl} (PF {ourBoth['1Y']?.pf})</td>
-                <td className="mono" style={{ padding: '0.6rem' }}>+₹{ourBoth['2Y']?.netPnl} ({ourBoth['2Y']?.wrPct}% WR)</td>
-                <td className="mono" style={{ padding: '0.6rem', color: 'var(--text-muted)' }}>60d 15m: +₹45,985</td>
-              </tr>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(251,191,36,0.05)' }}>
-                <td style={{ padding: '0.6rem', fontWeight: 800, color: '#fbbf24' }}>Mohit Goyal Buying 23K (Closed RA)</td>
-                <td className="mono" style={{ padding: '0.6rem' }}>₹23K / ₹75K</td>
-                <td className="mono" style={{ padding: '0.6rem', color: 'var(--text-muted)' }}>Not shared</td>
-                <td className="mono" style={{ padding: '0.6rem', color: '#fbbf24' }}>
-                  +₹{mBt.netPnl0Slip?.toLocaleString('en-IN')} (0% slip) / ~₹1.88L (1% slip)
-                </td>
-                <td className="mono" style={{ padding: '0.6rem', color: 'var(--text-muted)' }}>Only Dec 25–26 shown (2025: +₹15K)</td>
-                <td className="mono" style={{ padding: '0.6rem', color: '#fbbf24' }}>
-                  +₹{mLive.netPnl} (DD -₹7,348 • R:R {mLive.rewardRisk})
-                </td>
-              </tr>
-            </tbody>
-          </table>
+      {/* Profit & Loss Scorecard */}
+      <div className="glass-panel" style={{ padding: '1.25rem', border: '1px solid rgba(56,189,248,0.28)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.85rem' }}>
+          <TrendingUp size={18} style={{ color: '#34d399' }} />
+          <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', margin: 0 }}>Live Profit &amp; Loss Scorecard</h3>
         </div>
-
-        {/* Why is Mohit 1Y Backtest 2L+ Explanation */}
-        <div style={{ padding: '0.85rem 1rem', borderRadius: '8px', background: 'rgba(0,0,0,0.28)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#fbbf24', marginBottom: '0.4rem' }}>
-            <Info size={14} /> Why Mohit&apos;s 1Y AlgoTest Backtest Showed ₹2.27L vs Ours:
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.85rem' }}>
+          <div style={{ padding: '0.8rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Total Net P&amp;L (After Charges)</div>
+            <div className="mono" style={{ fontSize: '1.2rem', fontWeight: 800, color: (s.totalNetPnl ?? 0) >= 0 ? '#34d399' : '#f87171' }}>
+              {formatInr(s.totalNetPnl)}
+            </div>
           </div>
-          <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-            {(bench.whyReturnDiffers || []).map((reason, idx) => <li key={idx}>{reason}</li>)}
-          </ul>
+          <div style={{ padding: '0.8rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Realized Closed P&amp;L</div>
+            <div className="mono" style={{ fontSize: '1.15rem', fontWeight: 800, color: (s.realizedNetPnl ?? 0) >= 0 ? '#34d399' : '#f87171' }}>
+              {formatInr(s.realizedNetPnl)}
+            </div>
+          </div>
+          <div style={{ padding: '0.8rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Open MTM P&amp;L</div>
+            <div className="mono" style={{ fontSize: '1.15rem', fontWeight: 800, color: (s.unrealizedNetPnl ?? 0) >= 0 ? '#38bdf8' : '#fbbf24' }}>
+              {formatInr(s.unrealizedNetPnl)}
+            </div>
+          </div>
+          <div style={{ padding: '0.8rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Open / Closed Trades</div>
+            <div className="mono" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>
+              {s.openTrades ?? 0} open / {s.closedTrades ?? 0} closed
+            </div>
+          </div>
+          <div style={{ padding: '0.8rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Wins / Win Rate</div>
+            <div className="mono" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fbbf24' }}>
+              {s.wins ?? 0}W - {s.losses ?? 0}L ({s.winRatePct ?? 0}%)
+            </div>
+          </div>
+          <div style={{ padding: '0.8rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>2026 Charges Deducted</div>
+            <div className="mono" style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fbbf24' }}>
+              ₹{Number(s.totalCharges ?? 0).toLocaleString('en-IN')}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Live Forward Paper Ledger */}
-      <div className="glass-panel" style={{ padding: '1.25rem', border: '1px solid rgba(56,189,248,0.28)' }}>
-        <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.45rem', margin: '0 0 0.85rem' }}>
-          <Target size={17} style={{ color: '#38bdf8' }} /> Forward Live Paper Trade Ledger (Compare Real-Time vs Mohit&apos;s Live Log)
-        </h3>
+      {/* Live Signal Evaluation & Ready Option Contracts */}
+      <div className="glass-panel" style={{ padding: '1.25rem', border: '1px solid rgba(52,211,153,0.28)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.9rem' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.45rem', margin: 0 }}>
+            <Activity size={17} style={{ color: '#34d399' }} /> Live Signal Scanner &amp; Next {prev.dteDays ?? 12}+ DTE Option Setups
+          </h3>
+          <span style={{
+            padding: '0.24rem 0.7rem', borderRadius: '999px', fontSize: '0.76rem', fontWeight: 800,
+            background: sig.signal ? 'rgba(16,185,129,0.22)' : (sig.isTuesdayBlocked ? 'rgba(248,113,113,0.18)' : 'rgba(251,191,36,0.16)'),
+            color: sig.signal ? '#34d399' : (sig.isTuesdayBlocked ? '#f87171' : '#fbbf24'),
+          }}>
+            {sig.status || 'MONITORING'}
+          </span>
+        </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.65rem', marginBottom: '1rem' }}>
-          <div style={{ padding: '0.65rem 0.8rem', borderRadius: '8px', background: 'rgba(0,0,0,0.25)' }}>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Total Calls</div>
-            <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>{s.totalTrades ?? 0}</div>
+        {/* Live Technical Filter Readings */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Move From Open (Calm: 0.15%–0.60%)</div>
+            <div className="mono" style={{ fontSize: '1rem', fontWeight: 800, color: movePct >= 0 ? '#34d399' : '#f87171', marginTop: '0.15rem' }}>
+              {movePct >= 0 ? '+' : ''}{movePct}% (Open ₹{sig.dayOpen})
+            </div>
           </div>
-          <div style={{ padding: '0.65rem 0.8rem', borderRadius: '8px', background: 'rgba(0,0,0,0.25)' }}>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Open / Closed</div>
-            <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 800, color: '#38bdf8' }}>{s.openTrades ?? 0} / {s.closedTrades ?? 0}</div>
+          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Prev Day Range (PDL / PDH)</div>
+            <div className="mono" style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', marginTop: '0.15rem' }}>
+              ₹{sig.prevDayLow} – ₹{sig.prevDayHigh}
+            </div>
           </div>
-          <div style={{ padding: '0.65rem 0.8rem', borderRadius: '8px', background: 'rgba(0,0,0,0.25)' }}>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Win Rate</div>
-            <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fbbf24' }}>{s.winRatePct ?? 0}%</div>
+          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Trend (9 EMA vs 21 EMA)</div>
+            <div className="mono" style={{ fontSize: '1rem', fontWeight: 800, color: emaBull ? '#34d399' : '#f87171', marginTop: '0.15rem' }}>
+              {sig.ema9} {emaBull ? '>' : '<'} {sig.ema21}
+            </div>
           </div>
-          <div style={{ padding: '0.65rem 0.8rem', borderRadius: '8px', background: 'rgba(0,0,0,0.25)' }}>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Total Net P&amp;L</div>
-            <div className="mono" style={{ fontSize: '1.1rem', fontWeight: 800, color: (s.totalNetPnl ?? 0) >= 0 ? '#34d399' : '#f87171' }}>
-              {(s.totalNetPnl ?? 0) >= 0 ? '+' : ''}₹{s.totalNetPnl ?? 0}
+          <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>RSI(14) (CE 52–68 / PE 32–48)</div>
+            <div className="mono" style={{ fontSize: '1rem', fontWeight: 800, color: '#38bdf8', marginTop: '0.15rem' }}>
+              {sig.rsi14}
             </div>
           </div>
         </div>
 
+        {/* Ready Signal Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+          <SignalCandidateCard
+            side="CE"
+            contract={prev.ce}
+            matched={sig.technicalMatch === 'CE'}
+            blocked={sig.isTuesdayBlocked}
+          />
+          <SignalCandidateCard
+            side="PE"
+            contract={prev.pe}
+            matched={sig.technicalMatch === 'PE'}
+            blocked={sig.isTuesdayBlocked}
+          />
+        </div>
+      </div>
+
+      {/* Active Open Overnight Positions */}
+      {openTrades.length > 0 && (
+        <div className="glass-panel" style={{ padding: '1.25rem', border: '1px solid rgba(56,189,248,0.4)' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.45rem', margin: '0 0 0.85rem' }}>
+            <Clock size={17} style={{ color: '#38bdf8' }} /> Active Open Overnight BTST Position ({openTrades.length})
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '0.85rem' }}>
+            {openTrades.map(t => (
+              <div key={t.tradeId} style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                <OptionLegCard
+                  action="BUY"
+                  instrument={t.symbol}
+                  qty={t.qty}
+                  entryRate={t.entryPrice}
+                  currentRate={t.currentPrice}
+                  explicitPnl={t.netPnl}
+                />
+                <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', padding: '0 0.25rem', display: 'flex', justifyContent: 'space-between' }}>
+                  <span>SL: <strong style={{ color: '#f87171' }}>₹{t.stopLoss}</strong> • Target: <strong style={{ color: '#34d399' }}>₹{t.targetPrice}</strong></span>
+                  <span>Entry: {t.entryTime}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Closed Trades & Complete Signal History */}
+      <div className="glass-panel" style={{ padding: '1.25rem', border: '1px solid var(--border-color)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.45rem', margin: 0 }}>
+            <Target size={17} style={{ color: '#fbbf24' }} /> Closed Trades &amp; Signal History ({closedTrades.length} Closed / {trades.length} Total)
+          </h3>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            Auto-tracked to persistent snapshot &amp; alerts fired on Entry, Target, SL &amp; 10:00 AM Exit
+          </span>
+        </div>
+
         {trades.length === 0 ? (
-          <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <Activity size={15} style={{ color: '#38bdf8' }} />
-            <span>No forward trades opened yet — automatically logs and notifies on Telegram whenever 14:30–15:25 calm NIFTY breakout triggers (Mon/Wed/Thu/Fri).</span>
+          <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <ShieldCheck size={16} style={{ color: '#34d399' }} />
+            <span>No BTST calls triggered yet — active positions, exits, charges, and P&amp;L will automatically log here whenever a Mon/Wed/Thu/Fri 14:30–15:25 calm breakout triggers.</span>
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', color: 'var(--text-muted)', fontSize: '0.72rem' }}>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Contract &amp; Time</th>
+                  <th style={{ padding: '0.5rem 0.6rem' }}>Entry / Exit Time</th>
+                  <th style={{ padding: '0.5rem 0.6rem' }}>Contract</th>
                   <th style={{ padding: '0.5rem 0.6rem' }}>Status</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Buy &amp; Qty</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>SL / Target</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>CMP / Exit</th>
+                  <th style={{ padding: '0.5rem 0.6rem' }}>Qty</th>
+                  <th style={{ padding: '0.5rem 0.6rem' }}>Entry → Exit / CMP</th>
+                  <th style={{ padding: '0.5rem 0.6rem' }}>Exit Reason</th>
+                  <th style={{ padding: '0.5rem 0.6rem' }}>Gross</th>
+                  <th style={{ padding: '0.5rem 0.6rem' }}>Charges</th>
                   <th style={{ padding: '0.5rem 0.6rem', textAlign: 'right' }}>Net P&amp;L</th>
                 </tr>
               </thead>
               <tbody>
-                {trades.map(t => <BtstTradeRow key={t.tradeId} t={t} />)}
+                {trades.map(t => <TradeLedgerRow key={t.tradeId} t={t} />)}
               </tbody>
             </table>
           </div>

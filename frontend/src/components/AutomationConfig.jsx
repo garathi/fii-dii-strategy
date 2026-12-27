@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Save, Bell, Sliders, Radio, Download, Upload, Database, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Save, Bell, Sliders, Radio, Download, Upload, Database, CheckCircle, AlertTriangle, RefreshCw } from 'lucide-react';
 
 export default function AutomationConfig({ settings, onSaveSettings }) {
   const [formData, setFormData] = useState(settings || {
@@ -9,12 +9,18 @@ export default function AutomationConfig({ settings, onSaveSettings }) {
   const [isSaved, setIsSaved] = useState(false);
   const [upstoxStatus, setUpstoxStatus] = useState(null);
   const [snapInfo, setSnapInfo] = useState(null);
+  const [persistInfo, setPersistInfo] = useState(null);
+  const [syncing, setSyncing] = useState(false);
   const [snapToast, setSnapToast] = useState(null);
 
   const loadSnapshotInfo = () => {
     fetch('/api/ledger/snapshot')
       .then(r => r.json())
       .then(d => { if (d.success) setSnapInfo(d); })
+      .catch(() => {});
+    fetch('/api/ledger/persistence-status')
+      .then(r => r.json())
+      .then(d => { if (d.success) setPersistInfo(d); })
       .catch(() => {});
   };
 
@@ -31,6 +37,26 @@ export default function AutomationConfig({ settings, onSaveSettings }) {
     onSaveSettings(formData);
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 3000);
+  };
+
+  const handleSyncNow = async () => {
+    setSyncing(true);
+    setSnapToast(null);
+    try {
+      const res = await fetch('/api/ledger/sync', { method: 'POST' }).then(r => r.json());
+      if (res.status) setPersistInfo(res.status);
+      loadSnapshotInfo();
+      setSnapToast({
+        ok: Boolean(res.remoteSynced || res.success),
+        text: res.remoteSynced
+          ? `Synced ${res.status?.activeFilesCount ?? 0} ledger file(s) to persistent store (${res.status?.label}).`
+          : (res.error || `Saved local snapshot (${res.status?.activeFilesCount ?? 0} file(s)). Add GITHUB_GIST_ID + GITHUB_TOKEN or UPSTASH_REDIS_REST_URL + TOKEN on Render for cloud persistence across restarts.`),
+      });
+    } catch (err) {
+      setSnapToast({ ok: false, text: err.message });
+    } finally {
+      setSyncing(false);
+    }
   };
 
   const handleRestoreFile = async (e) => {
@@ -58,21 +84,32 @@ export default function AutomationConfig({ settings, onSaveSettings }) {
   };
 
   const fileCount = Object.keys(snapInfo?.files || {}).length;
+  const isDurable = Boolean(persistInfo?.durable);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '2rem' }}>
-      {/* File-Based Locked Trade Persistence (No DB Required) */}
-      <div className="glass-panel" style={{ padding: '1.5rem', border: '1px solid rgba(56,189,248,0.35)' }}>
+      {/* Persistent Ledger & Trade Rate Store */}
+      <div className="glass-panel" style={{ padding: '1.5rem', border: `1px solid ${isDurable ? 'rgba(52,211,153,0.4)' : 'rgba(251,191,36,0.45)'}` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Database size={18} style={{ color: '#38bdf8' }} /> Saved Trade Rates Snapshot (File Persistence)
+              <Database size={18} style={{ color: isDurable ? '#34d399' : '#fbbf24' }} /> Trade &amp; P&amp;L Persistence Store
             </h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
-              Render restarts wipe runtime memory unless saved in <code>backend/live_ledger_snapshot.json</code> ({fileCount} state file(s) backed up • Updated {snapInfo?.updatedAt || 'now'}). Download before pushing code or restore anytime without a database.
+              Mode: <strong style={{ color: isDurable ? '#34d399' : '#fbbf24' }}>{persistInfo?.label || 'Checking...'}</strong> • {fileCount} active ledger file(s)
+              {persistInfo?.lastSyncedAt ? ` • Last Cloud Sync: ${persistInfo.lastSyncedAt}` : ''}
+              {persistInfo?.lastRestoredAt ? ` • Boot Restored (${persistInfo.lastRestoredFrom}): ${persistInfo.lastRestoredAt}` : ''}
             </p>
+            {!isDurable && (
+              <p style={{ fontSize: '0.76rem', color: '#fde68a', marginTop: '0.4rem' }}>
+                Warning: Render&apos;s default disk wipes runtime JSON files back to Git on restart. To persist trades across every restart/deploy automatically, set <code>UPSTASH_REDIS_REST_URL</code> + <code>UPSTASH_REDIS_REST_TOKEN</code> OR <code>GITHUB_GIST_ID</code> + <code>GITHUB_TOKEN</code> OR mount a disk at <code>LEDGER_PERSIST_DIR</code> in Render Environment.
+              </p>
+            )}
           </div>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <button className="btn-secondary" onClick={handleSyncNow} disabled={syncing}>
+              <RefreshCw size={15} className={syncing ? 'spin' : ''} /> {syncing ? 'Syncing...' : 'Sync Snapshot Now'}
+            </button>
             <a
               href="/api/ledger/snapshot?download=1"
               className="btn-primary"
@@ -90,8 +127,8 @@ export default function AutomationConfig({ settings, onSaveSettings }) {
           <div style={{
             marginTop: '0.85rem', padding: '0.6rem 0.9rem', borderRadius: '8px', fontSize: '0.82rem', fontWeight: 600,
             display: 'flex', alignItems: 'center', gap: '0.45rem',
-            background: snapToast.ok ? 'rgba(52,211,153,0.15)' : 'rgba(248,113,113,0.15)',
-            color: snapToast.ok ? '#34d399' : '#f87171',
+            background: snapToast.ok ? 'rgba(52,211,153,0.15)' : 'rgba(251,191,36,0.15)',
+            color: snapToast.ok ? '#34d399' : '#fbbf24',
           }}>
             {snapToast.ok ? <CheckCircle size={15} /> : <AlertTriangle size={15} />}
             <span>{snapToast.text}</span>

@@ -15,7 +15,13 @@ const {
   formatContractHtml,
   buildSingleTradeHtml,
 } = require('./services/alertNotifier');
-const { restoreSnapshotOnBoot, buildCurrentSnapshot } = require('./services/ledgerSnapshotService');
+const {
+  restoreSnapshotOnBoot,
+  restoreSnapshotOnBootAsync,
+  saveLiveSnapshot,
+  buildCurrentSnapshot,
+  getPersistenceStatus,
+} = require('./services/ledgerSnapshotService');
 
 async function testBackendEngine() {
   console.log('--- TESTING FII/DII STRATEGY AUTOMATION ENGINE ---');
@@ -111,7 +117,39 @@ async function testBackendEngine() {
     assert.strictEqual(restored.files['ratio_1x2_positions.json'].activePosition.legs[0].entryLtp, 102.25);
     assert.strictEqual(restored.files['fno_rsi15_calls.json'].calls[0].status, 'OPEN');
     assert.strictEqual(restored.files['nifty_btst_buying_positions.json'].trades[0].entryPrice, 152.5);
-    console.log('✓ Snapshot file restore & entry-rate preservation verified!');
+
+    // 7. Test Durable Persistent Store sync & restart recovery (newer persistent store overrides stale local disk)
+    const persistDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-persist-'));
+    const prevPersistEnv = process.env.LEDGER_PERSIST_DIR;
+    try {
+      process.env.LEDGER_PERSIST_DIR = persistDir;
+      assert.strictEqual(getPersistenceStatus(tmpDir).durable, true);
+      fs.writeFileSync(path.join(tmpDir, 'nifty_btst_buying_positions.json'), JSON.stringify({
+        trades: [{ tradeId: 'BTST-T2', status: 'TARGET_HIT', entryPrice: 150.0, exitPrice: 217.5, netPnl: 4320.0 }],
+      }));
+      const syncRes = await saveLiveSnapshot(tmpDir, { force: true });
+      assert.strictEqual(syncRes.remoteSynced, true);
+
+      // Simulate container restart wiping runtime files & reverting local snapshot to stale old timestamp
+      fs.rmSync(path.join(tmpDir, 'nifty_btst_buying_positions.json'), { force: true });
+      fs.writeFileSync(path.join(tmpDir, 'live_ledger_snapshot.json'), JSON.stringify({
+        updatedAt: '2026-12-14 12:42:32 IST',
+        updatedAtMs: 1700000000000,
+        files: {
+          'nifty_btst_buying_positions.json': { trades: [{ tradeId: 'OLD-STALE', status: 'OPEN', entryPrice: 99.0 }] },
+        },
+      }));
+      const asyncBoot = await restoreSnapshotOnBootAsync(tmpDir);
+      assert.strictEqual(asyncBoot.source, 'PERSISTENT_DISK');
+      const afterRestart = JSON.parse(fs.readFileSync(path.join(tmpDir, 'nifty_btst_buying_positions.json'), 'utf-8'));
+      assert.strictEqual(afterRestart.trades[0].tradeId, 'BTST-T2');
+      assert.strictEqual(afterRestart.trades[0].netPnl, 4320.0);
+    } finally {
+      if (prevPersistEnv === undefined) delete process.env.LEDGER_PERSIST_DIR;
+      else process.env.LEDGER_PERSIST_DIR = prevPersistEnv;
+      fs.rmSync(persistDir, { recursive: true, force: true });
+    }
+    console.log('✓ Durable persistent store & cross-restart recovery verified!');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

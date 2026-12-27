@@ -63,8 +63,11 @@ const { getTripleConfirmationSignals } = require('./services/tripleConfirmationE
 const { getUniversalRecommendations } = require('./services/recommendationLifecycleService');
 const {
   buildCurrentSnapshot,
+  getPersistenceStatus,
   saveLiveSnapshotToDisk,
+  saveLiveSnapshot,
   restoreSnapshotOnBoot,
+  restoreSnapshotOnBootAsync,
   restoreFromPayload,
 } = require('./services/ledgerSnapshotService');
 
@@ -232,7 +235,7 @@ app.post('/api/refresh-all-rates', async (req, res) => {
     await runPythonScript('propicks_india_scanner.py');
     await runPythonScript('fno_rsi15_scanner.py');
     await runPythonScript('nifty_btst_buying_runner.py');
-    saveLiveSnapshotToDisk();
+    await saveLiveSnapshot();
     res.json({ success: true, message: 'Live market rates refreshed across active strategies!', timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -626,6 +629,7 @@ app.post('/api/dual-engine/run-now', async (req, res) => {
     if (req.body?.notify && data) {
       alertResult = await sendDualEngineTradeAlert(data, userSettings, { forceAsOfNow: Boolean(req.body?.forceAsOfNow) });
     }
+    await saveLiveSnapshot();
     res.json({ success: Boolean(data), data, alertResult });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -666,6 +670,7 @@ app.post('/api/dual-engine/orb/close', async (req, res) => {
     if (data && (parsed.exitEvent || parsed.closed)) {
       sendDualEngineTradeAlert(data, userSettings, { forceAsOfNow: true }).catch(() => {});
     }
+    await saveLiveSnapshot();
     res.json({
       success: true,
       closed: Boolean(parsed.closed),
@@ -898,6 +903,7 @@ app.post('/api/portfolio-5/run-now', async (req, res) => {
     if (req.body?.notify && data) {
       tradeAlerts = await dispatchIndividualTradeNotifications(data, userSettings);
     }
+    await saveLiveSnapshot();
     res.json({ success: Boolean(data), data, tradeAlerts });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -916,6 +922,28 @@ app.post('/api/portfolio-5/notify-monthly', async (req, res) => {
   }
 });
 
+app.get('/api/ledger/persistence-status', (req, res) => {
+  try {
+    res.json({ success: true, ...getPersistenceStatus() });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/ledger/sync', async (req, res) => {
+  try {
+    const syncRes = await saveLiveSnapshot(undefined, { force: true });
+    res.json({
+      success: !syncRes.error,
+      remoteSynced: syncRes.remoteSynced,
+      error: syncRes.error || null,
+      status: getPersistenceStatus(),
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/ledger/snapshot', (req, res) => {
   try {
     const snap = buildCurrentSnapshot();
@@ -928,9 +956,10 @@ app.get('/api/ledger/snapshot', (req, res) => {
   }
 });
 
-app.post('/api/ledger/restore', (req, res) => {
+app.post('/api/ledger/restore', async (req, res) => {
   try {
     const result = restoreFromPayload(req.body);
+    await saveLiveSnapshot(undefined, { force: true });
     res.json({ success: true, restoredCount: result.restoredFiles.length, restoredFiles: result.restoredFiles });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -1001,7 +1030,7 @@ app.post('/api/btst-buying/run-now', async (req, res) => {
     if (req.body?.notify && data) {
       alertResult = await sendNiftyBtstBuyingAlert(data, userSettings, { forceAsOfNow: false });
     }
-    saveLiveSnapshotToDisk();
+    await saveLiveSnapshot();
     res.json({ success: Boolean(data), data, alertResult });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -1045,9 +1074,11 @@ wss.on('connection', (ws) => {
 });
 
 async function runStartupAutoFetch() {
-  const boot = restoreSnapshotOnBoot();
+  const boot = await restoreSnapshotOnBootAsync();
   if (boot.restoredFiles.length > 0) {
-    console.log(`💾 [PERSISTENCE]: Restored locked trade rates from live_ledger_snapshot.json -> ${boot.restoredFiles.join(', ')}`);
+    console.log(`💾 [PERSISTENCE]: Restored trade rates from ${boot.source} -> ${boot.restoredFiles.join(', ')}`);
+  } else {
+    console.log(`💾 [PERSISTENCE]: Active store mode = ${getPersistenceStatus().mode} (no prior files to restore on boot)`);
   }
   await checkAndLogOutboundIp('startup');
   console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies (sequential to respect 512MB RAM)...');
@@ -1057,7 +1088,7 @@ async function runStartupAutoFetch() {
   await runPythonScript('propicks_india_scanner.py');
   await runPythonScript('fno_rsi15_scanner.py');
   await runPythonScript('nifty_btst_buying_runner.py');
-  saveLiveSnapshotToDisk();
+  await saveLiveSnapshot();
 }
 
 // 5-second fast live polling loop for Dual-Engine B (strictly during live NSE market hours, mutex-protected)
@@ -1078,6 +1109,7 @@ setInterval(async () => {
     const nextExitKey = (dualData?.exitEvents || []).map(e => `${e.symbol}:${e.reason}:${e.exitOrderId || ''}`).join('|');
     if (dualData && nextExitKey && nextExitKey !== prevExitKey) {
       await sendDualEngineTradeAlert(dualData, userSettings, { forceAsOfNow: false });
+      await saveLiveSnapshot();
     }
   } catch (err) {
     console.error('Engine B 5s poll error:', err.message);
@@ -1121,7 +1153,7 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     if (btstData) {
       await sendNiftyBtstBuyingAlert(btstData, userSettings, { forceAsOfNow: false });
     }
-    saveLiveSnapshotToDisk();
+    await saveLiveSnapshot();
   } catch (err) {
     console.error('Intraday 5m cron error:', err.message);
   }
@@ -1163,7 +1195,7 @@ cron.schedule('0 9-15 * * 1-5', async () => {
     if (fnoData) {
       await sendFnoRsi15Alert(fnoData, userSettings, { forceAsOfNow: false });
     }
-    saveLiveSnapshotToDisk();
+    await saveLiveSnapshot();
   } catch (err) {
     console.error('Cron alert error:', err.message);
   }
@@ -1190,3 +1222,13 @@ server.listen(PORT, () => {
   console.log(`🚀 FII/DII Automated Server running on port ${PORT}`);
   runStartupAutoFetch();
 });
+
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, async () => {
+    console.log(`🛑 [${sig}] Flushing persistent ledger snapshot before shutdown...`);
+    try {
+      await saveLiveSnapshot(undefined, { force: true });
+    } catch (e) {}
+    process.exit(0);
+  });
+}
