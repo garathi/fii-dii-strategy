@@ -19,13 +19,17 @@ function SignalCandidateCard({ side, contract, matched, blocked }) {
   const isCe = side === 'CE';
   const accent = matched ? '#34d399' : (isCe ? '#38bdf8' : '#f87171');
   const ltp = Number(contract?.ltp || 0);
-  const sl = (ltp * 0.75).toFixed(2);
-  const tp = (ltp * 1.45).toFixed(2);
+  const qty = 65;
+  const buyVal = Math.round(ltp * qty);
+  const sl = ltp * 0.75;
+  const tp = ltp * 1.45;
+  const maxSlLoss = Math.round((ltp - sl) * qty);
+  const targetGain = Math.round((tp - ltp) * qty);
   const badge = blocked
     ? { bg: 'rgba(248,113,113,0.16)', color: '#f87171', label: 'TUESDAY BLOCKED' }
     : matched
       ? { bg: 'rgba(16,185,129,0.22)', color: '#34d399', label: `ACTIVE BUY ${side} SIGNAL` }
-      : { bg: 'rgba(148,163,184,0.14)', color: '#cbd5e1', label: `STANDBY ${side} CONTRACT` };
+      : { bg: 'rgba(148,163,184,0.14)', color: '#cbd5e1', label: `STANDBY BUY ${side}` };
 
   return (
     <div
@@ -44,7 +48,7 @@ function SignalCandidateCard({ side, contract, matched, blocked }) {
           {badge.label}
         </span>
         <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-          1 Lot (65 Qty) • Margin ₹{Number(contract?.costPerLot || 0).toLocaleString('en-IN')}
+          {qty} Qty • Value ₹{buyVal.toLocaleString('en-IN')}
         </span>
       </div>
 
@@ -57,16 +61,18 @@ function SignalCandidateCard({ side, contract, matched, blocked }) {
         background: 'rgba(0,0,0,0.28)', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(90px, 1fr))', gap: '0.5rem', fontSize: '0.78rem',
       }}>
         <div>
-          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Entry LTP</div>
+          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Buy Price (LTP)</div>
           <strong style={{ color: '#38bdf8' }}>₹{ltp.toFixed(2)}</strong>
         </div>
         <div>
           <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Stop-Loss (-25%)</div>
-          <strong style={{ color: '#f87171' }}>₹{sl}</strong>
+          <strong style={{ color: '#f87171' }}>₹{sl.toFixed(2)}</strong>
+          <div style={{ fontSize: '0.68rem', color: '#fca5a5' }}>-₹{maxSlLoss.toLocaleString('en-IN')}</div>
         </div>
         <div>
           <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Target (+45%)</div>
-          <strong style={{ color: '#34d399' }}>₹{tp}</strong>
+          <strong style={{ color: '#34d399' }}>₹{tp.toFixed(2)}</strong>
+          <div style={{ fontSize: '0.68rem', color: '#6ee7b7' }}>+₹{targetGain.toLocaleString('en-IN')}</div>
         </div>
       </div>
     </div>
@@ -77,6 +83,10 @@ function TradeLedgerRow({ t }) {
   const isOpen = t.status === 'OPEN';
   const net = Number(t.netPnl || 0);
   const gross = Number(t.grossPnl || 0);
+  const buyPx = Number(t.buyPrice ?? t.entryPrice ?? 0);
+  const buyVal = Number(t.buyValue ?? t.capitalDeployed ?? (buyPx * Number(t.qty || 0)));
+  const curOrExitPx = isOpen ? Number(t.currentPrice ?? buyPx) : Number(t.exitPrice ?? t.currentPrice ?? buyPx);
+  const curOrExitVal = Math.round(curOrExitPx * Number(t.qty || 0));
   const badge = isOpen
     ? { bg: 'rgba(56,189,248,0.16)', color: '#7dd3fc', label: 'OPEN' }
     : t.status === 'TARGET_HIT'
@@ -88,6 +98,7 @@ function TradeLedgerRow({ t }) {
   return (
     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
       <td style={{ padding: '0.65rem 0.6rem', color: 'var(--text-secondary)', fontSize: '0.76rem' }}>
+        <div style={{ color: '#34d399', fontWeight: 800, fontSize: '0.72rem' }}>{t.side || 'BUY'} {t.optType || ''}</div>
         <div>{t.entryTime}</div>
         {t.exitTime && <div style={{ color: 'var(--text-muted)' }}>Exit: {t.exitTime}</div>}
       </td>
@@ -102,10 +113,18 @@ function TradeLedgerRow({ t }) {
       </td>
       <td className="mono" style={{ padding: '0.65rem 0.6rem' }}>{t.qty}</td>
       <td className="mono" style={{ padding: '0.65rem 0.6rem' }}>
-        <div>₹{t.entryPrice} → {isOpen ? `CMP ₹${t.currentPrice}` : `₹${t.exitPrice}`}</div>
+        <div style={{ color: '#fff', fontWeight: 700 }}>₹{buyPx.toFixed(2)}</div>
+        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Val ₹{Math.round(buyVal).toLocaleString('en-IN')}</div>
+      </td>
+      <td className="mono" style={{ padding: '0.65rem 0.6rem' }}>
+        <div style={{ color: '#38bdf8', fontWeight: 700 }}>₹{curOrExitPx.toFixed(2)}</div>
         <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-          SL ₹{t.stopLoss} / TP ₹{t.targetPrice}
+          {isOpen ? 'CMP' : 'Exit'} Val ₹{curOrExitVal.toLocaleString('en-IN')}
         </div>
+      </td>
+      <td className="mono" style={{ padding: '0.65rem 0.6rem', fontSize: '0.75rem' }}>
+        <div style={{ color: '#f87171' }}>SL ₹{t.stopLoss}</div>
+        <div style={{ color: '#34d399' }}>TP ₹{t.targetPrice}</div>
       </td>
       <td style={{ padding: '0.65rem 0.6rem', color: '#fbbf24', fontSize: '0.76rem' }}>
         {isOpen ? 'Overnight Hold' : (t.exitReason || t.status)}
@@ -410,33 +429,39 @@ export default function BtstBuyingCompareTab() {
           </span>
         </div>
 
-        {trades.length === 0 ? (
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <ShieldCheck size={16} style={{ color: '#34d399' }} />
-            <span>No BTST calls triggered yet — active positions, exits, charges, and P&amp;L will automatically log here whenever a Mon/Wed/Thu/Fri 14:30–15:25 calm breakout triggers.</span>
-          </div>
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', color: 'var(--text-muted)', fontSize: '0.72rem' }}>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Entry / Exit Time</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Contract</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Status</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Qty</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Entry → Exit / CMP</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Exit Reason</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Gross</th>
-                  <th style={{ padding: '0.5rem 0.6rem' }}>Charges</th>
-                  <th style={{ padding: '0.5rem 0.6rem', textAlign: 'right' }}>Net P&amp;L</th>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8rem', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', color: 'var(--text-muted)', fontSize: '0.72rem' }}>
+                <th style={{ padding: '0.5rem 0.6rem' }}>Side &amp; Time</th>
+                <th style={{ padding: '0.5rem 0.6rem' }}>Contract</th>
+                <th style={{ padding: '0.5rem 0.6rem' }}>Status</th>
+                <th style={{ padding: '0.5rem 0.6rem' }}>Qty</th>
+                <th style={{ padding: '0.5rem 0.6rem' }}>Buy Price</th>
+                <th style={{ padding: '0.5rem 0.6rem' }}>Current / Exit Price</th>
+                <th style={{ padding: '0.5rem 0.6rem' }}>SL / Target</th>
+                <th style={{ padding: '0.5rem 0.6rem' }}>Exit Reason</th>
+                <th style={{ padding: '0.5rem 0.6rem' }}>Gross P&amp;L</th>
+                <th style={{ padding: '0.5rem 0.6rem' }}>Charges</th>
+                <th style={{ padding: '0.5rem 0.6rem', textAlign: 'right' }}>Net Profit / Loss</th>
+              </tr>
+            </thead>
+            <tbody>
+              {trades.length === 0 ? (
+                <tr>
+                  <td colSpan={11} style={{ padding: '0.9rem 0.6rem', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                      <ShieldCheck size={16} style={{ color: '#34d399', flexShrink: 0 }} />
+                      <span>No BTST trades triggered yet — every entry automatically locks Buy Price, updates Current Price &amp; Gross/Net P&amp;L on each tick, and records Exit Price &amp; Final Profit/Loss on SL/Target/10:00 AM exit.</span>
+                    </div>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {trades.map(t => <TradeLedgerRow key={t.tradeId} t={t} />)}
-              </tbody>
-            </table>
-          </div>
-        )}
+              ) : (
+                trades.map(t => <TradeLedgerRow key={t.tradeId} t={t} />)
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

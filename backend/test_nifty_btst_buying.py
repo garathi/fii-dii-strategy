@@ -92,14 +92,37 @@ class TestNiftyBtstBuying(unittest.TestCase):
                 return ltp_holder["px"], "MOCK"
 
             sig = {"signal": "CE", "spot": 25090.0, "moveFromOpenPct": 0.36, "rsi14": 60.0}
-            _, sum_open = update_btst_positions_lifecycle(sig, mon, fake_quote, positions_path=pos_file)
+            led_open, sum_open = update_btst_positions_lifecycle(sig, mon, fake_quote, positions_path=pos_file)
             self.assertEqual(sum_open["totalTrades"], 1)
             self.assertEqual(sum_open["openTrades"], 1)
+            t0 = led_open["trades"][0]
+            self.assertEqual(t0["buyPrice"], 150.0)
+            self.assertEqual(t0["buyValue"], 150.0 * 65)
+            self.assertEqual(t0["currentPrice"], 150.0)
+
+            # Transient zero quote should NOT falsely trigger SL
+            ltp_holder["px"] = 0.0
+            led_bad, sum_bad = update_btst_positions_lifecycle({"signal": None}, datetime(2026, 12, 21, 15, 0), fake_quote, positions_path=pos_file)
+            self.assertEqual(sum_bad["openTrades"], 1)
+            self.assertEqual(led_bad["trades"][0]["buyPrice"], 150.0)
+
+            # Mark-to-market price gain while still OPEN maintains buyPrice + updates currentPrice & unrealizedPnl
+            ltp_holder["px"] = 175.0
+            led_mtm, sum_mtm = update_btst_positions_lifecycle({"signal": None}, datetime(2026, 12, 21, 15, 10), fake_quote, positions_path=pos_file)
+            t_mtm = led_mtm["trades"][0]
+            self.assertEqual(t_mtm["buyPrice"], 150.0)
+            self.assertEqual(t_mtm["currentPrice"], 175.0)
+            self.assertGreater(t_mtm["unrealizedPnl"], 1400.0)
+            self.assertGreater(sum_mtm["unrealizedNetPnl"], 1400.0)
 
             # Target hit (+45% above 150 = 217.5 -> test 222.0) on next morning 09:30
             tue_0930 = datetime(2026, 12, 22, 9, 30)
             ltp_holder["px"] = 222.0
-            _, sum_closed = update_btst_positions_lifecycle({"signal": None}, tue_0930, fake_quote, positions_path=pos_file)
+            led_closed, sum_closed = update_btst_positions_lifecycle({"signal": None}, tue_0930, fake_quote, positions_path=pos_file)
+            t_cl = led_closed["trades"][0]
+            self.assertEqual(t_cl["buyPrice"], 150.0)
+            self.assertEqual(t_cl["exitPrice"], 222.0)
+            self.assertGreater(t_cl["realizedPnl"], 3500.0)
             self.assertEqual(sum_closed["openTrades"], 0)
             self.assertEqual(sum_closed["closedTrades"], 1)
             self.assertEqual(sum_closed["wins"], 1)

@@ -205,8 +205,16 @@ def update_btst_positions_lifecycle(
 
     for t in trades:
         if t.get("status") != "OPEN":
+            t.setdefault("buyPrice", round(float(t.get("entryPrice") or 0.0), 2))
+            t.setdefault("buyValue", round(float(t.get("capitalDeployed") or (float(t["buyPrice"]) * int(t.get("qty") or 0))), 2))
+            t.setdefault("currentValue", round(float(t.get("exitPrice") or t.get("currentPrice") or 0.0) * int(t.get("qty") or 0), 2))
+            t["unrealizedPnl"] = 0.0
+            t["realizedPnl"] = round(float(t.get("netPnl") or 0.0), 2)
             continue
         cur_ltp, _ = quote_fn(t["expiryDate"], int(t["strike"]), t["optType"])
+        if cur_ltp is None or float(cur_ltp) <= 0:
+            continue
+        cur_ltp = float(cur_ltp)
         qty = int(t["qty"])
         entry_px = float(t["entryPrice"])
         sl_px = float(t["stopLoss"])
@@ -230,7 +238,11 @@ def update_btst_positions_lifecycle(
         net = round(gross - chg, 2)
         ret_pct = round((net / max(entry_px * qty, 1.0)) * 100.0, 2)
 
+        t["side"] = t.get("side") or "BUY"
+        t["buyPrice"] = round(entry_px, 2)
+        t["buyValue"] = round(entry_px * qty, 2)
         t["currentPrice"] = round(cur_ltp, 2)
+        t["currentValue"] = round(cur_ltp * qty, 2)
         t["grossPnl"] = gross
         t["charges"] = chg
         t["netPnl"] = net
@@ -241,6 +253,11 @@ def update_btst_positions_lifecycle(
             t["exitPrice"] = round(exit_px, 2)
             t["exitTime"] = now_str
             t["exitReason"] = exit_reason
+            t["unrealizedPnl"] = 0.0
+            t["realizedPnl"] = net
+        else:
+            t["unrealizedPnl"] = net
+            t["realizedPnl"] = 0.0
 
     has_open = any(t.get("status") == "OPEN" for t in trades)
     has_today = any(str(t.get("entryTime") or "").startswith(td_str) for t in trades)
@@ -254,6 +271,7 @@ def update_btst_positions_lifecycle(
         c_est_ex = estimate_2026_order_charges(entry_px, qty, "SELL")
         new_t: dict[str, Any] = {
             "tradeId": f"BTST-{now_ist.strftime('%Y%m%d-%H%M')}-{opt_t}",
+            "side": "BUY",
             "symbol": _angel_option_symbol(expiry, strike, opt_t),
             "optType": opt_t,
             "expiryDate": expiry.isoformat(),
@@ -264,7 +282,10 @@ def update_btst_positions_lifecycle(
             "entryTime": now_str,
             "entrySpot": sig["spot"],
             "entryPrice": round(entry_px, 2),
+            "buyPrice": round(entry_px, 2),
+            "buyValue": round(entry_px * qty, 2),
             "currentPrice": round(entry_px, 2),
+            "currentValue": round(entry_px * qty, 2),
             "stopLoss": round(entry_px * (1.0 - SL_PCT), 2),
             "targetPrice": round(entry_px * (1.0 + TP_PCT), 2),
             "capitalDeployed": round(entry_px * qty, 2),
@@ -272,7 +293,9 @@ def update_btst_positions_lifecycle(
             "charges": round(c_ent + c_est_ex, 2),
             "grossPnl": 0.0,
             "netPnl": round(-(c_ent + c_est_ex), 2),
-            "returnPct": 0.0,
+            "unrealizedPnl": round(-(c_ent + c_est_ex), 2),
+            "realizedPnl": 0.0,
+            "returnPct": round((-(c_ent + c_est_ex) / max(entry_px * qty, 1.0)) * 100.0, 2),
             "exitPrice": None,
             "exitTime": None,
             "exitReason": None,
