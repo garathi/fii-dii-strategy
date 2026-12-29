@@ -15,70 +15,6 @@ import {
 import Loader from './Loader';
 import OptionLegCard, { formatInr, formatSpacedContract } from './OptionLegCard';
 
-function SignalCandidateCard({ side, contract, matched, blocked }) {
-  const isCe = side === 'CE';
-  const accent = matched ? '#34d399' : (isCe ? '#38bdf8' : '#f87171');
-  const ltp = Number(contract?.ltp || 0);
-  const qty = 65;
-  const buyVal = Math.round(ltp * qty);
-  const sl = ltp * 0.75;
-  const tp = ltp * 1.45;
-  const maxSlLoss = Math.round((ltp - sl) * qty);
-  const targetGain = Math.round((tp - ltp) * qty);
-  const badge = blocked
-    ? { bg: 'rgba(248,113,113,0.16)', color: '#f87171', label: 'TUESDAY BLOCKED' }
-    : matched
-      ? { bg: 'rgba(16,185,129,0.22)', color: '#34d399', label: `ACTIVE BUY ${side} SIGNAL` }
-      : { bg: 'rgba(148,163,184,0.14)', color: '#cbd5e1', label: `STANDBY BUY ${side}` };
-
-  return (
-    <div
-      className="glass-panel"
-      style={{
-        padding: '1.15rem 1.25rem',
-        border: `1px solid ${matched ? 'rgba(52,211,153,0.55)' : 'var(--border-color)'}`,
-        background: matched ? 'linear-gradient(135deg, rgba(16,185,129,0.1), rgba(14,116,144,0.08))' : undefined,
-      }}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <span style={{
-          padding: '0.18rem 0.58rem', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 800,
-          background: badge.bg, color: badge.color, border: `1px solid ${accent}44`,
-        }}>
-          {badge.label}
-        </span>
-        <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-          {qty} Qty • Value ₹{buyVal.toLocaleString('en-IN')}
-        </span>
-      </div>
-
-      <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#fff', marginTop: '0.55rem' }}>
-        {formatSpacedContract(contract?.symbol)}
-      </div>
-
-      <div className="mono" style={{
-        marginTop: '0.7rem', padding: '0.65rem 0.8rem', borderRadius: '8px',
-        background: 'rgba(0,0,0,0.28)', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(90px, 1fr))', gap: '0.5rem', fontSize: '0.78rem',
-      }}>
-        <div>
-          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Buy Price (LTP)</div>
-          <strong style={{ color: '#38bdf8' }}>₹{ltp.toFixed(2)}</strong>
-        </div>
-        <div>
-          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Stop-Loss (-25%)</div>
-          <strong style={{ color: '#f87171' }}>₹{sl.toFixed(2)}</strong>
-          <div style={{ fontSize: '0.68rem', color: '#fca5a5' }}>-₹{maxSlLoss.toLocaleString('en-IN')}</div>
-        </div>
-        <div>
-          <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>Target (+45%)</div>
-          <strong style={{ color: '#34d399' }}>₹{tp.toFixed(2)}</strong>
-          <div style={{ fontSize: '0.68rem', color: '#6ee7b7' }}>+₹{targetGain.toLocaleString('en-IN')}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function TradeLedgerRow({ t }) {
   const isOpen = t.status === 'OPEN';
   const net = Number(t.netPnl || 0);
@@ -221,7 +157,6 @@ export default function BtstBuyingCompareTab() {
   const trades = data.trades || [];
   const openTrades = trades.filter(t => t.status === 'OPEN');
   const closedTrades = trades.filter(t => t.status !== 'OPEN');
-  const prev = data.previewContracts || {};
   const movePct = Number(sig.moveFromOpenPct || 0);
   const emaBull = Number(sig.ema9 || 0) > Number(sig.ema21 || 0);
 
@@ -260,7 +195,6 @@ export default function BtstBuyingCompareTab() {
           </div>
         </div>
 
-        {/* Exit & Entry Rule Summary Bar */}
         <div style={{
           marginTop: '0.9rem', padding: '0.75rem 0.95rem', borderRadius: '8px',
           background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(148,163,184,0.2)',
@@ -331,23 +265,22 @@ export default function BtstBuyingCompareTab() {
         </div>
       </div>
 
-      {/* Live Signal Evaluation & Ready Option Contracts */}
-      <div className="glass-panel" style={{ padding: '1.25rem', border: '1px solid rgba(52,211,153,0.28)' }}>
+      {/* Live Signal Evaluation (NO fake standby Buy tickets when No Trade!) */}
+      <div className="glass-panel" style={{ padding: '1.25rem', border: `1px solid ${sig.signal ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.28)'}` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.9rem' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.45rem', margin: 0 }}>
-            <Activity size={17} style={{ color: '#34d399' }} /> Live Signal Scanner &amp; Next {prev.dteDays ?? 12}+ DTE Option Setups
+            <Activity size={17} style={{ color: '#34d399' }} /> Live Market Condition Check
           </h3>
           <span style={{
             padding: '0.24rem 0.7rem', borderRadius: '999px', fontSize: '0.76rem', fontWeight: 800,
             background: sig.signal ? 'rgba(16,185,129,0.22)' : (sig.isTuesdayBlocked ? 'rgba(248,113,113,0.18)' : 'rgba(251,191,36,0.16)'),
             color: sig.signal ? '#34d399' : (sig.isTuesdayBlocked ? '#f87171' : '#fbbf24'),
           }}>
-            {sig.status || 'MONITORING'}
+            {sig.signal ? `ACTIVE TRADE: BUY ${sig.signal}` : (sig.status || 'NO ACTIVE TRADE')}
           </span>
         </div>
 
-        {/* Live Technical Filter Readings */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '0.9rem' }}>
           <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(255,255,255,0.03)' }}>
             <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Move From Open (Calm: 0.15%–0.60%)</div>
             <div className="mono" style={{ fontSize: '1rem', fontWeight: 800, color: movePct >= 0 ? '#34d399' : '#f87171', marginTop: '0.15rem' }}>
@@ -374,28 +307,26 @@ export default function BtstBuyingCompareTab() {
           </div>
         </div>
 
-        {/* Ready Signal Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
-          <SignalCandidateCard
-            side="CE"
-            contract={prev.ce}
-            matched={sig.technicalMatch === 'CE'}
-            blocked={sig.isTuesdayBlocked}
-          />
-          <SignalCandidateCard
-            side="PE"
-            contract={prev.pe}
-            matched={sig.technicalMatch === 'PE'}
-            blocked={sig.isTuesdayBlocked}
-          />
-        </div>
+        {!sig.signal && openTrades.length === 0 && (
+          <div style={{
+            padding: '0.75rem 0.95rem', borderRadius: '8px', fontSize: '0.82rem',
+            background: sig.isTuesdayBlocked ? 'rgba(248,113,113,0.1)' : 'rgba(251,191,36,0.08)',
+            border: `1px solid ${sig.isTuesdayBlocked ? 'rgba(248,113,113,0.35)' : 'rgba(251,191,36,0.28)'}`,
+            color: sig.isTuesdayBlocked ? '#fca5a5' : '#fde68a',
+          }}>
+            <strong>No Active Trade Right Now:</strong>{' '}
+            {sig.isTuesdayBlocked
+              ? 'Today is Tuesday expiry day — fresh BTST entries are blocked to avoid expiry whipsaws (next eligible entry: tomorrow 14:30–15:25 IST).'
+              : 'Waiting for a calm 14:30–15:25 IST breakout (+0.15% to +0.60% from Open). A Telegram alert & live trade ticket will appear immediately when triggered.'}
+          </div>
+        )}
       </div>
 
       {/* Active Open Overnight Positions */}
       {openTrades.length > 0 && (
         <div className="glass-panel" style={{ padding: '1.25rem', border: '1px solid rgba(56,189,248,0.4)' }}>
           <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.45rem', margin: '0 0 0.85rem' }}>
-            <Clock size={17} style={{ color: '#38bdf8' }} /> Active Open Overnight BTST Position ({openTrades.length})
+            <Clock size={17} style={{ color: '#38bdf8' }} /> Active Open Overnight BTST Trade ({openTrades.length})
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '0.85rem' }}>
             {openTrades.map(t => (
@@ -404,7 +335,7 @@ export default function BtstBuyingCompareTab() {
                   action="BUY"
                   instrument={t.symbol}
                   qty={t.qty}
-                  entryRate={t.entryPrice}
+                  entryRate={t.buyPrice ?? t.entryPrice}
                   currentRate={t.currentPrice}
                   explicitPnl={t.netPnl}
                 />

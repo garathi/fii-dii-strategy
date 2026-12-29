@@ -249,7 +249,15 @@ app.post('/api/refresh-all-rates', async (req, res) => {
     await runPythonScript('five_strategy_portfolio.py');
     await runPythonScript('propicks_india_scanner.py');
     await runPythonScript('fno_rsi15_scanner.py');
+    const fnoRefresh = readFnoRsi15State();
+    if (fnoRefresh && ((fnoRefresh.callLedger?.allCalls || []).length > 0)) {
+      await sendFnoRsi15Alert(fnoRefresh, userSettings, { forceAsOfNow: false });
+    }
     await runPythonScript('nifty_btst_buying_runner.py');
+    const btstRefresh = readNiftyBtstState();
+    if (btstRefresh) {
+      await sendNiftyBtstBuyingAlert(btstRefresh, userSettings, { forceAsOfNow: false });
+    }
     await runPythonScript('sahi_vwap_ema_runner.py');
     const sahiData = readSahiVwapEmaState();
     if (sahiData) {
@@ -1039,6 +1047,9 @@ app.get('/api/btst-buying/status', async (req, res) => {
     if (isStale) {
       await runPythonScript('nifty_btst_buying_runner.py');
       data = readNiftyBtstState();
+      if (data) {
+        await sendNiftyBtstBuyingAlert(data, userSettings, { forceAsOfNow: false });
+      }
     }
     res.json({ success: Boolean(data), data });
   } catch (err) {
@@ -1161,6 +1172,10 @@ async function runStartupAutoFetch() {
   await runPythonScript('propicks_india_scanner.py');
   await runPythonScript('fno_rsi15_scanner.py');
   await runPythonScript('nifty_btst_buying_runner.py');
+  const btstStartup = readNiftyBtstState();
+  if (btstStartup) {
+    await sendNiftyBtstBuyingAlert(btstStartup, userSettings, { forceAsOfNow: false });
+  }
   await runPythonScript('sahi_vwap_ema_runner.py');
   const sahiStartup = readSahiVwapEmaState();
   if (sahiStartup) {

@@ -14,16 +14,16 @@ import {
 import Loader from './Loader';
 import OptionLegCard, { formatInr, formatSpacedContract } from './OptionLegCard';
 
-function VariantSignalCard({ title, subtitle, modData, contractCe, contractPe, isOverlap }) {
-  const sig = modData?.signal || modData?.technicalMatch;
-  const activeContract = sig === 'CE' ? contractCe : (sig === 'PE' ? contractPe : null);
-  const triggered = Boolean(modData?.signal);
+function VariantSignalCard({ title, subtitle, modData, openTrade, isOverlap }) {
+  const sig = modData?.signal;
+  const isOpen = Boolean(openTrade);
+  const triggered = Boolean(sig || isOpen);
   const skippedExp = String(modData?.status || '').includes('SKIPPED_EXPIRY');
   const badge = triggered
-    ? { bg: 'rgba(16,185,129,0.22)', color: '#34d399', label: `SIGNAL: BUY ${sig}${isOverlap ? ' (A+ OVERLAP)' : ''}` }
+    ? { bg: 'rgba(16,185,129,0.22)', color: '#34d399', label: `LIVE TRADE: BUY ${openTrade?.optType || sig}${isOverlap ? ' (A+ OVERLAP)' : ''}` }
     : skippedExp
-      ? { bg: 'rgba(248,113,113,0.16)', color: '#f87171', label: 'EXPIRY DAY SKIPPED' }
-      : { bg: 'rgba(251,191,36,0.16)', color: '#fbbf24', label: 'WATCHING 5m CROSS' };
+      ? { bg: 'rgba(248,113,113,0.16)', color: '#f87171', label: 'NO TRADE (EXPIRY DAY SKIPPED)' }
+      : { bg: 'rgba(251,191,36,0.16)', color: '#fbbf24', label: 'NO ACTIVE TRADE (WATCHING 5m CROSS)' };
 
   return (
     <div
@@ -38,9 +38,9 @@ function VariantSignalCard({ title, subtitle, modData, contractCe, contractPe, i
         <span style={{ padding: '0.18rem 0.58rem', borderRadius: '999px', fontSize: '0.7rem', fontWeight: 800, background: badge.bg, color: badge.color }}>
           {badge.label}
         </span>
-        {activeContract && (
+        {openTrade && (
           <span className="mono" style={{ fontSize: '0.76rem', color: '#7dd3fc' }}>
-            {formatSpacedContract(activeContract.symbol)} @ ₹{activeContract.ltp}
+            Buy ₹{openTrade.buyPrice ?? openTrade.entryPrice} → CMP ₹{openTrade.currentPrice} ({formatInr(openTrade.netPnl)})
           </span>
         )}
       </div>
@@ -312,40 +312,29 @@ export default function SahiVwapEmaTab() {
         </div>
       </div>
 
-      {/* Live Dual Signals Side-by-Side + Candidate Contracts */}
+      {/* Live Dual Signals Side-by-Side (Shows contract ONLY when actually traded!) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))', gap: '1rem' }}>
         <VariantSignalCard
           title="Strategy D: Daily 20 EMA + Skip Expiry"
           subtitle="High-conviction trend filter (53.2% 2Y WR, PF 2.89, -₹4,966 1Y DD). Overlap with E marks A+ setups."
           modData={sig.modD}
-          contractCe={prev.ce}
-          contractPe={prev.pe}
+          openTrade={openTrades.find(t => t.strategyCode === 'MOD_D')}
           isOverlap={sig.overlapConsensus}
         />
         <VariantSignalCard
           title="Strategy E: Tight-VWAP (<= 0.35%) All-Days"
           subtitle="Active all trading days when 9/21 cross occurs near Session VWAP (no extended breakout chasing)."
           modData={sig.modE}
-          contractCe={prev.ce}
-          contractPe={prev.pe}
+          openTrade={openTrades.find(t => t.strategyCode === 'MOD_E')}
           isOverlap={sig.overlapConsensus}
         />
       </div>
 
-      {/* Standby 2+ DTE Candidate Contracts */}
-      <div className="glass-panel" style={{ padding: '1rem 1.25rem' }}>
-        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.55rem' }}>
-          Next {prev.dteDays ?? 2}+ DTE Target (~₹150) Option Strikes ({prev.expiry} • 65 Qty/Lot • {prev.source})
+      {openTrades.length === 0 && !sig.modD?.signal && !sig.modE?.signal && (
+        <div className="glass-panel" style={{ padding: '0.9rem 1.15rem', fontSize: '0.82rem', color: '#fde68a', border: '1px solid rgba(251,191,36,0.3)', background: 'rgba(251,191,36,0.07)' }}>
+          <strong>No Active Trade Right Now:</strong> Neither Mod D nor Mod E has triggered yet (both require a fresh 5m 9 EMA × 21 EMA crossover confirmed by Session VWAP). When triggered, a live BUY ticket with Recommended Buy Price, Current Price, and Net Profit/Loss will appear here and fire on Telegram immediately.
         </div>
-        <div className="mono" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.75rem', fontSize: '0.82rem' }}>
-          <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(52,211,153,0.25)' }}>
-            <strong style={{ color: '#34d399' }}>CALL:</strong> {formatSpacedContract(prev.ce?.symbol)} @ <strong>₹{prev.ce?.ltp}</strong> (Val ₹{Number(prev.ce?.costPerLot || 0).toLocaleString('en-IN')})
-          </div>
-          <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.25)' }}>
-            <strong style={{ color: '#f87171' }}>PUT:</strong> {formatSpacedContract(prev.pe?.symbol)} @ <strong>₹{prev.pe?.ltp}</strong> (Val ₹{Number(prev.pe?.costPerLot || 0).toLocaleString('en-IN')})
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Active Open Positions */}
       {openTrades.length > 0 && (
