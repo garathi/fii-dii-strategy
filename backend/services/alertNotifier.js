@@ -365,14 +365,74 @@ const PROPICKS_STATE_FILE = path.join(__dirname, '..', 'propicks_alert_state.jso
 function getProPicksAlertState() {
   if (fs.existsSync(PROPICKS_STATE_FILE)) {
     try {
-      return JSON.parse(fs.readFileSync(PROPICKS_STATE_FILE, 'utf-8'));
+      const parsed = JSON.parse(fs.readFileSync(PROPICKS_STATE_FILE, 'utf-8'));
+      return { below15Keys: [], lastDiffStamp: null, swingOpenKeys: [], ...parsed };
     } catch (e) {}
   }
-  return { below15Keys: [], lastDiffStamp: null };
+  return { below15Keys: [], lastDiffStamp: null, swingOpenKeys: [] };
+}
+
+function _formatSignedRupees(val) {
+  const num = Number(val || 0);
+  const rounded = Math.round(num);
+  return `${rounded >= 0 ? '+' : '-'}₹${Math.abs(rounded).toLocaleString('en-IN')}`;
 }
 
 function saveProPicksAlertState(st) {
   fs.writeFileSync(PROPICKS_STATE_FILE, JSON.stringify(st, null, 2));
+}
+
+function buildProPicksSwingOpenHtml(newSwingOpens, swingPnl = {}, updatedAt = '') {
+  const newLines = newSwingOpens.map(o =>
+    `  • <b>${escapeHtml(o.symbol)}</b> (${o.qty} qty)\n` +
+    `    Rec. Buy: <b>₹${o.entryPrice}</b> | Current: <b>₹${o.currentPrice}</b> | Net P&amp;L: <b>${_formatSignedRupees(o.unrealizedNetPnl ?? 0)}</b>\n` +
+    `    SL: ₹${o.stopLoss} → Target: ₹${o.target}`
+  ).join('\n');
+  return (
+    `🟢 <b>[SWING ENTRY] NEW STRONG SWING PICK OPENED</b>\n\n` +
+    `${newLines}\n\n` +
+    `💰 <b>Swing Ledger:</b> Realized Net <b>₹${swingPnl.realizedNetPnl ?? 0}</b> | Open MTM <b>₹${swingPnl.openMtmNetPnl ?? 0}</b> | Total Net <b>₹${swingPnl.totalNetPnl ?? 0}</b>\n` +
+    `<i>Updated: ${escapeHtml(updatedAt)}</i>`
+  );
+}
+
+function buildFnoRsi15OpenHtml(c) {
+  const curPx = c.currentPrice ?? c.entryPrice;
+  const openNet = c.netPnl ?? 0;
+  return (
+    `🟢 <b>NEW F&amp;O RSI&lt;15 CALL OPENED: ${escapeHtml(c.symbol)}</b>\n\n` +
+    `• <b>Rec. Buy:</b> ₹${c.entryPrice} | <b>Current:</b> ₹${curPx} | <b>Net P&amp;L:</b> <b>${_formatSignedRupees(openNet)}</b>\n` +
+    `• <b>Qty:</b> ${c.qty} (₹1L Paper) | <b>SL:</b> ₹${c.stopLoss} (-${c.slPct ?? 1.72}%) | <b>Target:</b> ₹${c.targetPrice} (+${c.targetPct ?? 3.5}%)\n` +
+    `• <b>Risk:Reward:</b> ${escapeHtml(c.riskReward || '1 : 2.0')} | 1H RSI: ${c.hourlyRsiAtEntry}\n` +
+    `• <b>News:</b> <i>${escapeHtml(String(c.latestHeadline || 'Clean').slice(0, 85))}</i>`
+  );
+}
+
+function buildNiftyBtstOpenHtml(t) {
+  const curPx = t.currentPrice ?? t.entryPrice;
+  const openNet = t.netPnl ?? 0;
+  return (
+    `🟢 <b>NEW NIFTY QUIET BTST CALL OPENED</b>\n\n` +
+    `• <b>Buy Contract:</b> ${formatContractHtml(t.symbol)}\n` +
+    `• <b>Rec. Buy:</b> <b>₹${t.entryPrice}</b> | <b>Current:</b> <b>₹${curPx}</b> | <b>Net P&amp;L:</b> <b>${_formatSignedRupees(openNet)}</b>\n` +
+    `• <b>Qty:</b> ${t.qty} | <b>Capital:</b> ₹${t.capitalDeployed} | <b>SL (-25%):</b> ₹${t.stopLoss} | <b>Target (+45%):</b> ₹${t.targetPrice}\n` +
+    `• <b>Setup:</b> ${escapeHtml(t.reason || 'Calm breakout')}`
+  );
+}
+
+function buildSahiVwapOpenHtml(t, tag = '', overlapTag = '') {
+  const buyPx = t.buyPrice ?? t.entryPrice;
+  const curPx = t.currentPrice ?? buyPx;
+  const openNet = t.netPnl ?? 0;
+  const resolvedTag = tag || (t.strategyCode === 'MOD_D' ? 'Mod D (Daily 20EMA)' : 'Mod E (VWAP<=0.35%)');
+  return (
+    `🚀 <b>SAHI VWAP+EMA — NEW ${escapeHtml(t.optType)} SIGNAL (${escapeHtml(resolvedTag)})${overlapTag}</b>\n\n` +
+    `• <b>Buy Contract:</b> ${formatContractHtml(t.symbol)}\n` +
+    `• <b>Rec. Buy:</b> <b>₹${buyPx}</b> | <b>Current:</b> <b>₹${curPx}</b> | <b>Net P&amp;L:</b> <b>${_formatSignedRupees(openNet)}</b>\n` +
+    `• <b>Qty:</b> ${t.qty} | <b>Value:</b> ₹${t.buyValue ?? t.capitalDeployed}\n` +
+    `• <b>SL (-20%):</b> ₹${t.stopLoss} | <b>BE Lock (+30%):</b> Cost+2% | <b>Target (+60%):</b> ₹${t.targetPrice}\n` +
+    `• <b>Setup:</b> ${escapeHtml(t.reason || '')}`
+  );
 }
 
 async function _dispatchNotification(settings, title, msgHtml, color = 3447003) {
@@ -424,9 +484,11 @@ async function sendProPicksIndiaAlert(proData, settings = {}, options = {}) {
   const diffStamp = diff?.timestamp || null;
   const hasNewDiff = Boolean(diffStamp && diffStamp !== prev.lastDiffStamp);
   const hasSwingExits = swingExits.length > 0;
+  const currentSwingOpenKeys = swingOpen.map(o => `${o.symbol}:${o.entryDate || o.entryPrice}`);
+  const newSwingOpens = swingOpen.filter(o => !prev.swingOpenKeys.includes(`${o.symbol}:${o.entryDate || o.entryPrice}`));
 
-  if (!forceAsOfNow && newBelow15.length === 0 && !hasNewDiff && !hasSwingExits) {
-    return { sent: false, skipped: true, reason: 'No new <= -15% drop, rebalance change, or swing exit' };
+  if (!forceAsOfNow && newBelow15.length === 0 && !hasNewDiff && !hasSwingExits && newSwingOpens.length === 0) {
+    return { sent: false, skipped: true, reason: 'No new <= -15% drop, rebalance change, swing entry, or swing exit' };
   }
 
   const messagesSent = [];
@@ -504,16 +566,26 @@ async function sendProPicksIndiaAlert(proData, settings = {}, options = {}) {
     anyDc = anyDc || rC.discordSent;
   }
 
-  // 4) Purpose-built Message D: Stock-Only Short-Term Swing Picks & Exact Profit/Loss
+  // 4) Purpose-built Message E: New Swing Buy Position(s) Opened
+  if (newSwingOpens.length > 0) {
+    const msgE = buildProPicksSwingOpenHtml(newSwingOpens, swingPnl, proData.updatedAt);
+    const rE = await _dispatchNotification(settings, 'New Strong Swing Pick Opened', msgE, 3066993);
+    messagesSent.push({ type: 'SWING_ENTRY_ALERT', ...rE });
+    anySent = anySent || rE.telegramSent || rE.discordSent;
+    anyTg = anyTg || rE.telegramSent;
+    anyDc = anyDc || rE.discordSent;
+  }
+
+  // 5) Purpose-built Message D: Stock-Only Short-Term Swing Picks & Exact Profit/Loss
   if (forceAsOfNow) {
     const topLines = topPicks.map(p =>
       `  • <b>${escapeHtml(p.symbol)}</b> (${escapeHtml(p.name)}) — <b>${escapeHtml(p.signal)}</b> [${p.shortTermScore}/100]\n` +
-      `    Live ₹${p.currentPrice} | 20DMA ₹${p.dma20} | RSI ${p.rsi14} | SL ₹${p.stopLoss} → Target ₹${p.target}`
+      `    Current ₹${p.currentPrice} | 20DMA ₹${p.dma20} | RSI ${p.rsi14} | SL ₹${p.stopLoss} → Target ₹${p.target}`
     ).join('\n');
 
     const openLines = swingOpen.length
       ? swingOpen.map(o =>
-        `  • <b>${escapeHtml(o.symbol)}</b> (${o.qty} qty): Entry ₹${o.entryPrice} → Live ₹${o.currentPrice} (${o.returnPct >= 0 ? '+' : ''}${o.returnPct}%) | Net MTM: <b>₹${o.unrealizedNetPnl}</b>`
+        `  • <b>${escapeHtml(o.symbol)}</b> (${o.qty} qty): Rec. Buy ₹${o.entryPrice} → Current ₹${o.currentPrice} (${o.returnPct >= 0 ? '+' : ''}${o.returnPct}%) | Net P&amp;L: <b>${_formatSignedRupees(o.unrealizedNetPnl ?? 0)}</b>`
       ).join('\n')
       : '  • No open swing positions';
 
@@ -534,7 +606,11 @@ async function sendProPicksIndiaAlert(proData, settings = {}, options = {}) {
   }
 
   if (anySent) {
-    saveProPicksAlertState({ below15Keys: currentKeys, lastDiffStamp: diffStamp || prev.lastDiffStamp });
+    saveProPicksAlertState({
+      below15Keys: currentKeys,
+      lastDiffStamp: diffStamp || prev.lastDiffStamp,
+      swingOpenKeys: currentSwingOpenKeys,
+    });
   }
   return { sent: anySent, telegramSent: anyTg, discordSent: anyDc, messagesSent };
 }
@@ -837,12 +913,7 @@ async function sendFnoRsi15Alert(fnoData, settings = {}, options = {}) {
         dispatchedDetails.push({ callId: c.callId, status: c.status });
       }
     } else if (c.status === 'OPEN' && !sentSet.has(entryKey) && (forceAsOfNow || entryDay === todayIso)) {
-      const html =
-        `🟢 <b>NEW F&amp;O RSI&lt;15 CALL OPENED: ${escapeHtml(c.symbol)}</b>\n\n` +
-        `• <b>Buy Entry:</b> ₹${c.entryPrice} | <b>Qty:</b> ${c.qty} (₹1L Paper)\n` +
-        `• <b>Stop-Loss:</b> ₹${c.stopLoss} (-${c.slPct ?? 1.72}%) | <b>Target:</b> ₹${c.targetPrice} (+${c.targetPct ?? 3.5}%)\n` +
-        `• <b>Risk:Reward:</b> ${escapeHtml(c.riskReward || '1 : 2.0')} | 1H RSI: ${c.hourlyRsiAtEntry}\n` +
-        `• <b>News:</b> <i>${escapeHtml(String(c.latestHeadline || 'Clean').slice(0, 85))}</i>`;
+      const html = buildFnoRsi15OpenHtml(c);
       const r = await _dispatchNotification(settings, `New F&O RSI<15 Call: ${c.symbol}`, html, 3066993);
       if (r.telegramSent || r.discordSent) {
         sentSet.add(entryKey);
@@ -864,9 +935,10 @@ async function sendFnoRsi15Alert(fnoData, settings = {}, options = {}) {
     const rows = toSend.slice(0, 8).map(m => {
       const tag = m.tier === 'GOLDMINE_READY' ? '🟢 <b>BUY READY</b>' : '🟡 <b>WATCH 1H GREEN</b>';
       return (
-        `${tag} <b>${escapeHtml(m.symbol)}</b> @ ₹${m.price} (${m.dayChangePct >= 0 ? '+' : ''}${m.dayChangePct}%)\n` +
+        `${tag} <b>${escapeHtml(m.symbol)}</b>\n` +
+        `  Rec. Entry: <b>₹${m.entryTrigger ?? m.price}</b> | Current: <b>₹${m.price}</b> (${m.dayChangePct >= 0 ? '+' : ''}${m.dayChangePct}%)\n` +
         `  1H RSI: <b>${m.hourlyRsi}</b> | Daily RSI: ${m.dailyRsi} | EPS: ₹${m.trailingEps ?? 'Pos'}\n` +
-        `  Trigger: ₹${m.entryTrigger} | SL: ₹${m.stopLoss} (-${m.slPct ?? 1.72}%) | Target: ₹${m.targetPrice} (+${m.targetPct ?? 3.5}%)\n` +
+        `  SL: ₹${m.stopLoss} (-${m.slPct ?? 1.72}%) | Target: ₹${m.targetPrice} (+${m.targetPct ?? 3.5}%)\n` +
         `  News: <i>${escapeHtml(String(m.latestHeadline || 'Clean').slice(0, 85))}</i>`
       );
     }).join('\n\n');
@@ -967,12 +1039,7 @@ async function sendNiftyBtstBuyingAlert(btstData, settings = {}, options = {}) {
         dispatched += 1;
       }
     } else if (t.status === 'OPEN' && !sentSet.has(openKey) && (forceAsOfNow || entryDay === todayIso)) {
-      const html =
-        `🟢 <b>NEW NIFTY QUIET BTST CALL OPENED</b>\n\n` +
-        `• <b>Buy Contract:</b> ${formatContractHtml(t.symbol)} @ <b>₹${t.entryPrice}</b>\n` +
-        `• <b>Qty:</b> ${t.qty} | <b>Capital:</b> ₹${t.capitalDeployed}\n` +
-        `• <b>SL (-25%):</b> ₹${t.stopLoss} | <b>Target (+45%):</b> ₹${t.targetPrice}\n` +
-        `• <b>Setup:</b> ${escapeHtml(t.reason || 'Calm breakout')}`;
+      const html = buildNiftyBtstOpenHtml(t);
       lastRes = await _dispatchNotification(settings, 'New NIFTY Quiet BTST Call', html, 3066993);
       if (lastRes.telegramSent || lastRes.discordSent) {
         sentSet.add(openKey);
@@ -1065,12 +1132,7 @@ async function sendSahiVwapEmaAlert(sahiData, settings = {}, options = {}) {
         dispatched += 1;
       }
     } else if (t.status === 'OPEN' && !sentSet.has(openKey) && (forceAsOfNow || entryDay === todayIso)) {
-      const html =
-        `🚀 <b>SAHI VWAP+EMA — NEW ${escapeHtml(t.optType)} SIGNAL (${escapeHtml(tag)})${overlapTag}</b>\n\n` +
-        `• <b>Buy Contract:</b> ${formatContractHtml(t.symbol)} @ <b>₹${t.buyPrice ?? t.entryPrice}</b>\n` +
-        `• <b>Qty:</b> ${t.qty} | <b>Value:</b> ₹${t.buyValue ?? t.capitalDeployed}\n` +
-        `• <b>SL (-20%):</b> ₹${t.stopLoss} | <b>BE Lock (+30%):</b> Cost+2% | <b>Target (+60%):</b> ₹${t.targetPrice}\n` +
-        `• <b>Setup:</b> ${escapeHtml(t.reason || '')}`;
+      const html = buildSahiVwapOpenHtml(t, tag, overlapTag);
       lastRes = await _dispatchNotification(settings, `Sahi VWAP+EMA ${t.strategyCode} Entry`, html, 3066993);
       if (lastRes.telegramSent || lastRes.discordSent) {
         sentSet.add(openKey);
@@ -1116,4 +1178,8 @@ module.exports = {
   sendMonthlyPortfolioReportAlert,
   formatContractHtml,
   buildSingleTradeHtml,
+  buildProPicksSwingOpenHtml,
+  buildFnoRsi15OpenHtml,
+  buildNiftyBtstOpenHtml,
+  buildSahiVwapOpenHtml,
 };

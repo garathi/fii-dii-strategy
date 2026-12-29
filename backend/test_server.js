@@ -15,6 +15,10 @@ const {
   dispatchIndividualTradeNotifications,
   formatContractHtml,
   buildSingleTradeHtml,
+  buildProPicksSwingOpenHtml,
+  buildFnoRsi15OpenHtml,
+  buildNiftyBtstOpenHtml,
+  buildSahiVwapOpenHtml,
 } = require('./services/alertNotifier');
 const {
   restoreSnapshotOnBoot,
@@ -122,6 +126,31 @@ async function testBackendEngine() {
   assert.ok(jsb3Html.includes('Nifty <b>25650</b> PE (15 Dec)'));
   assert.ok(jsb3Html.includes('(2 LEGS'));
   assert.ok(jsb3Html.includes('Strategy #3 — NEW TRADE'));
+
+  const fnoOpenHtml = buildFnoRsi15OpenHtml({
+    symbol: 'INFY', entryPrice: 1500, currentPrice: 1525, netPnl: 1450, qty: 66,
+    stopLoss: 1474.2, targetPrice: 1552.5, hourlyRsiAtEntry: 13.8, latestHeadline: 'Clean',
+  });
+  assert.ok(fnoOpenHtml.includes('Rec. Buy:') && fnoOpenHtml.includes('₹1500') && fnoOpenHtml.includes('Current:') && fnoOpenHtml.includes('₹1525') && fnoOpenHtml.includes('+₹1,450'));
+
+  const btstOpenHtml = buildNiftyBtstOpenHtml({
+    symbol: 'NIFTY12JAN2725650CE', entryPrice: 114.7, currentPrice: 120.5, netPnl: 310, qty: 65,
+    capitalDeployed: 7456, stopLoss: 86.03, targetPrice: 166.31, reason: 'Calm breakout',
+  });
+  assert.ok(btstOpenHtml.includes('Rec. Buy:') && btstOpenHtml.includes('₹114.7') && btstOpenHtml.includes('Current:') && btstOpenHtml.includes('₹120.5') && btstOpenHtml.includes('+₹310'));
+
+  const sahiOpenHtml = buildSahiVwapOpenHtml({
+    strategyCode: 'MOD_E', optType: 'CE', symbol: 'NIFTY05JAN2725500CE',
+    buyPrice: 91.2, currentPrice: 105.0, netPnl: 820, qty: 65, buyValue: 5928,
+    stopLoss: 72.96, targetPrice: 145.92, reason: 'EMA9 cross',
+  });
+  assert.ok(sahiOpenHtml.includes('Rec. Buy:') && sahiOpenHtml.includes('₹91.2') && sahiOpenHtml.includes('Current:') && sahiOpenHtml.includes('₹105') && sahiOpenHtml.includes('+₹820'));
+
+  const swingOpenHtml = buildProPicksSwingOpenHtml([
+    { symbol: 'BEL', qty: 200, entryPrice: 300, currentPrice: 309, unrealizedNetPnl: 1650, stopLoss: 285, target: 330 },
+  ], { realizedNetPnl: 0, openMtmNetPnl: 1650, totalNetPnl: 1650 }, '2026-12-29 11:30 IST');
+  assert.ok(swingOpenHtml.includes('Rec. Buy:') && swingOpenHtml.includes('₹300') && swingOpenHtml.includes('Current:') && swingOpenHtml.includes('₹309') && swingOpenHtml.includes('+₹1,650'));
+
   console.log('✓ Spaced Bold Contract Formatting & Strategy #3 Leg Breakdown verified!');
 
   // 6. Test Snapshot File Persistence Restore (No-DB Recovery)
