@@ -147,15 +147,11 @@ export default function DualEngineStrategy() {
 
   const mkt = data?.market || {};
   const core = data?.corePortfolio || {};
-  const wk = data?.engineAWeeklyVrp || {};
   const orb = data?.engineBOrb || {};
   const orbCfg = data?.engineBConfig || {};
   const pnl = data?.pnlSummary || {};
-  const activeWk = data?.activeWeeklyPosition;
   const activeOrb = data?.activeOrbPosition;
   const closedTrades = data?.closedTradesHistory || [];
-  const bench = data?.backtestBenchmark || {};
-  const engineADisabled = orbCfg.enableEngineA === false;
   const orbLockedToday = Boolean(orbCfg.lockedForDay || activeOrb?.lockedForDay);
   const isUpstox = data?.feedSource === 'UPSTOX_API_V2_LIVE';
   const isNse = data?.feedSource === 'NSE_LIVE_OPTION_CHAIN';
@@ -177,11 +173,11 @@ export default function DualEngineStrategy() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
               <Layers size={22} style={{ color: '#34d399' }} />
               <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#fff' }}>
-                Unified Core + Dual-Engine Nifty Options Strategy
+                Nifty 15m ORB Option Buying (Engine B)
               </h2>
             </div>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              Engine A (Weekly VRP Hedged Strangle) + Engine B (Intraday 15m ORB Option Buying) • Benchmark: 30.99% CAGR, Sharpe 2.38, MaxDD 15.58%
+              Intraday 15m Opening Range Breakout (09:15–09:30 IST) • Max ₹18,000/trade • 0.5x OR SL + 1R Trailing Stop + 15:15 EOD Exit
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
               <span style={{
@@ -322,43 +318,8 @@ export default function DualEngineStrategy() {
         </div>
       </div>
 
-      {/* Engine A & Engine B Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: '1.5rem' }}>
-        {/* Engine A */}
-        <div className="glass-panel" style={{ padding: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <ShieldCheck size={18} style={{ color: '#38bdf8' }} /> Engine A: Weekly VRP Hedged Strangle
-            </h3>
-            <span style={{
-              fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.6rem', borderRadius: '6px',
-              background: engineADisabled ? 'rgba(148,163,184,0.18)' : (activeWk ? 'rgba(52,211,153,0.18)' : (wk.vrpQualified ? 'rgba(52,211,153,0.18)' : 'rgba(251,191,36,0.18)')),
-              color: engineADisabled ? '#cbd5e1' : ((activeWk || wk.vrpQualified) ? '#34d399' : '#fbbf24')
-            }}>
-              {engineADisabled ? 'DISABLED (ENGINE B ONLY)' : (activeWk ? `LIVE POSITION (${formatInr(activeWk.totalPnl)})` : wk.status)}
-            </span>
-          </div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
-            Lots: <strong>{wk.lots}</strong> ({core.lotSize} qty/lot) • Est. Net Credit: <strong>{wk.netCreditPts} pts</strong> • Leg SL: <strong>{wk.legStopLossPct}%</strong> • Weekly Max Loss Cap: <strong>₹{wk.maxWeeklyLossCap?.toLocaleString('en-IN')}</strong>
-          </p>
-          <div style={{ padding: '0.65rem 0.85rem', borderRadius: '8px', background: 'rgba(251,191,36,0.1)', border: '1px solid rgba(251,191,36,0.3)', color: '#fde68a', fontSize: '0.78rem', marginBottom: '1rem', display: 'flex', gap: '0.45rem', alignItems: 'flex-start' }}>
-            <Clock size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <div><strong>When to Exit:</strong> {wk.exitGuidance}</div>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.65rem' }}>
-            {(activeWk?.legs || wk.legs || []).map(leg => (
-              <OptionLegCard
-                key={leg.order}
-                action={leg.action}
-                instrument={leg.symbol}
-                qty={leg.qty}
-                entryRate={activeWk ? (leg.entryLtp ?? leg.ltp) : leg.ltp}
-                currentRate={leg.currentLtp ?? leg.ltp}
-              />
-            ))}
-          </div>
-        </div>
-
+      {/* Engine B (Single Active Strategy Card — Engine A Removed) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
         {/* Engine B */}
         <div className="glass-panel" style={{ padding: '1.5rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -461,7 +422,7 @@ export default function DualEngineStrategy() {
         </h3>
         {closedTrades.length === 0 ? (
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            No closed Dual-Engine trades recorded yet. As Weekly Strangle legs or 15m ORB trades hit SL, trailing targets, or 15:15 IST exits, every trade&apos;s entry, exit, charges, and net P&amp;L will appear here automatically.
+            No closed 15m ORB trades recorded yet. As Engine B trades hit SL, trailing stops, or 15:15 IST exits, every trade&apos;s entry, exit, charges, and net P&amp;L will appear here automatically.
           </p>
         ) : (
           <div style={{ overflowX: 'auto' }}>

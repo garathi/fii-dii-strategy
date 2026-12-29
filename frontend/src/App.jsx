@@ -103,7 +103,7 @@ export default function App() {
           onClick={() => setActiveTab('dual')}
           style={{ background: activeTab === 'dual' ? 'linear-gradient(135deg, #10b981, #059669)' : '' }}
         >
-          <Layers size={16} /> Dual-Engine Nifty
+          <Layers size={16} /> Nifty 15m ORB (Engine B)
         </button>
         <button
           className={`btn-secondary ${activeTab === 'propicks' ? 'btn-primary' : ''}`}

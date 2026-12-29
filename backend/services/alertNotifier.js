@@ -240,11 +240,11 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
     return { sent: false, skipped: true, reason: 'No live Dual-Engine activation or exit signal' };
   }
 
-  let header = '📊 <b>NIFTY DUAL-ENGINE</b>';
+  let header = '📊 <b>NIFTY 15m ORB (ENGINE B)</b>';
   if (hasExits && !forceAsOfNow) {
-    header = '🚨 <b>NIFTY DUAL-ENGINE — EXIT</b>';
+    header = '🚨 <b>NIFTY 15m ORB — EXIT</b>';
   } else if ((weeklyActivated || orbActivated) && !forceAsOfNow) {
-    header = '🚀 <b>NIFTY DUAL-ENGINE — ENTRY</b>';
+    header = '🚀 <b>NIFTY 15m ORB — ENTRY</b>';
   }
 
   const exitLines = exitEvents.map(ev =>
@@ -262,9 +262,9 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
     }))
     .join('\n\n');
 
-  const wkSection = activeWk || wk.vrpQualified
-    ? `🛡 <b>Weekly VRP (${escapeHtml(wk.status)}):</b> Net Credit ${wk.netCreditPts} pts\n\n${legLines}\n\n<i>Exit: ${escapeHtml(wk.exitGuidance || '')}</i>`
-    : `🛡 <b>Weekly VRP:</b> ${escapeHtml(wk.status)} (VRP ${mkt.vrp}%)`;
+  const wkSection = activeWk
+    ? `🛡 <b>Weekly VRP (${escapeHtml(wk.status)}):</b> Net Credit ${wk.netCreditPts} pts\n\n${legLines}\n\n<i>Exit: ${escapeHtml(wk.exitGuidance || '')}</i>\n\n`
+    : '';
 
   const orbLine = orb.direction
     ? `⚡ <b>15m ORB SIGNAL</b>\n` +
@@ -285,9 +285,9 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
 
   const msgHtml =
     `${header}\n` +
-    `<b>Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <b>VRP:</b> ${mkt.vrp}% | <code>${escapeHtml(dualData.optionPriceSource)}</code>\n` +
+    `<b>Spot:</b> ₹${mkt.niftySpot} | <b>VIX:</b> ${mkt.indiaVix}% | <code>${escapeHtml(dualData.optionPriceSource)}</code>\n` +
     (hasExits ? `\n🔴 <b>Exits:</b>\n${exitLines}\n` : '') +
-    `\n${wkSection}\n\n${orbLine}\n\n` +
+    `\n${wkSection}${orbLine}\n\n` +
     `💰 <b>P&amp;L:</b> ${openPnlLines.length ? openPnlLines.join(' | ') + ' | ' : ''}Realized: <b>₹${pnl.netRealizedPnl ?? 0}</b> | Net: <b>₹${pnl.totalNetPnl ?? 0}</b>\n` +
     `<i>${escapeHtml(dualData.spotTimestamp || dualData.updatedAt)}</i>`;
 
