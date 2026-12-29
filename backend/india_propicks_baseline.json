@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-28",
+  "lastUpdated": "2026-12-29",
   "source": "InvestingPro India ProPicks AI",
   "baskets": [
     {
@@ -43,8 +43,8 @@
           "reportedReturnPct": 57.6,
           "addedDate": "2026-04-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 4.1,
-          "healthScore": 3.0
+          "fairValueUpsidePct": 0.8,
+          "healthScore": 3.02
         },
         {
           "symbol": "BANKINDIA",
@@ -55,8 +55,8 @@
           "reportedReturnPct": 34.8,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 10.6,
-          "healthScore": 2.55
+          "fairValueUpsidePct": 6.8,
+          "healthScore": 2.56
         },
         {
           "symbol": "PNB",
@@ -67,8 +67,8 @@
           "reportedReturnPct": 22.9,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 0.0,
-          "healthScore": 2.61
+          "fairValueUpsidePct": 0.9,
+          "healthScore": 2.69
         },
         {
           "symbol": "PETRONET",
@@ -79,8 +79,8 @@
           "reportedReturnPct": 21.9,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 8.2,
-          "healthScore": 3.15
+          "fairValueUpsidePct": 8.5,
+          "healthScore": 3.2
         },
         {
           "symbol": "UNIONBANK",
@@ -91,8 +91,8 @@
           "reportedReturnPct": 14.7,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -5.6,
-          "healthScore": 2.37
+          "fairValueUpsidePct": -5.9,
+          "healthScore": 2.44
         },
         {
           "symbol": "ITC",
@@ -103,8 +103,8 @@
           "reportedReturnPct": 14.6,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 23.0,
-          "healthScore": 2.94
+          "fairValueUpsidePct": 22.2,
+          "healthScore": 2.97
         },
         {
           "symbol": "HINDPETRO",
@@ -115,7 +115,7 @@
           "reportedReturnPct": 8.5,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -7.4,
+          "fairValueUpsidePct": -7.8,
           "healthScore": 2.09
         },
         {
@@ -127,8 +127,8 @@
           "reportedReturnPct": 8.4,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 7.3,
-          "healthScore": 2.4
+          "fairValueUpsidePct": 7.1,
+          "healthScore": 2.45
         },
         {
           "symbol": "TMCV",
@@ -139,8 +139,8 @@
           "reportedReturnPct": 7.6,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 25.1,
-          "healthScore": 3.16
+          "fairValueUpsidePct": 23.8,
+          "healthScore": 3.18
         },
         {
           "symbol": "NUVAMA",
@@ -151,8 +151,8 @@
           "reportedReturnPct": 3.5,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 3.8,
-          "healthScore": 2.55
+          "fairValueUpsidePct": 2.5,
+          "healthScore": 2.56
         },
         {
           "symbol": "IOC",
@@ -163,7 +163,7 @@
           "reportedReturnPct": 3.3,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 24.2,
+          "fairValueUpsidePct": 23.7,
           "healthScore": 3.06
         },
         {
@@ -175,8 +175,8 @@
           "reportedReturnPct": 3.0,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 2.4,
-          "healthScore": 2.2
+          "fairValueUpsidePct": 3.0,
+          "healthScore": 2.24
         },
         {
           "symbol": "NXST",
@@ -187,7 +187,7 @@
           "reportedReturnPct": 2.7,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 7.2,
+          "fairValueUpsidePct": 6.3,
           "healthScore": 3.02
         },
         {
@@ -199,8 +199,8 @@
           "reportedReturnPct": -4.5,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 25.8,
-          "healthScore": 3.87
+          "fairValueUpsidePct": 23.9,
+          "healthScore": 3.88
         },
         {
           "symbol": "VEDL",
@@ -211,8 +211,8 @@
           "reportedReturnPct": -5.3,
           "addedDate": "2026-10-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 41.7,
-          "healthScore": 3.16
+          "fairValueUpsidePct": 38.8,
+          "healthScore": 3.17
         },
         {
           "symbol": "INDUSTOWER",
@@ -223,8 +223,8 @@
           "reportedReturnPct": -9.8,
           "addedDate": "2026-06-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 35.5,
-          "healthScore": 3.17
+          "fairValueUpsidePct": 36.0,
+          "healthScore": 3.15
         },
         {
           "symbol": "OIL",
@@ -235,8 +235,8 @@
           "reportedReturnPct": -11.3,
           "addedDate": "2026-09-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 19.8,
-          "healthScore": 2.74
+          "fairValueUpsidePct": 18.3,
+          "healthScore": 2.76
         },
         {
           "symbol": "IDBI",
@@ -247,8 +247,8 @@
           "reportedReturnPct": -12.6,
           "addedDate": "2026-10-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 7.0,
-          "healthScore": 2.29
+          "fairValueUpsidePct": 7.3,
+          "healthScore": 2.32
         },
         {
           "symbol": "COALINDIA",
@@ -271,8 +271,8 @@
           "reportedReturnPct": -18.5,
           "addedDate": "2026-03-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 44.2,
-          "healthScore": 2.87
+          "fairValueUpsidePct": 43.2,
+          "healthScore": 2.86
         }
       ]
     },
@@ -372,8 +372,8 @@
           "reportedReturnPct": 22.8,
           "addedDate": "2026-07-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": -1.9,
-          "healthScore": 3.37
+          "fairValueUpsidePct": -4.0,
+          "healthScore": 3.38
         },
         {
           "symbol": "PETRONET",
@@ -384,8 +384,8 @@
           "reportedReturnPct": 21.9,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 8.2,
-          "healthScore": 3.15
+          "fairValueUpsidePct": 8.5,
+          "healthScore": 3.2
         },
         {
           "symbol": "AKUMS",
@@ -396,8 +396,8 @@
           "reportedReturnPct": 15.7,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 0.0,
-          "healthScore": 2.89
+          "fairValueUpsidePct": -1.9,
+          "healthScore": 2.91
         },
         {
           "symbol": "ITC",
@@ -408,8 +408,8 @@
           "reportedReturnPct": 14.6,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 23.0,
-          "healthScore": 2.94
+          "fairValueUpsidePct": 22.2,
+          "healthScore": 2.97
         },
         {
           "symbol": "AUROPHARMA",
@@ -420,7 +420,7 @@
           "reportedReturnPct": 2.6,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -2.4,
+          "fairValueUpsidePct": -3.1,
           "healthScore": 3.19
         },
         {
@@ -444,8 +444,8 @@
           "reportedReturnPct": 0.1,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 10.7,
-          "healthScore": 3.2
+          "fairValueUpsidePct": 11.4,
+          "healthScore": 3.18
         },
         {
           "symbol": "ENGINERSIN",
@@ -456,7 +456,7 @@
           "reportedReturnPct": -0.4,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 3.4,
+          "fairValueUpsidePct": 0.1,
           "healthScore": 3.63
         },
         {
@@ -468,8 +468,8 @@
           "reportedReturnPct": -1.9,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 44.2,
-          "healthScore": 2.87
+          "fairValueUpsidePct": 43.2,
+          "healthScore": 2.86
         },
         {
           "symbol": "NATIONALUM",
@@ -480,8 +480,8 @@
           "reportedReturnPct": -3.4,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 25.8,
-          "healthScore": 3.87
+          "fairValueUpsidePct": 23.9,
+          "healthScore": 3.88
         },
         {
           "symbol": "KRBL",
@@ -492,8 +492,8 @@
           "reportedReturnPct": -3.6,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 34.9,
-          "healthScore": 3.38
+          "fairValueUpsidePct": 32.6,
+          "healthScore": 3.43
         },
         {
           "symbol": "VEDL",
@@ -504,8 +504,8 @@
           "reportedReturnPct": -5.3,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 41.7,
-          "healthScore": 3.16
+          "fairValueUpsidePct": 38.8,
+          "healthScore": 3.17
         },
         {
           "symbol": "PGINVIT",
@@ -516,8 +516,8 @@
           "reportedReturnPct": -6.0,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 27.8,
-          "healthScore": 2.98
+          "fairValueUpsidePct": 27.4,
+          "healthScore": 2.96
         },
         {
           "symbol": "INDUSTOWER",
@@ -528,8 +528,8 @@
           "reportedReturnPct": -9.8,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 35.5,
-          "healthScore": 3.17
+          "fairValueUpsidePct": 36.0,
+          "healthScore": 3.15
         },
         {
           "symbol": "COALINDIA",
@@ -707,8 +707,8 @@
           "reportedReturnPct": 29.9,
           "addedDate": "2026-11-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": -12.5,
-          "healthScore": 2.69
+          "fairValueUpsidePct": -15.6,
+          "healthScore": 2.79
         },
         {
           "symbol": "NELCAST",
@@ -719,8 +719,8 @@
           "reportedReturnPct": 29.7,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -16.1,
-          "healthScore": 2.94
+          "fairValueUpsidePct": -13.9,
+          "healthScore": 2.86
         },
         {
           "symbol": "ROLEXRINGS",
@@ -731,8 +731,8 @@
           "reportedReturnPct": 22.7,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 17.6,
-          "healthScore": 3.15
+          "fairValueUpsidePct": 15.1,
+          "healthScore": 3.16
         },
         {
           "symbol": "517467",
@@ -743,8 +743,8 @@
           "reportedReturnPct": 14.3,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 55.4,
-          "healthScore": 3.42
+          "fairValueUpsidePct": 35.0,
+          "healthScore": 3.38
         },
         {
           "symbol": "GHCLTEXTIL",
@@ -756,7 +756,7 @@
           "addedDate": null,
           "isNewAdd": false,
           "fairValueUpsidePct": 3.3,
-          "healthScore": 3.28
+          "healthScore": 3.29
         },
         {
           "symbol": "540956",
@@ -767,8 +767,8 @@
           "reportedReturnPct": 12.2,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 46.9,
-          "healthScore": 2.9
+          "fairValueUpsidePct": 41.8,
+          "healthScore": 2.84
         },
         {
           "symbol": "KAMI",
@@ -779,8 +779,8 @@
           "reportedReturnPct": 10.0,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 30.1,
-          "healthScore": 3.45
+          "fairValueUpsidePct": 29.1,
+          "healthScore": 3.47
         },
         {
           "symbol": "517498",
@@ -791,8 +791,8 @@
           "reportedReturnPct": 9.9,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 39.4,
-          "healthScore": 4.05
+          "fairValueUpsidePct": 38.0,
+          "healthScore": 4.04
         },
         {
           "symbol": "TRIVENI",
@@ -803,8 +803,8 @@
           "reportedReturnPct": 8.3,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 48.2,
-          "healthScore": 3.14
+          "fairValueUpsidePct": 47.3,
+          "healthScore": 3.13
         },
         {
           "symbol": "AVADHSUGAR",
@@ -815,8 +815,8 @@
           "reportedReturnPct": 5.2,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 6.6,
-          "healthScore": 2.62
+          "fairValueUpsidePct": 6.4,
+          "healthScore": 2.6
         },
         {
           "symbol": "526873",
@@ -827,8 +827,8 @@
           "reportedReturnPct": 2.4,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 24.6,
-          "healthScore": 3.6
+          "fairValueUpsidePct": 25.0,
+          "healthScore": 3.58
         },
         {
           "symbol": "500201",
@@ -839,7 +839,7 @@
           "reportedReturnPct": -1.1,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 24.1,
+          "fairValueUpsidePct": 25.8,
           "healthScore": 2.42
         },
         {
@@ -851,8 +851,8 @@
           "reportedReturnPct": -1.1,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 16.5,
-          "healthScore": 3.47
+          "fairValueUpsidePct": 16.1,
+          "healthScore": 3.48
         },
         {
           "symbol": "500339",
@@ -863,8 +863,8 @@
           "reportedReturnPct": -2.0,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 32.5,
-          "healthScore": 2.83
+          "fairValueUpsidePct": 30.3,
+          "healthScore": 2.84
         },
         {
           "symbol": "500288",
@@ -875,8 +875,8 @@
           "reportedReturnPct": -2.7,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -8.3,
-          "healthScore": 2.74
+          "fairValueUpsidePct": -10.8,
+          "healthScore": 2.8
         },
         {
           "symbol": "DBOL",
@@ -887,8 +887,8 @@
           "reportedReturnPct": -2.8,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 18.1,
-          "healthScore": 3.23
+          "fairValueUpsidePct": 19.0,
+          "healthScore": 3.22
         },
         {
           "symbol": "543263",
@@ -899,8 +899,8 @@
           "reportedReturnPct": -4.8,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 0.1,
-          "healthScore": 2.34
+          "fairValueUpsidePct": -1.2,
+          "healthScore": 2.32
         },
         {
           "symbol": "MSTCLTD",
@@ -911,7 +911,7 @@
           "reportedReturnPct": -6.8,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 4.1,
+          "fairValueUpsidePct": 4.5,
           "healthScore": 3.19
         },
         {
@@ -923,8 +923,8 @@
           "reportedReturnPct": -8.8,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 27.7,
-          "healthScore": 3.21
+          "fairValueUpsidePct": 25.6,
+          "healthScore": 3.2
         },
         {
           "symbol": "500268",
@@ -935,8 +935,8 @@
           "reportedReturnPct": -11.3,
           "addedDate": "2026-10-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 10.2,
-          "healthScore": 3.51
+          "fairValueUpsidePct": 8.9,
+          "healthScore": 3.57
         }
       ]
     },
@@ -1113,8 +1113,8 @@
           "reportedReturnPct": 36.8,
           "addedDate": "2026-08-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 0.0,
-          "healthScore": 2.89
+          "fairValueUpsidePct": -1.9,
+          "healthScore": 2.91
         },
         {
           "symbol": "ALIVUS",
@@ -1125,8 +1125,8 @@
           "reportedReturnPct": 22.8,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -1.9,
-          "healthScore": 3.37
+          "fairValueUpsidePct": -4.0,
+          "healthScore": 3.38
         },
         {
           "symbol": "522163",
@@ -1137,8 +1137,8 @@
           "reportedReturnPct": 20.2,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -25.3,
-          "healthScore": 3.21
+          "fairValueUpsidePct": -27.9,
+          "healthScore": 3.23
         },
         {
           "symbol": "AARTIPHARM",
@@ -1149,8 +1149,8 @@
           "reportedReturnPct": 14.1,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -26.7,
-          "healthScore": 2.54
+          "fairValueUpsidePct": -25.8,
+          "healthScore": 2.56
         },
         {
           "symbol": "PARAS",
@@ -1161,8 +1161,8 @@
           "reportedReturnPct": 10.9,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -33.9,
-          "healthScore": 3.45
+          "fairValueUpsidePct": -31.8,
+          "healthScore": 3.43
         },
         {
           "symbol": "UNIMECH",
@@ -1173,8 +1173,8 @@
           "reportedReturnPct": 2.3,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -21.8,
-          "healthScore": 2.87
+          "fairValueUpsidePct": -21.0,
+          "healthScore": 2.83
         },
         {
           "symbol": "500413",
@@ -1185,8 +1185,8 @@
           "reportedReturnPct": 1.6,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 23.4,
-          "healthScore": 2.72
+          "fairValueUpsidePct": 23.5,
+          "healthScore": 2.76
         },
         {
           "symbol": "APLLTD",
@@ -1197,8 +1197,8 @@
           "reportedReturnPct": 0.1,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 10.7,
-          "healthScore": 3.2
+          "fairValueUpsidePct": 11.4,
+          "healthScore": 3.18
         },
         {
           "symbol": "RIIT",
@@ -1210,7 +1210,7 @@
           "addedDate": "2026-12-01",
           "isNewAdd": true,
           "fairValueUpsidePct": 2.8,
-          "healthScore": 2.59
+          "healthScore": 2.61
         },
         {
           "symbol": "METROPOLIS",
@@ -1221,8 +1221,8 @@
           "reportedReturnPct": -0.1,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -7.2,
-          "healthScore": 3.2
+          "fairValueUpsidePct": -10.6,
+          "healthScore": 3.24
         },
         {
           "symbol": "PVRINOX",
@@ -1233,8 +1233,8 @@
           "reportedReturnPct": -0.2,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 42.7,
-          "healthScore": 3.15
+          "fairValueUpsidePct": 41.9,
+          "healthScore": 3.16
         },
         {
           "symbol": "ENGINERSIN",
@@ -1245,7 +1245,7 @@
           "reportedReturnPct": -0.4,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 3.4,
+          "fairValueUpsidePct": 0.1,
           "healthScore": 3.63
         },
         {
@@ -1257,8 +1257,8 @@
           "reportedReturnPct": -0.5,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -5.1,
-          "healthScore": 3.38
+          "fairValueUpsidePct": -4.8,
+          "healthScore": 3.27
         },
         {
           "symbol": "ASKAUTOLTD",
@@ -1269,8 +1269,8 @@
           "reportedReturnPct": -0.8,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -6.3,
-          "healthScore": 3.12
+          "fairValueUpsidePct": -9.7,
+          "healthScore": 3.13
         },
         {
           "symbol": "NAZARA",
@@ -1281,8 +1281,8 @@
           "reportedReturnPct": -1.1,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -8.8,
-          "healthScore": 2.45
+          "fairValueUpsidePct": -7.0,
+          "healthScore": 2.41
         },
         {
           "symbol": "GPPL",
@@ -1293,8 +1293,8 @@
           "reportedReturnPct": -1.8,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 32.0,
-          "healthScore": 3.45
+          "fairValueUpsidePct": 30.6,
+          "healthScore": 3.49
         },
         {
           "symbol": "DCBBANK",
@@ -1305,8 +1305,8 @@
           "reportedReturnPct": -2.4,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 18.8,
-          "healthScore": 2.38
+          "fairValueUpsidePct": 17.9,
+          "healthScore": 2.44
         },
         {
           "symbol": "KRBL",
@@ -1317,8 +1317,8 @@
           "reportedReturnPct": -3.6,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 34.9,
-          "healthScore": 3.38
+          "fairValueUpsidePct": 32.6,
+          "healthScore": 3.43
         },
         {
           "symbol": "PGINVIT",
@@ -1329,8 +1329,8 @@
           "reportedReturnPct": -4.5,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 27.8,
-          "healthScore": 2.98
+          "fairValueUpsidePct": 27.4,
+          "healthScore": 2.96
         },
         {
           "symbol": "TMB",
@@ -1341,8 +1341,8 @@
           "reportedReturnPct": -11.1,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -8.4,
-          "healthScore": 2.39
+          "fairValueUpsidePct": -8.2,
+          "healthScore": 2.42
         }
       ]
     },
@@ -1420,8 +1420,8 @@
           "reportedReturnPct": 21.9,
           "addedDate": "2026-11-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 8.2,
-          "healthScore": 3.15
+          "fairValueUpsidePct": 8.5,
+          "healthScore": 3.2
         },
         {
           "symbol": "522163",
@@ -1432,8 +1432,8 @@
           "reportedReturnPct": 20.2,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -25.3,
-          "healthScore": 3.21
+          "fairValueUpsidePct": -27.9,
+          "healthScore": 3.23
         },
         {
           "symbol": "HINDPETRO",
@@ -1444,7 +1444,7 @@
           "reportedReturnPct": 8.5,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -7.4,
+          "fairValueUpsidePct": -7.8,
           "healthScore": 2.09
         },
         {
@@ -1456,8 +1456,8 @@
           "reportedReturnPct": 5.7,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 20.9,
-          "healthScore": 3.19
+          "fairValueUpsidePct": 21.5,
+          "healthScore": 3.2
         },
         {
           "symbol": "IOC",
@@ -1468,7 +1468,7 @@
           "reportedReturnPct": 3.3,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 24.2,
+          "fairValueUpsidePct": 23.7,
           "healthScore": 3.06
         },
         {
@@ -1480,8 +1480,8 @@
           "reportedReturnPct": 2.3,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -21.8,
-          "healthScore": 2.87
+          "fairValueUpsidePct": -21.0,
+          "healthScore": 2.83
         },
         {
           "symbol": "PVRINOX",
@@ -1492,8 +1492,8 @@
           "reportedReturnPct": -0.2,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 42.7,
-          "healthScore": 3.15
+          "fairValueUpsidePct": 41.9,
+          "healthScore": 3.16
         },
         {
           "symbol": "ENGINERSIN",
@@ -1504,7 +1504,7 @@
           "reportedReturnPct": -0.4,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 3.4,
+          "fairValueUpsidePct": 0.1,
           "healthScore": 3.63
         },
         {
@@ -1516,8 +1516,8 @@
           "reportedReturnPct": -1.1,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -8.8,
-          "healthScore": 2.45
+          "fairValueUpsidePct": -7.0,
+          "healthScore": 2.41
         },
         {
           "symbol": "TMCV",
@@ -1528,8 +1528,8 @@
           "reportedReturnPct": -2.4,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 25.1,
-          "healthScore": 3.16
+          "fairValueUpsidePct": 23.8,
+          "healthScore": 3.18
         },
         {
           "symbol": "532454",
@@ -1540,8 +1540,8 @@
           "reportedReturnPct": -3.4,
           "addedDate": "2026-12-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 16.5,
-          "healthScore": 3.25
+          "fairValueUpsidePct": 16.3,
+          "healthScore": 3.26
         },
         {
           "symbol": "INDUSTOWER",
@@ -1552,8 +1552,8 @@
           "reportedReturnPct": -9.8,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 35.5,
-          "healthScore": 3.17
+          "fairValueUpsidePct": 36.0,
+          "healthScore": 3.15
         },
         {
           "symbol": "OIL",
@@ -1564,8 +1564,8 @@
           "reportedReturnPct": -11.3,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 19.8,
-          "healthScore": 2.74
+          "fairValueUpsidePct": 18.3,
+          "healthScore": 2.76
         },
         {
           "symbol": "COALINDIA",
@@ -1588,8 +1588,8 @@
           "reportedReturnPct": -18.5,
           "addedDate": "2026-03-01",
           "isNewAdd": false,
-          "fairValueUpsidePct": 44.2,
-          "healthScore": 2.87
+          "fairValueUpsidePct": 43.2,
+          "healthScore": 2.86
         }
       ]
     },
@@ -1722,8 +1722,8 @@
           "reportedReturnPct": 38.3,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 10.6,
-          "healthScore": 2.55
+          "fairValueUpsidePct": 6.8,
+          "healthScore": 2.56
         },
         {
           "symbol": "PNB",
@@ -1734,8 +1734,8 @@
           "reportedReturnPct": 37.8,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 0.0,
-          "healthScore": 2.61
+          "fairValueUpsidePct": 0.9,
+          "healthScore": 2.69
         },
         {
           "symbol": "MAHABANK",
@@ -1746,8 +1746,8 @@
           "reportedReturnPct": 33.1,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": -10.2,
-          "healthScore": 2.5
+          "fairValueUpsidePct": -8.7,
+          "healthScore": 2.54
         },
         {
           "symbol": "PETRONET",
@@ -1758,8 +1758,8 @@
           "reportedReturnPct": 26.4,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": 8.2,
-          "healthScore": 3.15
+          "fairValueUpsidePct": 8.5,
+          "healthScore": 3.2
         },
         {
           "symbol": "UNIONBANK",
@@ -1770,8 +1770,8 @@
           "reportedReturnPct": 25.6,
           "addedDate": null,
           "isNewAdd": false,
-          "fairValueUpsidePct": -5.6,
-          "healthScore": 2.37
+          "fairValueUpsidePct": -5.9,
+          "healthScore": 2.44
         },
         {
           "symbol": "CANBK",
@@ -1782,8 +1782,8 @@
           "reportedReturnPct": 14.9,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 2.4,
-          "healthScore": 2.2
+          "fairValueUpsidePct": 3.0,
+          "healthScore": 2.24
         },
         {
           "symbol": "BPCL",
@@ -1794,8 +1794,8 @@
           "reportedReturnPct": 1.5,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 6.9,
-          "healthScore": 2.5
+          "fairValueUpsidePct": 9.0,
+          "healthScore": 2.52
         },
         {
           "symbol": "540565",
@@ -1806,7 +1806,7 @@
           "reportedReturnPct": -1.4,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 1.2,
+          "fairValueUpsidePct": 1.1,
           "healthScore": 3.03
         },
         {
@@ -1818,8 +1818,8 @@
           "reportedReturnPct": -2.8,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 13.8,
-          "healthScore": 3.36
+          "fairValueUpsidePct": 14.0,
+          "healthScore": 3.37
         },
         {
           "symbol": "CESC",
@@ -1830,8 +1830,8 @@
           "reportedReturnPct": -5.2,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 0.3,
-          "healthScore": 2.64
+          "fairValueUpsidePct": 0.8,
+          "healthScore": 2.6
         },
         {
           "symbol": "COALINDIA",
@@ -1854,8 +1854,8 @@
           "reportedReturnPct": -7.0,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 22.1,
-          "healthScore": 2.54
+          "fairValueUpsidePct": 22.5,
+          "healthScore": 2.49
         },
         {
           "symbol": "526371",
@@ -1867,7 +1867,7 @@
           "addedDate": null,
           "isNewAdd": false,
           "fairValueUpsidePct": 18.0,
-          "healthScore": 3.31
+          "healthScore": 3.33
         },
         {
           "symbol": "500110",
@@ -1878,8 +1878,8 @@
           "reportedReturnPct": -11.2,
           "addedDate": "2026-10-01",
           "isNewAdd": true,
-          "fairValueUpsidePct": 39.2,
-          "healthScore": 3.29
+          "fairValueUpsidePct": 40.4,
+          "healthScore": 3.25
         },
         {
           "symbol": "CHAMBLFERT",
@@ -1891,7 +1891,7 @@
           "addedDate": "2026-07-01",
           "isNewAdd": false,
           "fairValueUpsidePct": 60.7,
-          "healthScore": 2.82
+          "healthScore": 2.81
         }
       ]
     }
