@@ -1001,6 +1001,107 @@ async function sendNiftyBtstBuyingAlert(btstData, settings = {}, options = {}) {
   return { sent: false, skipped: true, reason: 'No new NIFTY BTST entries or exits today' };
 }
 
+const SAHI_VWAP_ALERT_FILE = path.join(__dirname, '..', 'sahi_vwap_ema_alert_state.json');
+
+function getSahiVwapAlertState() {
+  if (fs.existsSync(SAHI_VWAP_ALERT_FILE)) {
+    try {
+      return JSON.parse(fs.readFileSync(SAHI_VWAP_ALERT_FILE, 'utf-8'));
+    } catch (e) {}
+  }
+  return { sentKeys: [] };
+}
+
+function saveSahiVwapAlertState(st) {
+  st.sentKeys = (st.sentKeys || []).slice(-600);
+  fs.writeFileSync(SAHI_VWAP_ALERT_FILE, JSON.stringify(st, null, 2));
+}
+
+async function sendSahiVwapEmaAlert(sahiData, settings = {}, options = {}) {
+  const { forceAsOfNow = false, nowOverride = null } = options;
+  if (!sahiData) return { sent: false, reason: 'No Sahi VWAP+EMA data available' };
+  const refNow = nowOverride || new Date();
+  const istNow = getIstNow(refNow);
+  const istMins = istNow.getHours() * 60 + istNow.getMinutes();
+  const trades = sahiData.trades || [];
+  const todayIso = istNow.toISOString().slice(0, 10);
+  const hasTodayExit = trades.some(t => t.status && t.status !== 'OPEN' && String(t.exitTime || '').slice(0, 10) === todayIso);
+  const inExitWindow = hasTodayExit && isNseTradingDay(istNow) && istMins >= (9 * 60 + 15) && istMins <= (15 * 60 + 35);
+  if (!forceAsOfNow && !isLiveNseMarketHours(refNow) && !inExitWindow) {
+    return { sent: false, skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
+  }
+
+  const st = getSahiVwapAlertState();
+  const sentSet = new Set(st.sentKeys || []);
+  const summary = sahiData.summary?.combined || {};
+
+  let dispatched = 0;
+  let lastRes = {};
+  for (const t of [...trades].reverse()) {
+    const isClosed = t.status && t.status !== 'OPEN';
+    const openKey = `SAHI:${t.tradeId}:OPEN`;
+    const exitKey = `SAHI:${t.tradeId}:EXIT:${t.status}`;
+    const entryDay = String(t.entryTime || '').slice(0, 10);
+    const exitDay = String(t.exitTime || '').slice(0, 10);
+    const tag = t.strategyCode === 'MOD_D' ? 'Mod D (Daily 20EMA)' : 'Mod E (VWAP<=0.35%)';
+    const overlapTag = t.isOverlapConsensus ? ' [A+ OVERLAP]' : '';
+
+    if (isClosed && !sentSet.has(exitKey) && (forceAsOfNow || exitDay === todayIso)) {
+      const icon = t.status === 'TARGET_HIT' ? '🎯' : (t.status === 'BE_STOP' ? '🛡' : (t.status === 'SL_HIT' ? '🛑' : '⏰'));
+      const net = Number(t.netPnl || 0);
+      const sign = net >= 0 ? '+' : '';
+      const html =
+        `${icon} <b>SAHI VWAP+EMA — ${escapeHtml(tag)} ${escapeHtml(t.status.replace('_', ' '))}</b>\n\n` +
+        `• <b>Contract:</b> ${formatContractHtml(t.symbol)}\n` +
+        `• <b>Buy:</b> ₹${t.buyPrice ?? t.entryPrice} → <b>Exit:</b> ₹${t.exitPrice} (${escapeHtml(t.exitReason || t.status)})\n` +
+        `• <b>Qty:</b> ${t.qty} | <b>Charges:</b> ₹${t.charges ?? 0}\n` +
+        `• <b>Net P&amp;L:</b> <b>${sign}₹${net} (${sign}${t.returnPct ?? 0}%)</b>\n\n` +
+        `📊 <i>Combined: ${summary.totalTrades ?? 0}T • WR ${summary.winRatePct ?? 0}% • Net ₹${summary.totalNetPnl ?? 0}</i>`;
+      const color = net >= 0 ? 3066993 : 15158332;
+      lastRes = await _dispatchNotification(settings, `Sahi VWAP+EMA ${t.strategyCode} ${t.status}`, html, color);
+      if (lastRes.telegramSent || lastRes.discordSent) {
+        sentSet.add(exitKey);
+        sentSet.add(openKey);
+        dispatched += 1;
+      }
+    } else if (t.status === 'OPEN' && !sentSet.has(openKey) && (forceAsOfNow || entryDay === todayIso)) {
+      const html =
+        `🚀 <b>SAHI VWAP+EMA — NEW ${escapeHtml(t.optType)} SIGNAL (${escapeHtml(tag)})${overlapTag}</b>\n\n` +
+        `• <b>Buy Contract:</b> ${formatContractHtml(t.symbol)} @ <b>₹${t.buyPrice ?? t.entryPrice}</b>\n` +
+        `• <b>Qty:</b> ${t.qty} | <b>Value:</b> ₹${t.buyValue ?? t.capitalDeployed}\n` +
+        `• <b>SL (-20%):</b> ₹${t.stopLoss} | <b>BE Lock (+30%):</b> Cost+2% | <b>Target (+60%):</b> ₹${t.targetPrice}\n` +
+        `• <b>Setup:</b> ${escapeHtml(t.reason || '')}`;
+      lastRes = await _dispatchNotification(settings, `Sahi VWAP+EMA ${t.strategyCode} Entry`, html, 3066993);
+      if (lastRes.telegramSent || lastRes.discordSent) {
+        sentSet.add(openKey);
+        dispatched += 1;
+      }
+    }
+  }
+
+  if (dispatched === 0 && forceAsOfNow) {
+    const dSig = sahiData.signals?.modD || {};
+    const eSig = sahiData.signals?.modE || {};
+    const html =
+      `📊 <b>SAHI VWAP+EMA (MOD D &amp; MOD E) STATUS</b>\n\n` +
+      `• <b>Spot:</b> ₹${sahiData.spot} | <b>VWAP:</b> ₹${sahiData.signals?.vwap ?? 'N/A'} (${sahiData.signals?.vwapDistPct ?? 0}%)\n` +
+      `• <b>Mod D:</b> ${escapeHtml(dSig.status || 'WATCHING')}\n` +
+      `• <b>Mod E:</b> ${escapeHtml(eSig.status || 'WATCHING')}\n` +
+      `• <b>Combined P&amp;L:</b> ${summary.totalTrades ?? 0}T (${summary.openTrades ?? 0} open) • WR ${summary.winRatePct ?? 0}% • Net ₹${summary.totalNetPnl ?? 0}\n` +
+      `<i>${escapeHtml(sahiData.updatedAt || '')}</i>`;
+    lastRes = await _dispatchNotification(settings, 'Sahi VWAP+EMA Status', html, 3447003);
+    if (lastRes.telegramSent || lastRes.discordSent) {
+      return { sent: true, count: 1, statusOnly: true, ...lastRes };
+    }
+  }
+
+  if (dispatched > 0) {
+    saveSahiVwapAlertState({ sentKeys: [...sentSet] });
+    return { sent: true, count: dispatched, ...lastRes };
+  }
+  return { sent: false, skipped: true, reason: 'No new Sahi VWAP+EMA entries or exits today' };
+}
+
 module.exports = {
   triggerSignalAlert,
   getExecutedTrades,
@@ -1010,6 +1111,7 @@ module.exports = {
   sendRatio1x2Alert,
   sendFnoRsi15Alert,
   sendNiftyBtstBuyingAlert,
+  sendSahiVwapEmaAlert,
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
   formatContractHtml,

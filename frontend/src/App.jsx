@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award, Filter, Zap } from 'lucide-react';
+import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award, Filter, Zap, TrendingUp } from 'lucide-react';
 import AutomationConfig from './components/AutomationConfig';
 import DualEngineStrategy from './components/DualEngineStrategy';
 import IndiaProPicksTab from './components/IndiaProPicksTab';
 import FiveStrategyPortfolioTab from './components/FiveStrategyPortfolioTab';
 import FnoGoldmineTab from './components/FnoGoldmineTab';
 import BtstBuyingCompareTab from './components/BtstBuyingCompareTab';
+import SahiVwapEmaTab from './components/SahiVwapEmaTab';
 
 export default function App() {
   const [settings, setSettings] = useState(null);
@@ -127,6 +128,13 @@ export default function App() {
           <Zap size={16} /> NIFTY Quiet BTST
         </button>
         <button
+          className={`btn-secondary ${activeTab === 'sahi' ? 'btn-primary' : ''}`}
+          onClick={() => setActiveTab('sahi')}
+          style={{ background: activeTab === 'sahi' ? 'linear-gradient(135deg, #0284c7, #059669)' : '' }}
+        >
+          <TrendingUp size={16} /> Sahi VWAP+EMA (D &amp; E)
+        </button>
+        <button
           className={`btn-secondary ${activeTab === 'settings' ? 'btn-primary' : ''}`}
           onClick={() => setActiveTab('settings')}
           style={{ background: activeTab === 'settings' ? 'linear-gradient(135deg, #2563eb, #3b82f6)' : '' }}
@@ -140,6 +148,7 @@ export default function App() {
       {activeTab === 'propicks' && <IndiaProPicksTab key={`propicks-${refreshKey}`} />}
       {activeTab === 'fnorsi15' && <FnoGoldmineTab key={`fnorsi15-${refreshKey}`} />}
       {activeTab === 'btst' && <BtstBuyingCompareTab key={`btst-${refreshKey}`} />}
+      {activeTab === 'sahi' && <SahiVwapEmaTab key={`sahi-${refreshKey}`} />}
       {activeTab === 'settings' && <AutomationConfig settings={settings} onSaveSettings={handleSaveSettings} />}
     </div>
   );

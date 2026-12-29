@@ -11,6 +11,7 @@ const {
   sendRatio1x2Alert,
   sendFnoRsi15Alert,
   sendNiftyBtstBuyingAlert,
+  sendSahiVwapEmaAlert,
   dispatchIndividualTradeNotifications,
   formatContractHtml,
   buildSingleTradeHtml,
@@ -92,6 +93,9 @@ async function testBackendEngine() {
 
   const rBtstHol = await sendNiftyBtstBuyingAlert({ trades: [{ tradeId: 'BTST-1', status: 'OPEN' }], summary: {} }, {}, { nowOverride: holidayIst });
   assert.strictEqual(rBtstHol.skipped, true);
+
+  const rSahiHol = await sendSahiVwapEmaAlert({ trades: [{ tradeId: 'MOD_D-1', status: 'OPEN' }], summary: { combined: {} } }, {}, { nowOverride: holidayIst });
+  assert.strictEqual(rSahiHol.skipped, true);
   console.log('✓ Weekend, Holiday, Off-Hours & Live-Activation-Only Notification Gates verified!');
 
   // 5. Test Spaced Bold Contract Formatting & Strategy #3 Multi-Leg Output

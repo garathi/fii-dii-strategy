@@ -1,0 +1,104 @@
+{
+  "updatedAt": "2026-12-29 11:19:41 IST",
+  "feedSource": "NSE_LIVE_OPTION_CHAIN",
+  "vwapSource": "NIFTYBEES_REAL_VOL",
+  "spot": 25309.1,
+  "vix": 12.89,
+  "strategyMeta": {
+    "sourceUrl": "https://www.youtube.com/watch?v=Hwq7wsAHjZo",
+    "lotSize": 65,
+    "marginPerLot": 10000,
+    "rules": {
+      "modD": "9/21 EMA Fresh Cross + Session VWAP + Daily 20 EMA Align + Skip Expiry Day (2+ DTE ~Rs 150)",
+      "modE": "9/21 EMA Fresh Cross + Within 0.35% of Session VWAP + All Trading Days (2+ DTE ~Rs 150)",
+      "exit": "-20% SL | +30% -> Lock SL at Cost (+2%) | +60% Target | 15:15 IST Intraday Square-Off"
+    }
+  },
+  "signals": {
+    "spot": 25302.8,
+    "vwap": 25363.4,
+    "vwapDistPct": 0.24,
+    "ema9": 25320.03,
+    "ema21": 25333.63,
+    "dailyEma20": 25539.38,
+    "isExpiryToday": true,
+    "vixBlocked": false,
+    "inEntryWindow": true,
+    "rawCrossDir": null,
+    "overlapConsensus": false,
+    "modD": {
+      "code": "MOD_D",
+      "name": "Mod D (Daily 20EMA + Non-Expiry)",
+      "signal": null,
+      "technicalMatch": null,
+      "status": "SKIPPED_EXPIRY_DAY (Mod D skips weekly expiry)",
+      "dailyTrendOk": null,
+      "skipExpiryOk": false
+    },
+    "modE": {
+      "code": "MOD_E",
+      "name": "Mod E (VWAP <= 0.35% All-Days)",
+      "signal": null,
+      "technicalMatch": null,
+      "status": "WATCHING (VWAP Dist 0.24% / cap 0.35%)",
+      "vwapCapOk": true
+    }
+  },
+  "previewContracts": {
+    "expiry": "2027-01-05",
+    "dteDays": 7,
+    "source": "BSM_LIVE_SPOT",
+    "ce": {
+      "symbol": "NIFTY05JAN2725550CE",
+      "strike": 25550,
+      "ltp": 79.25,
+      "costPerLot": 5151.0
+    },
+    "pe": {
+      "symbol": "NIFTY05JAN2725200PE",
+      "strike": 25200,
+      "ltp": 94.65,
+      "costPerLot": 6152.0
+    }
+  },
+  "summary": {
+    "combined": {
+      "totalTrades": 0,
+      "openTrades": 0,
+      "closedTrades": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRatePct": 0.0,
+      "realizedNetPnl": 0,
+      "unrealizedNetPnl": 0,
+      "totalNetPnl": 0,
+      "totalCharges": 0
+    },
+    "modD": {
+      "totalTrades": 0,
+      "openTrades": 0,
+      "closedTrades": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRatePct": 0.0,
+      "realizedNetPnl": 0,
+      "unrealizedNetPnl": 0,
+      "totalNetPnl": 0,
+      "totalCharges": 0
+    },
+    "modE": {
+      "totalTrades": 0,
+      "openTrades": 0,
+      "closedTrades": 0,
+      "wins": 0,
+      "losses": 0,
+      "winRatePct": 0.0,
+      "realizedNetPnl": 0,
+      "unrealizedNetPnl": 0,
+      "totalNetPnl": 0,
+      "totalCharges": 0
+    }
+  },
+  "newEvents": [],
+  "trades": []
+}

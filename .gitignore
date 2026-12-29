@@ -29,6 +29,8 @@ backend/fno_rsi15_alert_state.json
 backend/fno_rsi15_calls.json
 backend/nifty_btst_buying_positions.json
 backend/nifty_btst_alert_state.json
+backend/sahi_vwap_ema_positions.json
+backend/sahi_vwap_ema_alert_state.json
 backend/upstox_nse_isin_cache.json
 backend/upstox_mcx_instruments_cache.json
 backend/dual_engine_daily_cache.json

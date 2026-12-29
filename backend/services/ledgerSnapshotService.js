@@ -18,6 +18,7 @@ const TRACKED_FILES = [
   'propicks_swing_positions.json',
   'fno_rsi15_calls.json',
   'nifty_btst_buying_positions.json',
+  'sahi_vwap_ema_positions.json',
   'bull_put_positions.json',
   'pullback_mr_positions.json',
   'trade_logs.json',
@@ -27,6 +28,7 @@ const TRACKED_FILES = [
   'propicks_alert_state.json',
   'fno_rsi15_alert_state.json',
   'nifty_btst_alert_state.json',
+  'sahi_vwap_ema_alert_state.json',
 ];
 
 let lastSyncedHash = null;

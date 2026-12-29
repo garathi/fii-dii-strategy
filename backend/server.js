@@ -51,6 +51,7 @@ const {
   sendRatio1x2Alert,
   sendFnoRsi15Alert,
   sendNiftyBtstBuyingAlert,
+  sendSahiVwapEmaAlert,
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
 } = require('./services/alertNotifier');
@@ -100,6 +101,7 @@ const propicksBaselinePath = path.join(__dirname, 'india_propicks_baseline.json'
 const propicksStatePath = path.join(__dirname, 'propicks_india_state.json');
 const fnoRsi15StatePath = path.join(__dirname, 'fno_rsi15_state.json');
 const niftyBtstStatePath = path.join(__dirname, 'nifty_btst_buying_state.json');
+const sahiVwapEmaStatePath = path.join(__dirname, 'sahi_vwap_ema_state.json');
 
 function readDualEngineState() {
   if (fs.existsSync(dualStatePath)) {
@@ -141,6 +143,15 @@ function readNiftyBtstState() {
   if (fs.existsSync(niftyBtstStatePath)) {
     try {
       return JSON.parse(fs.readFileSync(niftyBtstStatePath, 'utf-8'));
+    } catch (e) {}
+  }
+  return null;
+}
+
+function readSahiVwapEmaState() {
+  if (fs.existsSync(sahiVwapEmaStatePath)) {
+    try {
+      return JSON.parse(fs.readFileSync(sahiVwapEmaStatePath, 'utf-8'));
     } catch (e) {}
   }
   return null;
@@ -239,6 +250,11 @@ app.post('/api/refresh-all-rates', async (req, res) => {
     await runPythonScript('propicks_india_scanner.py');
     await runPythonScript('fno_rsi15_scanner.py');
     await runPythonScript('nifty_btst_buying_runner.py');
+    await runPythonScript('sahi_vwap_ema_runner.py');
+    const sahiData = readSahiVwapEmaState();
+    if (sahiData) {
+      await sendSahiVwapEmaAlert(sahiData, userSettings, { forceAsOfNow: false });
+    }
     await saveLiveSnapshot();
     res.json({ success: true, message: 'Live market rates refreshed across active strategies!', timestamp: new Date().toISOString() });
   } catch (err) {
@@ -1057,6 +1073,51 @@ app.post('/api/btst-buying/notify-now', async (req, res) => {
   }
 });
 
+// 19. Sahi HQ VWAP + Fresh 9/21 EMA (Mod D & Mod E Independent Ledgers)
+app.get('/api/sahi-vwap-ema/status', async (req, res) => {
+  try {
+    let data = readSahiVwapEmaState();
+    const isStale = !data || !fs.existsSync(sahiVwapEmaStatePath) || (Date.now() - fs.statSync(sahiVwapEmaStatePath).mtimeMs > 2 * 60 * 1000);
+    if (isStale) {
+      await runPythonScript('sahi_vwap_ema_runner.py');
+      data = readSahiVwapEmaState();
+      if (data) {
+        await sendSahiVwapEmaAlert(data, userSettings, { forceAsOfNow: false });
+      }
+    }
+    res.json({ success: Boolean(data), data });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/sahi-vwap-ema/run-now', async (req, res) => {
+  try {
+    await runPythonScript('sahi_vwap_ema_runner.py');
+    const data = readSahiVwapEmaState();
+    let alertResult = null;
+    if (req.body?.notify && data) {
+      alertResult = await sendSahiVwapEmaAlert(data, userSettings, { forceAsOfNow: false });
+    }
+    await saveLiveSnapshot();
+    res.json({ success: Boolean(data), data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/sahi-vwap-ema/notify-now', async (req, res) => {
+  try {
+    await runPythonScript('sahi_vwap_ema_runner.py');
+    const data = readSahiVwapEmaState();
+    if (!data) return res.status(500).json({ success: false, error: 'Failed to evaluate Sahi VWAP+EMA strategy' });
+    const alertResult = await sendSahiVwapEmaAlert(data, userSettings, { forceAsOfNow: true });
+    res.json({ success: true, data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.get('*', (req, res) => {
@@ -1100,6 +1161,11 @@ async function runStartupAutoFetch() {
   await runPythonScript('propicks_india_scanner.py');
   await runPythonScript('fno_rsi15_scanner.py');
   await runPythonScript('nifty_btst_buying_runner.py');
+  await runPythonScript('sahi_vwap_ema_runner.py');
+  const sahiStartup = readSahiVwapEmaState();
+  if (sahiStartup) {
+    await sendSahiVwapEmaAlert(sahiStartup, userSettings, { forceAsOfNow: false });
+  }
   await saveLiveSnapshot();
 }
 
@@ -1172,6 +1238,11 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     const btstData = readNiftyBtstState();
     if (btstData) {
       await sendNiftyBtstBuyingAlert(btstData, userSettings, { forceAsOfNow: false });
+    }
+    await runPythonScript('sahi_vwap_ema_runner.py');
+    const sahiData = readSahiVwapEmaState();
+    if (sahiData) {
+      await sendSahiVwapEmaAlert(sahiData, userSettings, { forceAsOfNow: false });
     }
     await saveLiveSnapshot();
   } catch (err) {
