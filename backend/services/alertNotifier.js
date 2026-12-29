@@ -1,7 +1,7 @@
 const axios = require('axios');
 const path = require('path');
 const fs = require('fs');
-const { isLiveNseMarketHours, getIstNow } = require('./nseCalendar');
+const { isLiveNseMarketHours, isNseTradingDay, getIstNow } = require('./nseCalendar');
 
 // Persistent trade log
 const LOG_FILE = path.join(__dirname, '..', 'trade_logs.json');
@@ -162,7 +162,7 @@ function getDualAlertState() {
       return JSON.parse(fs.readFileSync(DUAL_STATE_FILE, 'utf-8'));
     } catch (e) {}
   }
-  return { lastWeeklyKey: null, lastOrbKey: null };
+  return { lastWeeklyKey: null, lastOrbKey: null, lastExitKey: null };
 }
 
 function saveDualAlertState(state) {
@@ -207,7 +207,14 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   if (!dualData || !dualData.market) {
     return { sent: false, reason: 'No dual-engine data available' };
   }
-  if (!forceAsOfNow && !isLiveNseMarketHours(nowOverride || new Date())) {
+  const nowRef = nowOverride || new Date();
+  const exitEvents = dualData.exitEvents || [];
+  const hasExitsRaw = exitEvents.length > 0;
+  // Allow legitimate same-day EOD square-off exit alerts up to 15:35 IST on NSE trading days
+  const istNowRef = getIstNow(nowRef);
+  const istMinsRef = istNowRef.getHours() * 60 + istNowRef.getMinutes();
+  const inExtendedExitWindow = hasExitsRaw && isNseTradingDay(istNowRef) && istMinsRef >= (9 * 60 + 15) && istMinsRef <= (15 * 60 + 35);
+  if (!forceAsOfNow && !isLiveNseMarketHours(nowRef) && !inExtendedExitWindow) {
     return { sent: false, skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
   }
 
@@ -215,17 +222,19 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   const wk = dualData.engineAWeeklyVrp || {};
   const orb = dualData.engineBOrb || {};
   const mkt = dualData.market || {};
-  const exitEvents = dualData.exitEvents || [];
   const pnl = dualData.pnlSummary || {};
   const activeWk = dualData.activeWeeklyPosition;
   const activeOrb = dualData.activeOrbPosition;
 
   const weeklyKey = `${dualData.sessionDate}|${wk.status}|${(wk.legs || []).map(l => `${l.symbol}@${l.ltp}`).join(',')}`;
-  const orbKey = `${dualData.sessionDate}|${orb.direction || 'WAIT'}|${orb.symbol || ''}`;
+  const orbKey = activeOrb?.status === 'OPEN'
+    ? `${dualData.sessionDate}|${activeOrb.symbol}|${activeOrb.entryTime || ''}`
+    : `${dualData.sessionDate}|${orb.direction || 'WAIT'}|${orb.symbol || ''}`;
+  const exitKey = exitEvents.map(e => `${dualData.sessionDate}|${e.symbol}:${e.reason}:${e.exitPrice}:${e.exitOrderId || ''}`).join('|');
 
   const weeklyActivated = Boolean(activeWk) && prev.lastWeeklyKey !== weeklyKey;
-  const orbActivated = Boolean(orb.direction && activeOrb) && prev.lastOrbKey !== orbKey;
-  const hasExits = exitEvents.length > 0;
+  const orbActivated = Boolean(activeOrb && activeOrb.status === 'OPEN') && prev.lastOrbKey !== orbKey;
+  const hasExits = hasExitsRaw && (!exitKey || prev.lastExitKey !== exitKey);
 
   if (!forceAsOfNow && !weeklyActivated && !orbActivated && !hasExits) {
     return { sent: false, skipped: true, reason: 'No live Dual-Engine activation or exit signal' };
@@ -342,7 +351,11 @@ async function sendDualEngineTradeAlert(dualData, settings = {}, options = {}) {
   }
 
   if (results.sent) {
-    saveDualAlertState({ lastWeeklyKey: weeklyKey, lastOrbKey: orbKey });
+    saveDualAlertState({
+      lastWeeklyKey: weeklyKey,
+      lastOrbKey: orbKey,
+      lastExitKey: exitKey || prev.lastExitKey || null,
+    });
   }
   return results;
 }

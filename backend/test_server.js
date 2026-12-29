@@ -61,6 +61,29 @@ async function testBackendEngine() {
   const rDualHol = await sendDualEngineTradeAlert({ market: {}, engineAWeeklyVrp: {}, engineBOrb: {} }, {}, { nowOverride: holidayIst });
   assert.strictEqual(rDualHol.skipped, true);
 
+  // Verify EOD exit alert is NOT silenced at 15:30 IST (within 15:35 EOD exit grace window) while still blocked at 16:00
+  const tradeLogsFile = path.join(__dirname, 'trade_logs.json');
+  const prevTradeLogs = fs.existsSync(tradeLogsFile) ? fs.readFileSync(tradeLogsFile, 'utf-8') : null;
+  try {
+    const eodPayload = {
+      sessionDate: '2026-12-28',
+      feedSource: 'TEST',
+      optionPriceSource: 'TEST',
+      market: { niftySpot: 25250, indiaVix: 14.0, vrp: 0 },
+      engineAWeeklyVrp: { status: 'DISABLED', legs: [] },
+      engineBOrb: { status: 'CLOSED', direction: 'PE', symbol: 'NIFTY29DEC2625200PE' },
+      exitEvents: [{ symbol: 'NIFTY29DEC2625200PE', reason: 'ORB_EOD_EXIT', qty: 650, entryPrice: 25.0, exitPrice: 20.6, charges: 273.94, netPnl: -3133.94 }],
+      pnlSummary: { netRealizedPnl: -3133.94, totalNetPnl: -3133.94 },
+    };
+    const rEod1530 = await sendDualEngineTradeAlert(eodPayload, {}, { nowOverride: new Date('2026-12-28T15:30:00+05:30') });
+    assert.strictEqual(Boolean(rEod1530.skipped), false);
+    const rEod1600 = await sendDualEngineTradeAlert(eodPayload, {}, { nowOverride: new Date('2026-12-28T16:00:00+05:30') });
+    assert.strictEqual(rEod1600.skipped, true);
+  } finally {
+    if (prevTradeLogs !== null) fs.writeFileSync(tradeLogsFile, prevTradeLogs);
+    else if (fs.existsSync(tradeLogsFile)) fs.rmSync(tradeLogsFile, { force: true });
+  }
+
   const rIndAfter = await dispatchIndividualTradeNotifications({ allTrades: [] }, {}, { nowOverride: mondayAfterClose });
   assert.strictEqual(rIndAfter.skipped, true);
 

@@ -505,8 +505,8 @@ def update_positions_for_tick(
     # Check persistent SQLite daily lock BEFORE any new entry (survives JSON wipes & restarts)
     locked_today = store.is_locked_today(td_str) if store is not None else False
 
-    # Open ORB if triggered today, not yet opened/closed today, not locked, and affordable
-    if orb_pos is None and not locked_today and orb_state.get("direction") and orb_state.get("qty", 0) > 0:
+    # Open ORB only before 14:45 IST so we never open an intraday trade right before 15:15 EOD square-off
+    if orb_pos is None and not locked_today and t < time(14, 45) and orb_state.get("direction") and orb_state.get("qty", 0) > 0:
         can_enter = True
         entry_order_id: Optional[str] = None
         ent_px = float(orb_state["ltp"])

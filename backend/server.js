@@ -230,6 +230,10 @@ app.post('/api/refresh-all-rates', async (req, res) => {
   try {
     console.log('🔄 [MASTER REFRESH]: Running active live market scans...');
     await runPythonScript('dual_engine_runner.py');
+    const dualData = readDualEngineState();
+    if (dualData) {
+      await sendDualEngineTradeAlert(dualData, userSettings, { forceAsOfNow: false });
+    }
     await runPythonScript('jsb_five_runners.py');
     await runPythonScript('five_strategy_portfolio.py');
     await runPythonScript('propicks_india_scanner.py');
@@ -585,6 +589,10 @@ app.get('/api/dual-engine/status', async (req, res) => {
         dualEngineBusy = false;
       }
       data = readDualEngineState();
+      if (data) {
+        const alertRes = await sendDualEngineTradeAlert(data, userSettings, { forceAsOfNow: false });
+        if (alertRes?.sent) await saveLiveSnapshot();
+      }
     }
     // Check outbound IP on status polls (throttled to once per 60s so ipify never rate-limits)
     if (!lastOutboundIpInfo.outboundIpv4 || Date.now() - lastStatusIpCheckMs >= 60 * 1000) {
@@ -1083,6 +1091,10 @@ async function runStartupAutoFetch() {
   await checkAndLogOutboundIp('startup');
   console.log('\n🚀 [STARTUP]: Fetching real live market quotes for active strategies (sequential to respect 512MB RAM)...');
   await runPythonScript('dual_engine_runner.py');
+  const dualStartup = readDualEngineState();
+  if (dualStartup) {
+    await sendDualEngineTradeAlert(dualStartup, userSettings, { forceAsOfNow: false });
+  }
   await runPythonScript('jsb_five_runners.py');
   await runPythonScript('five_strategy_portfolio.py');
   await runPythonScript('propicks_india_scanner.py');
@@ -1103,11 +1115,19 @@ setInterval(async () => {
       await checkAndLogOutboundIp('engine_b_poll');
     }
     const prevDual = readDualEngineState();
+    const prevEntryKey = prevDual?.activeOrbPosition?.status === 'OPEN'
+      ? `${prevDual.sessionDate}|${prevDual.activeOrbPosition.symbol}|${prevDual.activeOrbPosition.entryTime || ''}`
+      : '';
     const prevExitKey = (prevDual?.exitEvents || []).map(e => `${e.symbol}:${e.reason}:${e.exitOrderId || ''}`).join('|');
     await runPythonScriptWithOutput('dual_engine_runner.py', ['--fast-tick'], 30000);
     const dualData = readDualEngineState();
+    const nextEntryKey = dualData?.activeOrbPosition?.status === 'OPEN'
+      ? `${dualData.sessionDate}|${dualData.activeOrbPosition.symbol}|${dualData.activeOrbPosition.entryTime || ''}`
+      : '';
     const nextExitKey = (dualData?.exitEvents || []).map(e => `${e.symbol}:${e.reason}:${e.exitOrderId || ''}`).join('|');
-    if (dualData && nextExitKey && nextExitKey !== prevExitKey) {
+    const hasNewOrbEntry = Boolean(nextEntryKey && nextEntryKey !== prevEntryKey);
+    const hasNewExit = Boolean(nextExitKey && nextExitKey !== prevExitKey);
+    if (dualData && (hasNewOrbEntry || hasNewExit)) {
       await sendDualEngineTradeAlert(dualData, userSettings, { forceAsOfNow: false });
       await saveLiveSnapshot();
     }

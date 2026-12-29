@@ -341,6 +341,29 @@ class TestDualEnginePositionsAndPnl(unittest.TestCase):
             self.assertEqual(res["closeSource"], "BROKER_MANUAL")
             self.assertEqual(len(broker.placed_orders), 1)
 
+    def test_blocks_late_afternoon_instant_eod_orb_entry(self) -> None:
+        ledger = {"activeWeekly": None, "activeOrb": None, "closedTrades": []}
+        orb_trigger = {
+            "direction": "PE",
+            "symbol": "NIFTY29DEC2625200PE",
+            "strike": 25200,
+            "ltp": 20.6,
+            "lots": 10,
+            "qty": 650,
+            "entrySpot": 25250.0,
+            "slSpot": 25300.0,
+            "trailTriggerSpot": 25200.0,
+        }
+        # Wakeup at 15:18 IST MUST NOT open a phantom trade just to close it at 20.6->20.6 in same tick!
+        ledger_after, exits = update_positions_for_tick(
+            ledger, datetime(2026, 12, 28, 15, 18), date(2026, 12, 28), 25250.0, 14.0,
+            False, date(2026, 12, 29), False, 1, [], orb_trigger, lambda k, t: (20.6, "TEST"),
+            enable_engine_a=False,
+        )
+        self.assertIsNone(ledger_after["activeOrb"])
+        self.assertEqual(exits, [])
+        self.assertEqual(ledger_after["closedTrades"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
