@@ -84,22 +84,28 @@ export default function AutomationConfig({ settings, onSaveSettings }) {
   };
 
   const fileCount = Object.keys(snapInfo?.files || {}).length;
-  const isDurable = Boolean(persistInfo?.durable);
+  const hasPersistError = Boolean(persistInfo?.lastError);
+  const isDurable = Boolean(persistInfo?.durable) && !hasPersistError;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginBottom: '2rem' }}>
       {/* Persistent Ledger & Trade Rate Store */}
-      <div className="glass-panel" style={{ padding: '1.5rem', border: `1px solid ${isDurable ? 'rgba(52,211,153,0.4)' : 'rgba(251,191,36,0.45)'}` }}>
+      <div className="glass-panel" style={{ padding: '1.5rem', border: `1px solid ${hasPersistError ? 'rgba(248,113,113,0.55)' : (isDurable ? 'rgba(52,211,153,0.4)' : 'rgba(251,191,36,0.45)')}` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Database size={18} style={{ color: isDurable ? '#34d399' : '#fbbf24' }} /> Trade &amp; P&amp;L Persistence Store
+              <Database size={18} style={{ color: hasPersistError ? '#f87171' : (isDurable ? '#34d399' : '#fbbf24') }} /> Trade &amp; P&amp;L Persistence Store
             </h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
-              Mode: <strong style={{ color: isDurable ? '#34d399' : '#fbbf24' }}>{persistInfo?.label || 'Checking...'}</strong> • {fileCount} active ledger file(s)
+              Mode: <strong style={{ color: hasPersistError ? '#f87171' : (isDurable ? '#34d399' : '#fbbf24') }}>{persistInfo?.label || 'Checking...'}</strong> • {fileCount} active ledger file(s)
               {persistInfo?.lastSyncedAt ? ` • Last Cloud Sync: ${persistInfo.lastSyncedAt}` : ''}
               {persistInfo?.lastRestoredAt ? ` • Boot Restored (${persistInfo.lastRestoredFrom}): ${persistInfo.lastRestoredAt}` : ''}
             </p>
+            {hasPersistError && (
+              <p style={{ fontSize: '0.78rem', color: '#fca5a5', marginTop: '0.4rem', fontWeight: 600 }}>
+                Connection Error: {persistInfo.lastError}. For Upstash, use the REST API HTTPS URL (<code>https://....upstash.io</code>) in <code>UPSTASH_REDIS_REST_URL</code>, not <code>redis-cli ...</code>.
+              </p>
+            )}
             {!isDurable && (
               <p style={{ fontSize: '0.76rem', color: '#fde68a', marginTop: '0.4rem' }}>
                 Warning: Render&apos;s default disk wipes runtime JSON files back to Git on restart. To persist trades across every restart/deploy automatically, set <code>UPSTASH_REDIS_REST_URL</code> + <code>UPSTASH_REDIS_REST_TOKEN</code> OR <code>GITHUB_GIST_ID</code> + <code>GITHUB_TOKEN</code> OR mount a disk at <code>LEDGER_PERSIST_DIR</code> in Render Environment.

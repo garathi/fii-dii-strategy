@@ -128,8 +128,8 @@ export default function MultibaggerTab() {
           <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(15, 23, 42, 0.45)', border: '1px solid rgba(255,255,255,0.08)' }}>
             <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Strict Entry &amp; E3 Exit Mechanism</div>
             <div style={{ fontSize: '0.77rem', lineHeight: 1.45, marginTop: '0.2rem' }}>
-              • Entry: Stage-2, DryVol `≤0.92x`, Base `≤15%`, `RS6M ≥+20%`, `RVOL ≥3.3x`, Gain `≥4.5%`<br />
-              • Exit (`E3`): `-22%` SL | `+60% → -30%` Trail | `5d &lt; 200 DMA` (after 40 sessions)
+              • Entry: Stage-2, DryVol ≤0.92x, Base ≤15%, RS6M ≥+20%, RVOL ≥3.3x, Gain ≥4.5%<br />
+              • Exit (E3): -22% SL | +60% → -30% Trail | 5d &lt; 200 DMA (after 40 sessions)
             </div>
           </div>
         </div>
@@ -248,7 +248,7 @@ export default function MultibaggerTab() {
       <div className="glass-card" style={{ padding: '1.1rem', overflowX: 'auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.65rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <h3 style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <AlertTriangle size={16} color="#fbbf24" /> Coiled Pre-Breakout Watchlist ({watchlist.length} — Wait for RVOL ≥ 3.0x Breakout, NOT Active Trades)
+            <AlertTriangle size={16} color="#fbbf24" /> Coiled Pre-Breakout Watchlist ({watchlist.length} — Wait for RVOL ≥ 3.3x Breakout, NOT Active Trades)
           </h3>
         </div>
         {watchlist.length === 0 ? (
