@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award, Filter, Zap, TrendingUp } from 'lucide-react';
+import { Activity, RefreshCw, Sliders, Layers, CheckCircle, Sparkles, Award, Filter, Zap, TrendingUp, Rocket } from 'lucide-react';
 import AutomationConfig from './components/AutomationConfig';
 import DualEngineStrategy from './components/DualEngineStrategy';
 import IndiaProPicksTab from './components/IndiaProPicksTab';
@@ -7,6 +7,7 @@ import FiveStrategyPortfolioTab from './components/FiveStrategyPortfolioTab';
 import FnoGoldmineTab from './components/FnoGoldmineTab';
 import BtstBuyingCompareTab from './components/BtstBuyingCompareTab';
 import SahiVwapEmaTab from './components/SahiVwapEmaTab';
+import MultibaggerTab from './components/MultibaggerTab';
 
 export default function App() {
   const [settings, setSettings] = useState(null);
@@ -135,6 +136,13 @@ export default function App() {
           <TrendingUp size={16} /> Sahi VWAP+EMA (D &amp; E)
         </button>
         <button
+          className={`btn-secondary ${activeTab === 'multibagger' ? 'btn-primary' : ''}`}
+          onClick={() => setActiveTab('multibagger')}
+          style={{ background: activeTab === 'multibagger' ? 'linear-gradient(135deg, #f59e0b, #ea580c)' : '' }}
+        >
+          <Rocket size={16} /> 5x Multibagger VCP
+        </button>
+        <button
           className={`btn-secondary ${activeTab === 'settings' ? 'btn-primary' : ''}`}
           onClick={() => setActiveTab('settings')}
           style={{ background: activeTab === 'settings' ? 'linear-gradient(135deg, #2563eb, #3b82f6)' : '' }}
@@ -149,6 +157,7 @@ export default function App() {
       {activeTab === 'fnorsi15' && <FnoGoldmineTab key={`fnorsi15-${refreshKey}`} />}
       {activeTab === 'btst' && <BtstBuyingCompareTab key={`btst-${refreshKey}`} />}
       {activeTab === 'sahi' && <SahiVwapEmaTab key={`sahi-${refreshKey}`} />}
+      {activeTab === 'multibagger' && <MultibaggerTab key={`multibagger-${refreshKey}`} />}
       {activeTab === 'settings' && <AutomationConfig settings={settings} onSaveSettings={handleSaveSettings} />}
     </div>
   );

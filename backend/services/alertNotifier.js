@@ -435,6 +435,17 @@ function buildSahiVwapOpenHtml(t, tag = '', overlapTag = '') {
   );
 }
 
+function buildMultibaggerOpenHtml(t) {
+  const curPx = t.currentPrice ?? t.entryPrice;
+  const openNet = t.netPnl ?? 0;
+  return (
+    `🚀 <b>5x MULTIBAGGER VCP IGNITION: ${escapeHtml(t.symbol)}</b>\n\n` +
+    `• <b>Rec. Buy:</b> <b>₹${t.entryPrice}</b> | <b>Current:</b> <b>₹${curPx}</b> | <b>Net P&amp;L:</b> <b>${_formatSignedRupees(openNet)}</b>\n` +
+    `• <b>Qty:</b> ${t.qty} (₹1L Paper) | <b>SL (-18%):</b> ₹${t.stopLoss} | <b>Trail Arm (+35%):</b> ₹${t.trailActivateAt}\n` +
+    `• <b>Metrics:</b> RVOL <b>${t.rvol}x</b> | Base20 ${t.base20Pct}% | DryVol ${t.volDryRatio}x | RS6M +${t.rs6mPct}%`
+  );
+}
+
 async function _dispatchNotification(settings, title, msgHtml, color = 3447003) {
   const plain = msgHtml.replace(/<[^>]+>/g, '');
   const out = { telegramSent: false, discordSent: false };
@@ -1164,6 +1175,90 @@ async function sendSahiVwapEmaAlert(sahiData, settings = {}, options = {}) {
   return { sent: false, skipped: true, reason: 'No new Sahi VWAP+EMA entries or exits today' };
 }
 
+const MB_ALERT_STATE_FILE = path.join(__dirname, '..', 'multibagger_alert_state.json');
+
+function getMbAlertState() {
+  if (fs.existsSync(MB_ALERT_STATE_FILE)) {
+    try {
+      return JSON.parse(fs.readFileSync(MB_ALERT_STATE_FILE, 'utf-8'));
+    } catch (e) {}
+  }
+  return { sentKeys: [] };
+}
+
+function saveMbAlertState(st) {
+  st.sentKeys = (st.sentKeys || []).slice(-600);
+  fs.writeFileSync(MB_ALERT_STATE_FILE, JSON.stringify(st, null, 2));
+}
+
+async function sendMultibaggerIgnitionAlert(mbData, settings = {}, options = {}) {
+  const { forceAsOfNow = false, nowOverride = null } = options;
+  if (!mbData) return { sent: false, reason: 'No Multibagger Ignition data available' };
+  const refNow = nowOverride || new Date();
+  if (!forceAsOfNow && !isLiveNseMarketHours(refNow)) {
+    return { sent: false, skipped: true, reason: 'Outside live NSE market hours (weekend/holiday/closed)' };
+  }
+
+  const todayIso = getIstNow(refNow).toISOString().slice(0, 10);
+  const st = getMbAlertState();
+  const sentSet = new Set(st.sentKeys || []);
+  const trades = mbData.trades || [];
+  const summary = mbData.summary || {};
+
+  let dispatched = 0;
+  let lastRes = {};
+  for (const t of [...trades].reverse()) {
+    const isClosed = t.status && t.status !== 'OPEN';
+    const openKey = `MB:${t.tradeId}:OPEN`;
+    const exitKey = `MB:${t.tradeId}:EXIT:${t.status}`;
+    const entryDay = String(t.entryTime || '').slice(0, 10);
+    const exitDay = String(t.exitTime || '').slice(0, 10);
+
+    if (isClosed && !sentSet.has(exitKey) && (forceAsOfNow || exitDay === todayIso)) {
+      const net = Number(t.netPnl || 0);
+      const icon = net >= 0 ? '🏆' : '🛑';
+      const html =
+        `${icon} <b>5x MULTIBAGGER VCP — ${escapeHtml(t.status.replace('_', ' '))}: ${escapeHtml(t.symbol)}</b>\n\n` +
+        `• <b>Rec. Buy:</b> ₹${t.entryPrice} → <b>Exit:</b> ₹${t.exitPrice} (${t.returnPct >= 0 ? '+' : ''}${t.returnPct}%)\n` +
+        `• <b>Qty:</b> ${t.qty} | <b>Charges:</b> ₹${t.charges ?? 0} | <b>Net P&amp;L:</b> <b>${_formatSignedRupees(net)}</b>\n\n` +
+        `📊 <i>Ledger: ${summary.totalTrades ?? 0}T • WR ${summary.winRatePct ?? 0}% • Net ₹${summary.totalNetPnl ?? 0}</i>`;
+      lastRes = await _dispatchNotification(settings, `Multibagger ${t.status}: ${t.symbol}`, html, net >= 0 ? 3066993 : 15158332);
+      if (lastRes.telegramSent || lastRes.discordSent) {
+        sentSet.add(exitKey);
+        sentSet.add(openKey);
+        dispatched += 1;
+      }
+    } else if (t.status === 'OPEN' && !sentSet.has(openKey) && (forceAsOfNow || entryDay === todayIso)) {
+      const html = buildMultibaggerOpenHtml(t);
+      lastRes = await _dispatchNotification(settings, `New Multibagger VCP Ignition: ${t.symbol}`, html, 3066993);
+      if (lastRes.telegramSent || lastRes.discordSent) {
+        sentSet.add(openKey);
+        dispatched += 1;
+      }
+    }
+  }
+
+  if (dispatched === 0 && forceAsOfNow) {
+    const watchCount = (mbData.coiledWatchlist || []).length;
+    const html =
+      `💎 <b>5x MULTIBAGGER VCP SCAN STATUS</b>\n\n` +
+      `• <b>Rule:</b> Stage-2 + Tight Base ≤16% + DryVol ≤0.95 + RVOL ≥3x + RS6M ≥15%\n` +
+      `• <b>Today Ignitions:</b> ${(mbData.ignitionSignals || []).length} | <b>Coiled Watchlist:</b> ${watchCount}\n` +
+      `• <b>Paper Ledger:</b> ${summary.totalTrades ?? 0}T (${summary.openTrades ?? 0} open) • WR ${summary.winRatePct ?? 0}% • Net ₹${summary.totalNetPnl ?? 0}\n` +
+      `<i>${escapeHtml(mbData.updatedAt || '')}</i>`;
+    lastRes = await _dispatchNotification(settings, '5x Multibagger VCP Status', html, 3447003);
+    if (lastRes.telegramSent || lastRes.discordSent) {
+      return { sent: true, count: 1, statusOnly: true, ...lastRes };
+    }
+  }
+
+  if (dispatched > 0) {
+    saveMbAlertState({ sentKeys: [...sentSet] });
+    return { sent: true, count: dispatched, ...lastRes };
+  }
+  return { sent: false, skipped: true, reason: 'No new Multibagger VCP ignitions or exits today' };
+}
+
 module.exports = {
   triggerSignalAlert,
   getExecutedTrades,
@@ -1174,6 +1269,7 @@ module.exports = {
   sendFnoRsi15Alert,
   sendNiftyBtstBuyingAlert,
   sendSahiVwapEmaAlert,
+  sendMultibaggerIgnitionAlert,
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
   formatContractHtml,
@@ -1182,4 +1278,5 @@ module.exports = {
   buildFnoRsi15OpenHtml,
   buildNiftyBtstOpenHtml,
   buildSahiVwapOpenHtml,
+  buildMultibaggerOpenHtml,
 };

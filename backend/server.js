@@ -52,6 +52,7 @@ const {
   sendFnoRsi15Alert,
   sendNiftyBtstBuyingAlert,
   sendSahiVwapEmaAlert,
+  sendMultibaggerIgnitionAlert,
   dispatchIndividualTradeNotifications,
   sendMonthlyPortfolioReportAlert,
 } = require('./services/alertNotifier');
@@ -102,6 +103,7 @@ const propicksStatePath = path.join(__dirname, 'propicks_india_state.json');
 const fnoRsi15StatePath = path.join(__dirname, 'fno_rsi15_state.json');
 const niftyBtstStatePath = path.join(__dirname, 'nifty_btst_buying_state.json');
 const sahiVwapEmaStatePath = path.join(__dirname, 'sahi_vwap_ema_state.json');
+const multibaggerStatePath = path.join(__dirname, 'multibagger_state.json');
 
 function readDualEngineState() {
   if (fs.existsSync(dualStatePath)) {
@@ -152,6 +154,15 @@ function readSahiVwapEmaState() {
   if (fs.existsSync(sahiVwapEmaStatePath)) {
     try {
       return JSON.parse(fs.readFileSync(sahiVwapEmaStatePath, 'utf-8'));
+    } catch (e) {}
+  }
+  return null;
+}
+
+function readMultibaggerState() {
+  if (fs.existsSync(multibaggerStatePath)) {
+    try {
+      return JSON.parse(fs.readFileSync(multibaggerStatePath, 'utf-8'));
     } catch (e) {}
   }
   return null;
@@ -262,6 +273,11 @@ app.post('/api/refresh-all-rates', async (req, res) => {
     const sahiData = readSahiVwapEmaState();
     if (sahiData) {
       await sendSahiVwapEmaAlert(sahiData, userSettings, { forceAsOfNow: false });
+    }
+    await runPythonScript('multibagger_ignition_scanner.py', '--check-open-only');
+    const mbRefresh = readMultibaggerState();
+    if (mbRefresh) {
+      await sendMultibaggerIgnitionAlert(mbRefresh, userSettings, { forceAsOfNow: false });
     }
     await saveLiveSnapshot();
     res.json({ success: true, message: 'Live market rates refreshed across active strategies!', timestamp: new Date().toISOString() });
@@ -1129,6 +1145,51 @@ app.post('/api/sahi-vwap-ema/notify-now', async (req, res) => {
   }
 });
 
+// 20. 5x Multibagger Early Stage-2 VCP Ignition Scanner (490 Nifty 500 NSE Universe)
+app.get('/api/multibagger/status', async (req, res) => {
+  try {
+    let data = readMultibaggerState();
+    const isStale = !data || !fs.existsSync(multibaggerStatePath) || (Date.now() - fs.statSync(multibaggerStatePath).mtimeMs > 6 * 60 * 60 * 1000);
+    if (isStale) {
+      await runPythonScript('multibagger_ignition_scanner.py');
+      data = readMultibaggerState();
+      if (data) {
+        await sendMultibaggerIgnitionAlert(data, userSettings, { forceAsOfNow: false });
+      }
+    }
+    res.json({ success: Boolean(data), data });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/multibagger/scan-now', async (req, res) => {
+  try {
+    await runPythonScript('multibagger_ignition_scanner.py');
+    const data = readMultibaggerState();
+    let alertResult = null;
+    if (req.body?.notify && data) {
+      alertResult = await sendMultibaggerIgnitionAlert(data, userSettings, { forceAsOfNow: false });
+    }
+    await saveLiveSnapshot();
+    res.json({ success: Boolean(data), data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/multibagger/notify-now', async (req, res) => {
+  try {
+    await runPythonScript('multibagger_ignition_scanner.py', '--check-open-only');
+    const data = readMultibaggerState();
+    if (!data) return res.status(500).json({ success: false, error: 'Failed to load Multibagger VCP state' });
+    const alertResult = await sendMultibaggerIgnitionAlert(data, userSettings, { forceAsOfNow: true });
+    res.json({ success: true, data, alertResult });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 app.get('*', (req, res) => {
@@ -1180,6 +1241,11 @@ async function runStartupAutoFetch() {
   const sahiStartup = readSahiVwapEmaState();
   if (sahiStartup) {
     await sendSahiVwapEmaAlert(sahiStartup, userSettings, { forceAsOfNow: false });
+  }
+  await runPythonScript('multibagger_ignition_scanner.py', '--check-open-only');
+  const mbStartup = readMultibaggerState();
+  if (mbStartup) {
+    await sendMultibaggerIgnitionAlert(mbStartup, userSettings, { forceAsOfNow: false });
   }
   await saveLiveSnapshot();
 }
@@ -1259,6 +1325,11 @@ cron.schedule('*/5 9-15 * * 1-5', async () => {
     if (sahiData) {
       await sendSahiVwapEmaAlert(sahiData, userSettings, { forceAsOfNow: false });
     }
+    await runPythonScript('multibagger_ignition_scanner.py', '--check-open-only');
+    const mbData = readMultibaggerState();
+    if (mbData) {
+      await sendMultibaggerIgnitionAlert(mbData, userSettings, { forceAsOfNow: false });
+    }
     await saveLiveSnapshot();
   } catch (err) {
     console.error('Intraday 5m cron error:', err.message);
@@ -1320,6 +1391,24 @@ for (const expr of ['45 9 * * 1-5', '5 15 * * 1-5']) {
       }
     } catch (err) {
       console.error('Twice-daily ProPicks cron error:', err.message);
+    }
+  }, { timezone: 'Asia/Kolkata' });
+}
+
+// Twice-daily full 500-stock Multibagger VCP Ignition scan (09:50 & 15:10 IST on valid NSE trading days)
+for (const expr of ['50 9 * * 1-5', '10 15 * * 1-5']) {
+  cron.schedule(expr, async () => {
+    if (!isLiveNseMarketHours(new Date())) return;
+    console.log(`💎 [CRON ${expr} IST]: Running full Nifty 500 Multibagger VCP Ignition scan...`);
+    try {
+      await runPythonScript('multibagger_ignition_scanner.py');
+      const mbData = readMultibaggerState();
+      if (mbData) {
+        await sendMultibaggerIgnitionAlert(mbData, userSettings, { forceAsOfNow: false });
+      }
+      await saveLiveSnapshot();
+    } catch (err) {
+      console.error('Multibagger VCP cron error:', err.message);
     }
   }, { timezone: 'Asia/Kolkata' });
 }

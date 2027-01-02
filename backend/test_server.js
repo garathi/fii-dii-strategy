@@ -12,6 +12,7 @@ const {
   sendFnoRsi15Alert,
   sendNiftyBtstBuyingAlert,
   sendSahiVwapEmaAlert,
+  sendMultibaggerIgnitionAlert,
   dispatchIndividualTradeNotifications,
   formatContractHtml,
   buildSingleTradeHtml,
@@ -19,6 +20,7 @@ const {
   buildFnoRsi15OpenHtml,
   buildNiftyBtstOpenHtml,
   buildSahiVwapOpenHtml,
+  buildMultibaggerOpenHtml,
 } = require('./services/alertNotifier');
 const {
   restoreSnapshotOnBoot,
@@ -100,6 +102,9 @@ async function testBackendEngine() {
 
   const rSahiHol = await sendSahiVwapEmaAlert({ trades: [{ tradeId: 'MOD_D-1', status: 'OPEN' }], summary: { combined: {} } }, {}, { nowOverride: holidayIst });
   assert.strictEqual(rSahiHol.skipped, true);
+
+  const rMbHol = await sendMultibaggerIgnitionAlert({ trades: [{ tradeId: 'MB-KEI-1', status: 'OPEN' }], summary: {} }, {}, { nowOverride: holidayIst });
+  assert.strictEqual(rMbHol.skipped, true);
   console.log('✓ Weekend, Holiday, Off-Hours & Live-Activation-Only Notification Gates verified!');
 
   // 5. Test Spaced Bold Contract Formatting & Strategy #3 Multi-Leg Output
@@ -150,6 +155,12 @@ async function testBackendEngine() {
     { symbol: 'BEL', qty: 200, entryPrice: 300, currentPrice: 309, unrealizedNetPnl: 1650, stopLoss: 285, target: 330 },
   ], { realizedNetPnl: 0, openMtmNetPnl: 1650, totalNetPnl: 1650 }, '2026-12-29 11:30 IST');
   assert.ok(swingOpenHtml.includes('Rec. Buy:') && swingOpenHtml.includes('₹300') && swingOpenHtml.includes('Current:') && swingOpenHtml.includes('₹309') && swingOpenHtml.includes('+₹1,650'));
+
+  const mbOpenHtml = buildMultibaggerOpenHtml({
+    symbol: 'KEI', entryPrice: 600, currentPrice: 630, netPnl: 4800, qty: 166,
+    stopLoss: 492, trailActivateAt: 810, rvol: 3.8, base20Pct: 11.4, volDryRatio: 0.78, rs6mPct: 32.5,
+  });
+  assert.ok(mbOpenHtml.includes('Rec. Buy:') && mbOpenHtml.includes('₹600') && mbOpenHtml.includes('Current:') && mbOpenHtml.includes('₹630') && mbOpenHtml.includes('+₹4,800'));
 
   console.log('✓ Spaced Bold Contract Formatting & Strategy #3 Leg Breakdown verified!');
 
