@@ -438,11 +438,12 @@ function buildSahiVwapOpenHtml(t, tag = '', overlapTag = '') {
 function buildMultibaggerOpenHtml(t) {
   const curPx = t.currentPrice ?? t.entryPrice;
   const openNet = t.netPnl ?? 0;
+  const capBadge = t.capBucket ? ` [${escapeHtml(t.capBucket)}]` : '';
   return (
-    `🚀 <b>5x MULTIBAGGER VCP IGNITION: ${escapeHtml(t.symbol)}</b>\n\n` +
+    `🚀 <b>5x MULTIBAGGER VCP IGNITION: ${escapeHtml(t.symbol)}${capBadge}</b>\n\n` +
     `• <b>Rec. Buy:</b> <b>₹${t.entryPrice}</b> | <b>Current:</b> <b>₹${curPx}</b> | <b>Net P&amp;L:</b> <b>${_formatSignedRupees(openNet)}</b>\n` +
-    `• <b>Qty:</b> ${t.qty} (₹1L Paper) | <b>SL (-18%):</b> ₹${t.stopLoss} | <b>Trail Arm (+35%):</b> ₹${t.trailActivateAt}\n` +
-    `• <b>Metrics:</b> RVOL <b>${t.rvol}x</b> | Base20 ${t.base20Pct}% | DryVol ${t.volDryRatio}x | RS6M +${t.rs6mPct}%`
+    `• <b>Qty:</b> ${t.qty} (₹1L Paper) | <b>SL (-22%):</b> ₹${t.stopLoss} | <b>Trail Arm (+60%):</b> ₹${t.trailActivateAt}\n` +
+    `• <b>Trend Exit:</b> 5d &lt; SMA200 (₹${t.sma200 ?? 'N/A'}) | RVOL <b>${t.rvol}x</b> | Base20 ${t.base20Pct}% | RS6M +${t.rs6mPct}%`
   );
 }
 
@@ -1241,8 +1242,8 @@ async function sendMultibaggerIgnitionAlert(mbData, settings = {}, options = {})
   if (dispatched === 0 && forceAsOfNow) {
     const watchCount = (mbData.coiledWatchlist || []).length;
     const html =
-      `💎 <b>5x MULTIBAGGER VCP SCAN STATUS</b>\n\n` +
-      `• <b>Rule:</b> Stage-2 + Tight Base ≤16% + DryVol ≤0.95 + RVOL ≥3x + RS6M ≥15%\n` +
+      `💎 <b>5x MULTIBAGGER VCP SCAN STATUS (750 Total Market)</b>\n\n` +
+      `• <b>Rule (E3):</b> Stage-2 + Base ≤15% + DryVol ≤0.92 + RVOL ≥3.3x + RS6M ≥20% | Exit: -22% SL / 5d &lt; SMA200\n` +
       `• <b>Today Ignitions:</b> ${(mbData.ignitionSignals || []).length} | <b>Coiled Watchlist:</b> ${watchCount}\n` +
       `• <b>Paper Ledger:</b> ${summary.totalTrades ?? 0}T (${summary.openTrades ?? 0} open) • WR ${summary.winRatePct ?? 0}% • Net ₹${summary.totalNetPnl ?? 0}\n` +
       `<i>${escapeHtml(mbData.updatedAt || '')}</i>`;

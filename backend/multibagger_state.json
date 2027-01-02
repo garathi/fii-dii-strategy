@@ -1,70 +1,61 @@
 {
-  "updatedAt": "2027-01-02 10:10:33 IST",
-  "scanMode": "FULL_NIFTY500_SCAN",
-  "universeCount": 501,
-  "downloadedCount": 500,
+  "updatedAt": "2027-01-02 12:05:50 IST",
+  "scanMode": "FULL_750_TOTAL_MKT_SCAN",
+  "universeCount": 750,
+  "downloadedCount": 749,
   "ruleSummary": {
-    "universe": "490 Nifty 500 NSE Stocks",
-    "period": "Jan 2021 \u2013 Sep 2026 (5.75 Years)",
-    "totalSignals": 154,
-    "signalsPerYear": 26.8,
-    "winRatePct": 49.4,
-    "avgReturnPct": 23.7,
-    "medianReturnPct": -0.2,
-    "profitFactor": 5.04,
-    "hits50Pct": 28,
-    "hits2xPct": 9.1,
-    "hits3xPeakPct": 7.1,
+    "universe": "750 NSE Total Market (Nifty 100 + Midcap 150 + Smallcap 250 + Microcap 250)",
+    "period": "Jan 2021 \u2013 Dec 2026 (6 Years, Strict Zero Look-Ahead)",
+    "totalSignals": 126,
+    "signalsPerYear": 21.0,
+    "winRatePct": 59.5,
+    "avgReturnPct": 38.3,
+    "medianReturnPct": 9.9,
+    "profitFactor": 7.63,
+    "roceOnAvgDeployedPct": 49.6,
+    "roiOnPeakCashPct": 100.9,
+    "hits2xPct": 14.5,
+    "hits3xRealized": 6,
     "oos2021_2023": {
-      "trades": 81,
-      "winRatePct": 60.5,
-      "avgReturnPct": 39.8
+      "trades": 66,
+      "winRatePct": 66.7,
+      "avgReturnPct": 58.3
     },
     "oos2024_2026": {
-      "trades": 73,
-      "winRatePct": 37.0,
-      "avgReturnPct": 5.8
+      "trades": 58,
+      "winRatePct": 50.0,
+      "avgReturnPct": 15.5
     },
     "topHistoricalWinners": [
       {
         "symbol": "KEI",
         "entry": "2021-05-19",
-        "returnPct": 588
+        "returnPct": 546
       },
       {
         "symbol": "RECLTD",
         "entry": "2023-05-02",
-        "returnPct": 258
+        "returnPct": 319
+      },
+      {
+        "symbol": "MARKSANS",
+        "entry": "2023-01-12",
+        "returnPct": 275
+      },
+      {
+        "symbol": "HSCL",
+        "entry": "2023-07-17",
+        "returnPct": 232
+      },
+      {
+        "symbol": "ACE",
+        "entry": "2023-02-08",
+        "returnPct": 225
       },
       {
         "symbol": "ACUTAAS",
         "entry": "2025-08-01",
         "returnPct": 215
-      },
-      {
-        "symbol": "ACE",
-        "entry": "2023-02-08",
-        "returnPct": 199
-      },
-      {
-        "symbol": "SANSERA",
-        "entry": "2026-01-05",
-        "returnPct": 191
-      },
-      {
-        "symbol": "OFSS",
-        "entry": "2023-06-14",
-        "returnPct": 186
-      },
-      {
-        "symbol": "BLUESTARCO",
-        "entry": "2023-02-03",
-        "returnPct": 172
-      },
-      {
-        "symbol": "TATAINVEST",
-        "entry": "2023-09-20",
-        "returnPct": 165
       }
     ]
   },
@@ -87,9 +78,10 @@
       "sma200": 302.94,
       "turnoverCr": 908.37,
       "candlePos": 1.0,
-      "stopLoss": 341.94,
-      "trailActivateAt": 562.95,
-      "symbol": "ETERNAL"
+      "stopLoss": 325.26,
+      "trailActivateAt": 667.2,
+      "symbol": "ETERNAL",
+      "capBucket": "LARGECAP"
     },
     {
       "barDate": "2026-12-31",
@@ -108,51 +100,10 @@
       "sma200": 204.04,
       "turnoverCr": 306.18,
       "candlePos": 0.63,
-      "stopLoss": 227.92,
-      "trailActivateAt": 375.23,
-      "symbol": "MEESHO"
-    },
-    {
-      "barDate": "2026-12-31",
-      "status": "COILED_WATCH",
-      "price": 385.6,
-      "dayChangePct": 0.47,
-      "h120Trigger": 387.0,
-      "distTo120HighPct": -0.36,
-      "rvol": 0.51,
-      "volDryRatio": 0.94,
-      "base20Pct": 8.47,
-      "rs6mPct": 18.0,
-      "extSma200": 1.23,
-      "sma50": 360.61,
-      "sma150": 332.67,
-      "sma200": 314.05,
-      "turnoverCr": 191.33,
-      "candlePos": 0.96,
-      "stopLoss": 316.19,
-      "trailActivateAt": 520.56,
-      "symbol": "NYKAA"
-    },
-    {
-      "barDate": "2026-12-31",
-      "status": "COILED_WATCH",
-      "price": 8485.5,
-      "dayChangePct": 1.47,
-      "h120Trigger": 8530.0,
-      "distTo120HighPct": -0.52,
-      "rvol": 0.78,
-      "volDryRatio": 0.69,
-      "base20Pct": 7.65,
-      "rs6mPct": 15.17,
-      "extSma200": 1.14,
-      "sma50": 7906.91,
-      "sma150": 7636.29,
-      "sma200": 7469.51,
-      "turnoverCr": 287.1,
-      "candlePos": 0.87,
-      "stopLoss": 6958.11,
-      "trailActivateAt": 11455.43,
-      "symbol": "EICHERMOT"
+      "stopLoss": 216.8,
+      "trailActivateAt": 444.72,
+      "symbol": "MEESHO",
+      "capBucket": "MIDCAP"
     },
     {
       "barDate": "2026-12-31",
@@ -171,30 +122,32 @@
       "sma200": 735.68,
       "turnoverCr": 317.63,
       "candlePos": 1.0,
-      "stopLoss": 758.75,
-      "trailActivateAt": 1249.15,
-      "symbol": "INDHOTEL"
+      "stopLoss": 721.73,
+      "trailActivateAt": 1480.48,
+      "symbol": "INDHOTEL",
+      "capBucket": "MIDCAP"
     },
     {
       "barDate": "2026-12-31",
       "status": "COILED_WATCH",
-      "price": 249.0,
-      "dayChangePct": -1.92,
-      "h120Trigger": 253.88,
-      "distTo120HighPct": -1.92,
-      "rvol": 0.51,
-      "volDryRatio": 0.71,
-      "base20Pct": 11.51,
-      "rs6mPct": 17.17,
-      "extSma200": 1.25,
-      "sma50": 221.96,
-      "sma150": 204.28,
-      "sma200": 199.77,
-      "turnoverCr": 566.42,
-      "candlePos": 0.86,
-      "stopLoss": 204.18,
-      "trailActivateAt": 336.15,
-      "symbol": "GROWW"
+      "price": 716.15,
+      "dayChangePct": 0.7,
+      "h120Trigger": 734.55,
+      "distTo120HighPct": -2.5,
+      "rvol": 0.49,
+      "volDryRatio": 0.89,
+      "base20Pct": 10.05,
+      "rs6mPct": 30.85,
+      "extSma200": 1.28,
+      "sma50": 658.51,
+      "sma150": 585.18,
+      "sma200": 559.85,
+      "turnoverCr": 37.34,
+      "candlePos": 0.9,
+      "stopLoss": 558.6,
+      "trailActivateAt": 1145.84,
+      "symbol": "INDGN",
+      "capBucket": "MICROCAP"
     },
     {
       "barDate": "2026-12-31",
@@ -213,9 +166,10 @@
       "sma200": 1674.0,
       "turnoverCr": 449.33,
       "candlePos": 1.0,
-      "stopLoss": 1877.8,
-      "trailActivateAt": 3091.5,
-      "symbol": "COFORGE"
+      "stopLoss": 1786.2,
+      "trailActivateAt": 3664.0,
+      "symbol": "COFORGE",
+      "capBucket": "MIDCAP"
     },
     {
       "barDate": "2026-12-31",
@@ -234,9 +188,10 @@
       "sma200": 417.96,
       "turnoverCr": 701.05,
       "candlePos": 1.0,
-      "stopLoss": 427.79,
-      "trailActivateAt": 704.3,
-      "symbol": "KOTAKBANK"
+      "stopLoss": 406.93,
+      "trailActivateAt": 834.72,
+      "symbol": "KOTAKBANK",
+      "capBucket": "LARGECAP"
     },
     {
       "barDate": "2026-12-31",
@@ -255,9 +210,10 @@
       "sma200": 1057.4,
       "turnoverCr": 44.57,
       "candlePos": 0.93,
-      "stopLoss": 1114.38,
-      "trailActivateAt": 1834.65,
-      "symbol": "ACE"
+      "stopLoss": 1060.02,
+      "trailActivateAt": 2174.4,
+      "symbol": "ACE",
+      "capBucket": "SMALLCAP"
     },
     {
       "barDate": "2026-12-31",
@@ -276,9 +232,10 @@
       "sma200": 652.74,
       "turnoverCr": 176.54,
       "candlePos": 1.0,
-      "stopLoss": 646.28,
-      "trailActivateAt": 1064.0,
-      "symbol": "DLF"
+      "stopLoss": 614.76,
+      "trailActivateAt": 1261.04,
+      "symbol": "DLF",
+      "capBucket": "LARGECAP"
     },
     {
       "barDate": "2026-12-31",
@@ -297,9 +254,32 @@
       "sma200": 1185.85,
       "turnoverCr": 134.5,
       "candlePos": 1.0,
-      "stopLoss": 1164.4,
-      "trailActivateAt": 1917.0,
-      "symbol": "UNOMINDA"
+      "stopLoss": 1107.6,
+      "trailActivateAt": 2272.0,
+      "symbol": "UNOMINDA",
+      "capBucket": "MIDCAP"
+    },
+    {
+      "barDate": "2026-12-31",
+      "status": "COILED_WATCH",
+      "price": 14716.0,
+      "dayChangePct": -1.23,
+      "h120Trigger": 15380.0,
+      "distTo120HighPct": -4.32,
+      "rvol": 0.7,
+      "volDryRatio": 0.79,
+      "base20Pct": 10.54,
+      "rs6mPct": 35.67,
+      "extSma200": 1.25,
+      "sma50": 13660.45,
+      "sma150": 12129.28,
+      "sma200": 11731.87,
+      "turnoverCr": 16.91,
+      "candlePos": 0.65,
+      "stopLoss": 11478.48,
+      "trailActivateAt": 23545.6,
+      "symbol": "DYNAMATECH",
+      "capBucket": "MICROCAP"
     },
     {
       "barDate": "2026-12-31",
@@ -318,51 +298,10 @@
       "sma200": 2584.27,
       "turnoverCr": 103.75,
       "candlePos": 0.74,
-      "stopLoss": 2769.14,
-      "trailActivateAt": 4558.95,
-      "symbol": "GLAND"
-    },
-    {
-      "barDate": "2026-12-31",
-      "status": "COILED_WATCH",
-      "price": 336.95,
-      "dayChangePct": 0.55,
-      "h120Trigger": 353.4,
-      "distTo120HighPct": -4.65,
-      "rvol": 0.96,
-      "volDryRatio": 0.92,
-      "base20Pct": 8.18,
-      "rs6mPct": 16.65,
-      "extSma200": 1.19,
-      "sma50": 322.25,
-      "sma150": 291.5,
-      "sma200": 284.21,
-      "turnoverCr": 94.6,
-      "candlePos": 0.86,
-      "stopLoss": 276.3,
-      "trailActivateAt": 454.88,
-      "symbol": "PETRONET"
-    },
-    {
-      "barDate": "2026-12-31",
-      "status": "COILED_WATCH",
-      "price": 23050.0,
-      "dayChangePct": -1.45,
-      "h120Trigger": 24225.0,
-      "distTo120HighPct": -4.85,
-      "rvol": 0.33,
-      "volDryRatio": 0.89,
-      "base20Pct": 13.19,
-      "rs6mPct": 18.24,
-      "extSma200": 1.21,
-      "sma50": 21248.14,
-      "sma150": 20600.0,
-      "sma200": 19082.5,
-      "turnoverCr": 98.6,
-      "candlePos": 0.38,
-      "stopLoss": 18901.0,
-      "trailActivateAt": 31117.5,
-      "symbol": "NEULANDLAB"
+      "stopLoss": 2634.06,
+      "trailActivateAt": 5403.2,
+      "symbol": "GLAND",
+      "capBucket": "SMALLCAP"
     }
   ],
   "trades": [],

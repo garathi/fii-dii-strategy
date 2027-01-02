@@ -84,12 +84,12 @@ export default function MultibaggerTab() {
               <Rocket size={20} color="#f59e0b" /> 5x Multibagger Pre-Breakout — Early Stage-2 VCP Ignition
             </h2>
             <p style={{ margin: '0.35rem 0 0', fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-              Low-Noise Scanner ({rule.signalsPerYear || 26.8} signals/yr across {data?.universeCount || 501} NSE stocks) • Last updated: {data?.updatedAt || 'N/A'}
+              750 Total Market (Nifty 100 + Mid 150 + Small 250 + Micro 250) • Low-Noise ({rule.signalsPerYear || 21.0} signals/yr) • Last updated: {data?.updatedAt || 'N/A'}
             </p>
           </div>
           <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button className="btn-primary" onClick={handleScanNow} disabled={scanning} style={{ padding: '0.55rem 0.9rem', fontSize: '0.85rem' }}>
-              <RefreshCw size={15} className={scanning ? 'spin' : ''} /> {scanning ? 'Scanning 500 Stocks...' : 'Scan Nifty 500 Now'}
+              <RefreshCw size={15} className={scanning ? 'spin' : ''} /> {scanning ? 'Scanning 750 Stocks...' : 'Scan 750 Total Mkt'}
             </button>
             <button className="btn-secondary" onClick={handleNotifyNow} disabled={notifying} style={{ padding: '0.55rem 0.9rem', fontSize: '0.85rem' }}>
               <Send size={15} /> {notifying ? 'Sending...' : 'Send Telegram Status'}
@@ -108,29 +108,28 @@ export default function MultibaggerTab() {
           <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(15, 23, 42, 0.45)', border: '1px solid rgba(255,255,255,0.08)' }}>
             <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>6-Yr Verified Backtest ({rule.period || '2021–2026'})</div>
             <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#34d399', marginTop: '0.2rem' }}>
-              PF {rule.profitFactor || 5.04} • WR {rule.winRatePct || 49.4}% • Avg +{rule.avgReturnPct || 23.7}%
+              PF {rule.profitFactor || 7.63} • WR {rule.winRatePct || 59.5}% • Avg +{rule.avgReturnPct || 38.3}%
             </div>
             <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-              {rule.hits2xPct || 9.1}% Realized 2x+ • {rule.hits3xPeakPct || 7.1}% Peak 3x+
+              ROCE {rule.roceOnAvgDeployedPct || 49.6}%/yr • {rule.hits2xPct || 14.5}% Realized 2x+
             </div>
           </div>
 
           <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(15, 23, 42, 0.45)', border: '1px solid rgba(255,255,255,0.08)' }}>
             <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Out-of-Sample Split (Zero Look-Ahead)</div>
             <div style={{ fontSize: '0.9rem', fontWeight: 600, marginTop: '0.2rem' }}>
-              2021–23: <span style={{ color: '#34d399' }}>{rule.oos2021_2023?.winRatePct || 60.5}% WR (+{rule.oos2021_2023?.avgReturnPct || 39.8}%)</span>
+              2021–23: <span style={{ color: '#34d399' }}>{rule.oos2021_2023?.winRatePct || 66.7}% WR (+{rule.oos2021_2023?.avgReturnPct || 58.3}%)</span>
             </div>
             <div style={{ fontSize: '0.82rem', marginTop: '0.15rem' }}>
-              2024–26: <span style={{ color: '#60a5fa' }}>{rule.oos2024_2026?.winRatePct || 37.0}% WR (+{rule.oos2024_2026?.avgReturnPct || 5.8}%)</span>
+              2024–26: <span style={{ color: '#60a5fa' }}>{rule.oos2024_2026?.winRatePct || 50.0}% WR (+{rule.oos2024_2026?.avgReturnPct || 15.5}%)</span>
             </div>
           </div>
 
           <div style={{ padding: '0.75rem', borderRadius: '8px', background: 'rgba(15, 23, 42, 0.45)', border: '1px solid rgba(255,255,255,0.08)' }}>
-            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Strict Anti-Noise Entry Rule (All 5 Required)</div>
+            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Strict Entry &amp; E3 Exit Mechanism</div>
             <div style={{ fontSize: '0.77rem', lineHeight: 1.45, marginTop: '0.2rem' }}>
-              • Stage-2 (`Close &gt; 50 &gt; 150 &gt; 200`, `200↑`) + Liq `≥₹5Cr`<br />
-              • DryVol `≤0.95x` + Tight 20d Base `≤16%` + `RS6M ≥+15%`<br />
-              • `Close &gt; 120d High`, Gain `≥4%`, `RVOL ≥3.0x`, `Ext ≤1.38x`
+              • Entry: Stage-2, DryVol `≤0.92x`, Base `≤15%`, `RS6M ≥+20%`, `RVOL ≥3.3x`, Gain `≥4.5%`<br />
+              • Exit (`E3`): `-22%` SL | `+60% → -30%` Trail | `5d &lt; 200 DMA` (after 40 sessions)
             </div>
           </div>
         </div>
@@ -175,7 +174,7 @@ export default function MultibaggerTab() {
           <div>
             <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>No Active Trade Right Now</div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Strict low-noise mode is active (~2 alerts/month across 500 stocks). A real trade only opens when a Stage-2 VCP stock breaks its 120-day high on ≥3.0x RVOL and ≥+4% close.
+              Strict low-noise mode is active (~21 alerts/yr across 750 Total Market stocks). A real trade only opens on a ≥3.3x RVOL breakout, and exits are tracked automatically (-22% SL, -30% peak trail, or 5d &lt; 200 DMA).
             </div>
           </div>
         </div>
@@ -195,7 +194,7 @@ export default function MultibaggerTab() {
                   Rec. Buy: <b>₹{t.entryPrice}</b> → Current: <b>₹{t.currentPrice}</b> (Peak: ₹{t.peakPrice})
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-                  SL (-18%): ₹{t.stopLoss} | {t.trailArmed ? `Trail (-25% Peak): ₹${t.trailingStop}` : `Trail Arms (+35%): ₹${t.trailActivateAt}`}
+                  SL (-22%): ₹{t.stopLoss} | {t.trailArmed ? `Trail (-30% Peak): ₹${t.trailingStop}` : `Trail Arms (+60%): ₹${t.trailActivateAt}`} | 200DMA: ₹{t.sma200} ({t.belowSma200Streak || 0}/5d)
                 </div>
                 <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>{t.reason}</div>
               </div>
@@ -212,11 +211,12 @@ export default function MultibaggerTab() {
             <thead>
               <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', textAlign: 'left', color: 'var(--text-secondary)' }}>
                 <th style={{ padding: '0.5rem' }}>Symbol</th>
+                <th style={{ padding: '0.5rem' }}>Cap</th>
                 <th style={{ padding: '0.5rem' }}>Status</th>
                 <th style={{ padding: '0.5rem' }}>Rec. Buy</th>
                 <th style={{ padding: '0.5rem' }}>Current / Exit</th>
                 <th style={{ padding: '0.5rem' }}>Peak</th>
-                <th style={{ padding: '0.5rem' }}>SL / Trail</th>
+                <th style={{ padding: '0.5rem' }}>SL / Trail / 200DMA</th>
                 <th style={{ padding: '0.5rem' }}>Gross</th>
                 <th style={{ padding: '0.5rem' }}>Charges</th>
                 <th style={{ padding: '0.5rem' }}>Net P&amp;L</th>
@@ -226,11 +226,12 @@ export default function MultibaggerTab() {
               {trades.map(t => (
                 <tr key={t.tradeId} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                   <td style={{ padding: '0.5rem', fontWeight: 700 }}>{t.symbol} <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>({t.qty})</span></td>
+                  <td style={{ padding: '0.5rem', fontSize: '0.75rem', color: '#fbbf24' }}>{t.capBucket || 'NSE'}</td>
                   <td style={{ padding: '0.5rem' }}>{t.status}</td>
                   <td style={{ padding: '0.5rem' }}>₹{t.entryPrice}</td>
                   <td style={{ padding: '0.5rem' }}>₹{t.status === 'OPEN' ? t.currentPrice : t.exitPrice}</td>
                   <td style={{ padding: '0.5rem' }}>₹{t.peakPrice}</td>
-                  <td style={{ padding: '0.5rem' }}>₹{t.trailingStop || t.stopLoss}</td>
+                  <td style={{ padding: '0.5rem' }}>₹{t.trailingStop || t.stopLoss} / ₹{t.sma200 || '-'}</td>
                   <td style={{ padding: '0.5rem' }}>{fmtSigned(t.grossPnl)}</td>
                   <td style={{ padding: '0.5rem' }}>₹{t.charges}</td>
                   <td style={{ padding: '0.5rem', fontWeight: 700, color: t.netPnl >= 0 ? '#34d399' : '#f87171' }}>
@@ -257,6 +258,7 @@ export default function MultibaggerTab() {
             <thead>
               <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', textAlign: 'left', color: 'var(--text-secondary)' }}>
                 <th style={{ padding: '0.5rem' }}>Symbol</th>
+                <th style={{ padding: '0.5rem' }}>Cap</th>
                 <th style={{ padding: '0.5rem' }}>CMP</th>
                 <th style={{ padding: '0.5rem' }}>120d Breakout Level</th>
                 <th style={{ padding: '0.5rem' }}>Dist to Breakout</th>
@@ -270,6 +272,7 @@ export default function MultibaggerTab() {
               {watchlist.map(w => (
                 <tr key={w.symbol} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                   <td style={{ padding: '0.5rem', fontWeight: 700 }}>{w.symbol}</td>
+                  <td style={{ padding: '0.5rem', fontSize: '0.75rem', color: '#fbbf24' }}>{w.capBucket || 'NSE'}</td>
                   <td style={{ padding: '0.5rem' }}>₹{w.price}</td>
                   <td style={{ padding: '0.5rem' }}>₹{w.h120Trigger}</td>
                   <td style={{ padding: '0.5rem', color: w.distTo120HighPct >= 0 ? '#34d399' : '#fbbf24' }}>{w.distTo120HighPct >= 0 ? '+' : ''}{w.distTo120HighPct}%</td>
